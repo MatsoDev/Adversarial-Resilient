@@ -38,7 +38,11 @@ const chart=ui.curve([row,pgd]);
 assert.match(chart,/y1="83.99999999999997"|y1="84"/);
 assert.match(chart,/cy="150"/); // 50% attacked accuracy from the stored metric.
 const other={...report,identity:{...report.identity,indices_sha256:'d'.repeat(64)},results:[]};
-assert.ok(!ui.renderReport(other,'Linf','all').includes('50.00%'));
+const emptyHtml=ui.renderReport(other,'Linf','all');
+assert.ok(!emptyHtml.includes('50.00%'));
+assert.ok(emptyHtml.includes('No completed results match these filters.'));
+assert.ok(emptyHtml.includes('assets/illustration-empty-pending-evidence-tray.webp'));
+assert.ok(emptyHtml.includes('alt=""'));
 const candidate={...report,experiment_stage:'development_candidate_not_frozen',candidate_reason:'Exploratory only',
   identity:{...report.identity,model_version:'sprint4_candidate',split:'val',cohort:'operating_validation',available_cohort_rows:22500},
   baseline_qualification:{validation_metrics:{accuracy:.9218,n_samples:22500},test_evaluated:false}};

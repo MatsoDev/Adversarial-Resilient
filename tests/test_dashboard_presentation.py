@@ -52,7 +52,7 @@ def test_light_palette_tokens_and_contrast():
             background,
         )
     assert "color-scheme: light" in css
-    for name in ("styles.css", "journey.css", "attacks.css", "transfer.css"):
+    for name in ("styles.css", "journey.css", "attacks.css", "transfer.css", "visuals.css"):
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b", (WEB / name).read_text())
 
 
@@ -83,6 +83,7 @@ def test_primary_navigation_and_local_assets_are_consistent(page):
     parser.feed((WEB / f"{page}.html").read_text())
     assert parser.links == ["index.html", "attacks.html", "transfer.html", "research.html"]
     assert parser.assets.index("theme.css") > parser.assets.index("styles.css")
+    assert parser.assets.index("visuals.css") > parser.assets.index("theme.css")
     if page == "index":
         assert parser.assets.index("theme.css") > parser.assets.index("journey.css")
     assert all(not asset.startswith(("http:", "https:", "//")) for asset in parser.assets)
@@ -283,3 +284,75 @@ vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),context);
     html = (WEB / "research.html").read_text()
     assert 'id="baseline-info" data-ui-copy role="status"' in html
     assert 'id="prediction-result" data-ui-copy role="status"' in html
+
+
+class ImageParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.images = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "img":
+            self.images.append(dict(attrs))
+
+
+def test_illustration_assets_are_local_decorative_sized_and_print_hidden():
+    assets_dir = WEB / "assets"
+    expected = {
+        "hero-feature-space-resilience.webp": 350,
+        "illustration-resilience-shield.webp": 250,
+        "illustration-train-detector.webp": 250,
+        "illustration-test-model-decisions.webp": 250,
+        "illustration-planned-defense-lattice.webp": 250,
+        "illustration-attack-comparison.webp": 250,
+        "illustration-threat-context-transfer.webp": 250,
+        "illustration-models-data-provenance.webp": 250,
+        "illustration-empty-pending-evidence-tray.webp": 250,
+        "illustration-gated-feature-prediction.webp": 250,
+    }
+    assert {path.name for path in assets_dir.iterdir()} == set(expected)
+    assert sum(path.stat().st_size for path in assets_dir.iterdir()) <= 1_500_000
+    for name, limit_kb in expected.items():
+        assert (assets_dir / name).stat().st_size <= limit_kb * 1024
+    hero_src = "assets/hero-feature-space-resilience.webp"
+    for page in ("index", "attacks", "transfer", "research"):
+        html = (WEB / f"{page}.html").read_text()
+        parser = ImageParser()
+        parser.feed(html)
+        logos = [attrs for attrs in parser.images if attrs.get("src") == "arsm-logo.png"]
+        assert len(logos) == 1
+        assert logos[0].get("alt") == "ARSM — Adversarial-Resilient Security Models"
+        illustrations = [
+            attrs for attrs in parser.images if attrs.get("src", "").startswith("assets/")
+        ]
+        assert illustrations
+        for attrs in illustrations:
+            src = attrs["src"]
+            assert src in {f"assets/{name}" for name in expected}
+            assert attrs.get("alt") == ""
+            assert attrs.get("aria-hidden") == "true"
+            assert attrs.get("decoding") == "async"
+            assert int(attrs["width"]) > 0 and int(attrs["height"]) > 0
+            assert attrs.get("loading") == ("eager" if src == hero_src else "lazy")
+        assert hero_src not in html or page == "index"
+        for omitted in (
+            "brandmark-proposal-feature-lattice",
+            "social-preview-feature-space",
+            "pattern-feature-grid-faint",
+        ):
+            assert omitted not in html
+    for script in ("attacks.js", "transfer.js", "journey.js", "app.js"):
+        source = (WEB / script).read_text()
+        assert "assets/illustration-empty-pending-evidence-tray.webp" in source
+        assert 'alt=""' in source and 'loading="lazy"' in source
+        assert "<img" not in source.replace(
+            '<img src="assets/illustration-empty-pending-evidence-tray.webp"', ""
+        )
+    visuals = (WEB / "visuals.css").read_text()
+    assert "display: block" in visuals
+    assert "max-width: 100%" in visuals
+    assert "height: auto" in visuals
+    assert re.search(r"@media print\s*\{[^}]*\.illustration\s*\{[^}]*display:\s*none", visuals)
+    mobile = re.search(r"@media \(max-width: 760px\)\s*\{(.*?)\n\}", visuals, re.DOTALL)
+    assert mobile and ".page-heading > div { flex: 0 1 auto; }" in mobile.group(1)
+    assert "scaleX" not in visuals and "rotate" not in visuals

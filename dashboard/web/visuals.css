@@ -1,0 +1,154 @@
+/* Shared illustration layer. Colors and spacing come from theme.css. */
+.illustration { margin: 0; min-width: 0; }
+.illustration img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* Research overview hero */
+.journey-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: var(--space-6);
+}
+.journey-hero > div { min-width: 0; }
+.hero-visual {
+  width: 100%;
+  padding: var(--space-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: .3rem;
+}
+.hero-visual img {
+  max-width: 100%;
+  max-height: 25.5rem;
+  margin-inline: auto;
+}
+
+/* Compact primer spots */
+.project-primer article { min-width: 0; }
+.primer-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 11.5rem;
+  max-width: 100%;
+  min-height: 7.5rem;
+  margin-block-end: var(--space-3);
+  padding: var(--space-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: .3rem;
+}
+.primer-visual img {
+  max-width: 100%;
+  max-height: 6rem;
+  margin-inline: auto;
+}
+
+/* Page heading spots */
+.page-heading { flex-wrap: wrap; }
+.page-heading > div { flex: 1 1 18rem; min-width: 0; }
+.page-heading-visual {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 10rem;
+  max-width: 100%;
+  min-height: 9.5rem;
+  padding: var(--space-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: .3rem;
+}
+.page-heading-visual img {
+  max-width: 100%;
+  max-height: 8.25rem;
+  margin-inline: auto;
+}
+
+/* Evaluation objective supporting visual */
+.objective-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-6);
+}
+.objective-panel > div { min-width: 0; }
+.supporting-visual {
+  width: clamp(6.5rem, 12vw, 8.5rem);
+  max-width: 100%;
+  margin-inline: auto;
+}
+.supporting-visual img {
+  max-width: 100%;
+  max-height: 8.5rem;
+  margin-inline: auto;
+}
+
+/* Feature prediction */
+.prediction-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+.prediction-intro > div { min-width: 0; }
+.prediction-visual {
+  width: clamp(6.5rem, 12vw, 8.5rem);
+  max-width: 100%;
+  margin-inline: auto;
+}
+.prediction-visual img {
+  max-width: 100%;
+  max-height: 8rem;
+  margin-inline: auto;
+}
+
+/* Empty and pending states */
+.empty-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.empty-state > p,
+.empty-state > .empty-copy {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin-block: .35rem;
+}
+.empty-state > p { margin-block: 0; }
+.empty-visual {
+  flex: 0 1 auto;
+  width: clamp(8.5rem, 20vw, 14rem);
+  max-width: 100%;
+}
+.empty-visual img {
+  max-width: 100%;
+  max-height: 9rem;
+  margin-inline: auto;
+}
+
+@media (max-width: 1000px) {
+  .journey-hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-visual { max-width: 31rem; margin-inline: auto; }
+}
+@media (max-width: 760px) {
+  .hero-visual img { max-height: 17.5rem; }
+  .page-heading > div { flex: 0 1 auto; }
+  .page-heading-visual { width: 8.25rem; min-height: 7.75rem; }
+  .page-heading-visual img { max-height: 6.75rem; }
+  .objective-panel,
+  .prediction-intro { grid-template-columns: minmax(0, 1fr); }
+  .supporting-visual,
+  .prediction-visual { justify-self: start; margin-inline: 0; }
+}
+@media print {
+  .illustration { display: none !important; }
+}

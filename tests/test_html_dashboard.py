@@ -1,6 +1,7 @@
 """HTML delivery must work without weakening JSON API protections."""
 
 import os
+import re
 import subprocess
 import sys
 
@@ -63,3 +64,48 @@ def test_dashboard_html_and_assets_keep_separate_csp():
     ]:
         assert client.get("/dashboard/" + name).status_code == 200
     assert client.get("/dashboard/missing.html").status_code == 404
+
+
+ILLUSTRATION_ASSETS = (
+    "hero-feature-space-resilience.webp",
+    "illustration-resilience-shield.webp",
+    "illustration-train-detector.webp",
+    "illustration-test-model-decisions.webp",
+    "illustration-planned-defense-lattice.webp",
+    "illustration-attack-comparison.webp",
+    "illustration-threat-context-transfer.webp",
+    "illustration-models-data-provenance.webp",
+    "illustration-empty-pending-evidence-tray.webp",
+    "illustration-gated-feature-prediction.webp",
+)
+DASHBOARD_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; "
+    "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+)
+
+
+def test_dashboard_illustrations_serve_locally_without_changing_csp():
+    client = TestClient(create_app())
+    for route in (
+        "/dashboard/",
+        "/dashboard/attacks.html",
+        "/dashboard/transfer.html",
+        "/dashboard/research.html",
+    ):
+        page = client.get(route)
+        assert page.status_code == 200
+        assert page.headers["content-security-policy"] == DASHBOARD_CSP
+        assert "unsafe-inline" not in page.headers["content-security-policy"]
+        references = re.findall(r'(?:src|href)="([^"]+)"', page.text)
+        assert not [
+            ref for ref in references if ref.startswith(("http:", "https:", "//", "data:", "/"))
+        ]
+        assert "visuals.css" in references
+        for name in ILLUSTRATION_ASSETS:
+            image = client.get(f"/dashboard/assets/{name}")
+            assert image.status_code == 200
+            assert image.headers["content-type"].startswith("image/webp")
+            assert image.content.startswith(b"RIFF") and image.content[8:12] == b"WEBP"
+            assert image.headers["content-security-policy"] == DASHBOARD_CSP
+    assert client.get("/dashboard/assets/missing.webp").status_code == 404

@@ -51,7 +51,7 @@
       <p>Full operating-validation accuracy: <strong>${pct(qualification?.validation_metrics?.accuracy)}</strong> on ${number(qualification?.validation_metrics?.n_samples || 0)} rows. Charts use ${id.samples} selected validation rows and cannot satisfy the 93% freeze gate.</p>
       <details><summary>Experiment scope and readiness</summary><p>This exploratory experiment does not complete M1 or enable prediction. ${esc(experiment.candidate_reason)}</p><p>Official test evaluated for this model: ${qualification?.test_evaluated ? 'yes' : 'no'}. Attack cohort: ${esc(id.cohort)}.</p></details></section>` : '';
     html += `<p class="scope-note">Feature-space experiment · Technical Security review: ${esc(experiment.constraint.security_review || 'Asserted by the named local reviewer')} · Problem-space validation: unavailable. A feature change does not establish a valid executable modification.</p>`;
-    if (!rows.length) return html + '<section class="panel attack-empty">No completed results match these filters. Choose another attack or norm.</section>' + provenance;
+    if (!rows.length) return html + '<section class="panel attack-empty empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No completed results match these filters. Choose another attack or norm.</p></section>' + provenance;
     const clean = rows[0].metrics;
     const rates = rows.map(r => r.metrics.attack_success_rate).filter(r => r != null);
     const maximumAsr = rates.length ? Math.max(...rates) : null;

@@ -32,6 +32,34 @@ All model numbers come from recorded artifacts, with explicit validation/subset
 labels. Readable cards, grouped charts, dataset pages and model error matrices
 replace raw JSON as the primary presentation.
 
+### Illustration assets
+
+Local decorative WebP illustrations live in `web/assets/`. They are transparent
+derivatives converted with Pillow from the reviewed generated PNGs, with excess
+transparent margins trimmed, explicit `width`/`height` attributes, empty `alt`
+text and `aria-hidden="true"`. The overview hero loads eagerly; the remaining
+illustrations load lazily with async decoding. `visuals.css` supplies shared
+sizing using `theme.css` tokens and hides illustrations in print.
+
+| Production file (`web/assets/`) | Source file | Size (px) | Placement and purpose |
+|---|---|---|---|
+| `hero-feature-space-resilience.webp` | `hero-feature-space-resilience.png` | 1168×752 | Research overview `.journey-hero`; primary feature-space and decision-boundary hero |
+| `illustration-resilience-shield.webp` | `illustration-resilience-shield.png` | 512×479 | Research overview `.objective-panel`; small supporting visual for the evaluation objective |
+| `illustration-train-detector.webp` | `illustration-train-detector.png` | 512×304 | Research overview primer step 01 “Train a detector” |
+| `illustration-test-model-decisions.webp` | `illustration-test-model-decisions.png` | 512×512 | Research overview primer step 02 “Test model decisions” |
+| `illustration-planned-defense-lattice.webp` | `illustration-planned-defense-lattice.png` | 512×512 | Research overview primer step 03 “Evaluate defenses” (future work) |
+| `illustration-attack-comparison.webp` | `illustration-attack-comparison.png` | 512×495 | `attacks.html` page-heading spot |
+| `illustration-threat-context-transfer.webp` | `illustration-threat-context-transfer.png` | 512×451 | `transfer.html` page-heading spot |
+| `illustration-models-data-provenance.webp` | `illustration-models-data-provenance.png` | 467×512 | `research.html` page-heading spot |
+| `illustration-empty-pending-evidence-tray.webp` | `illustration-empty-pending-evidence-tray.png` | 864×607 | Inline empty/pending states in `attacks.js`, `transfer.js`, `journey.js` and `app.js` |
+| `illustration-gated-feature-prediction.webp` | `illustration-gated-feature-prediction.png` | 512×468 | `research.html` Feature prediction section beside the gated notice |
+
+The optional faint grid pattern, symbol-only brandmark proposal and social
+preview were not added to the active UI: the pattern is too faint to add value,
+the brandmark remains an owner-review proposal, and the social preview has no
+non-breaking absolute Open Graph URL placement. No remote images, fonts or build
+step are used.
+
 Recorded comparison runs come from local ignored `docs/results/baselines/` and
 the committed `docs/results/baseline_reference.json`; a fresh checkout therefore
 shows the reference without datasets or weights. Invalid batches are excluded

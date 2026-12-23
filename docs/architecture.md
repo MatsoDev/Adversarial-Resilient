@@ -28,8 +28,9 @@ flowchart LR
     Attacks --> Docs
 ```
 
-FastAPI also serves the static HTML/CSS/JS under `dashboard/web/` at
-`/dashboard/`; there is no frontend build. The browser does not read local
+FastAPI also serves the static HTML/CSS/JS and local illustration assets under
+`dashboard/web/` (including `dashboard/web/assets/`) at `/dashboard/`; there is
+no frontend build. The browser does not read local
 arrays or checkpoints. Legacy Streamlit runs separately and uses the bounded
 `dashboard/client.py` HTTP client.
 

@@ -184,7 +184,7 @@
   function render() {
     const report = selectedReport(), row = report?.results[Number(get('journey-attack').value)];
     const example = row?.examples?.[Number(get('journey-case').value)];
-    get('journey-content').innerHTML = example ? renderCase(report,row,example) : '<section class="panel">No individual case is recorded for this configuration. Open Attack comparison for aggregate results.</section>';
+    get('journey-content').innerHTML = example ? renderCase(report,row,example) : '<section class="panel empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No individual case is recorded for this configuration. Open Attack comparison for aggregate results.</p></section>';
     if (example) {
       document.querySelectorAll('[data-step]').forEach(button => button.onclick = () => showStep(Number(button.dataset.step),true));
       get('journey-previous').onclick = () => showStep(step-1,true);
