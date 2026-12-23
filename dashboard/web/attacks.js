@@ -69,14 +69,25 @@
   if (typeof module !== 'undefined') module.exports = {selectRows, seriesKey, curve, renderReport};
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
+  const setBusy = (id, busy) => get(id)?.setAttribute?.('aria-busy', String(busy));
   let reports = [], request = 0;
+  function updateReset() {
+    const reset = get('attack-reset');
+    if (!reset) return;
+    reset.disabled = !reports.length ||
+      (get('attack-experiment').value === '0' && get('attack-norm').value === 'Linf' && get('attack-method').value === 'all');
+  }
   function render() {
     const report = reports[Number(get('attack-experiment').value)];
     get('attack-content').innerHTML = report ? renderReport(report, get('attack-norm').value, get('attack-method').value) : '';
+    updateReset();
   }
   async function load() {
     const token = ++request;
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
+    get('attack-refresh').disabled = true;
+    setBusy('attack-refresh', true);
+    setBusy('attack-content', true);
     get('attack-state').textContent = 'Loading completed experiments…';
     try {
       const response = await fetch('/v1/attacks', {signal:controller.signal, credentials:'omit', redirect:'error'});
@@ -84,7 +95,7 @@
       const payload = await response.json();
       if (token !== request) return;
       reports = payload.experiments;
-      ['attack-experiment','attack-norm','attack-method','attack-reset'].forEach(id => get(id).disabled = !reports.length);
+      ['attack-experiment','attack-norm','attack-method'].forEach(id => get(id).disabled = !reports.length);
       get('attack-experiment').innerHTML = reports.map((r,i) => `<option value="${i}">${esc(r.generated_at)} · ${esc(r.identity.split)} · ${r.identity.samples} rows · ${esc(r.compatibility_id.slice(0,12))}</option>`).join('');
       if (reports.length) {
         get('attack-state').textContent = `Completed experiment snapshots: ${reports.length}. Invalid reports excluded: ${payload.unavailable_reports || 0}.${payload.truncated ? ' Result listing limited; some reports are omitted.' : ''}`;
@@ -99,9 +110,16 @@
       ['attack-experiment','attack-norm','attack-method','attack-reset'].forEach(id => get(id).disabled = true);
       get('attack-content').innerHTML = '';
       get('attack-state').textContent = 'Results unavailable. Check the API and refresh. No cached scores are being shown.';
-    } finally {clearTimeout(timer);}
+    } finally {
+      clearTimeout(timer);
+      if (token === request) {
+        get('attack-refresh').disabled = false;
+        setBusy('attack-refresh', false);
+        setBusy('attack-content', false);
+      }
+    }
   }
-  ['attack-experiment','attack-norm','attack-method'].forEach(id => get(id).onchange = render);
+  ['attack-experiment','attack-norm','attack-method'].forEach(id => get(id).onchange = () => render());
   get('attack-reset').onclick = () => {
     if (!reports.length) return;
     get('attack-experiment').value = '0';

@@ -26,6 +26,7 @@
   if (typeof module !== 'undefined') module.exports = {renderReport,renderMappings,ratio};
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
+  const setBusy = (id, busy) => get(id)?.setAttribute?.('aria-busy', String(busy));
   let reports = [], context = null;
   function render() {
     const report = reports[Number(get('transfer-experiment').value)];
@@ -33,14 +34,17 @@
     get('transfer-mappings').innerHTML = context ? renderMappings(context,document.documentElement.lang) : 'Threat mappings unavailable.';
   }
   async function load() {
-    get('transfer-refresh').disabled = true;
-    get('transfer-experiment').disabled = true;
+    const refresh = get('transfer-refresh'), select = get('transfer-experiment');
+    refresh.disabled = true;
+    select.disabled = true;
+    setBusy('transfer-refresh', true);
+    setBusy('transfer-content', true);
     reports = []; context = null; render();
     get('transfer-state').textContent = 'Loading measured results…';
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(),10000);
     try {
       const results = await Promise.allSettled(['/v1/attacks','/v1/threat-context'].map(async url => {
-        const response = await fetch(url,{signal:controller.signal});
+        const response = await fetch(url,{signal:controller.signal,credentials:'omit',redirect:'error'});
         if (!response.ok) throw Error('API unavailable');
         return response.json();
       }));
@@ -49,14 +53,19 @@
       reports = attacks?.experiments || [];
       context = results[1].status === 'fulfilled' ? results[1].value : null;
       if (context && (!Array.isArray(context.mappings) || !Array.isArray(context.references))) throw Error('Malformed context');
-      get('transfer-experiment').innerHTML = reports.map((r,i) => `<option value="${i}">${esc(r.identity.dataset)} · ${esc(r.compatibility_id.slice(0,12))} · ${esc(r.generated_at)}</option>`).join('');
-      get('transfer-experiment').disabled = !reports.length;
+      select.innerHTML = reports.map((r,i) => `<option value="${i}">${esc(r.identity.dataset)} · ${esc(r.compatibility_id.slice(0,12))} · ${esc(r.generated_at)}</option>`).join('');
+      select.disabled = !reports.length;
       get('transfer-state').textContent = !attacks ? 'Could not load results. Use refresh to retry.' : `Completed snapshots: ${reports.length}. Invalid reports excluded: ${attacks.unavailable_reports || 0}.${attacks.truncated ? ' The list is bounded; not all reports are shown.' : ''}`;
       render();
     } catch (_) {
       reports = []; context = null; render();
       get('transfer-state').textContent = 'Could not load results. Use refresh to retry.';
-    } finally { clearTimeout(timer); get('transfer-refresh').disabled = false; }
+    } finally {
+      clearTimeout(timer);
+      refresh.disabled = false;
+      setBusy('transfer-refresh', false);
+      setBusy('transfer-content', false);
+    }
   }
   get('transfer-refresh').onclick = load;
   get('transfer-experiment').onchange = render;

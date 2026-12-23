@@ -19,9 +19,9 @@
 .hero-visual {
   width: 100%;
   padding: var(--space-2);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
-  border-radius: .3rem;
+  border-radius: var(--radius-md);
 }
 .hero-visual img {
   max-width: 100%;
@@ -35,18 +35,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 11.5rem;
+  width: 100%;
   max-width: 100%;
-  min-height: 7.5rem;
+  min-height: 7rem;
   margin-block-end: var(--space-3);
   padding: var(--space-2);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
-  border-radius: .3rem;
+  border-radius: var(--radius-sm);
 }
 .primer-visual img {
   max-width: 100%;
-  max-height: 6rem;
+  max-height: 5.75rem;
   margin-inline: auto;
 }
 
@@ -58,17 +58,17 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 10rem;
+  width: 9.5rem;
   max-width: 100%;
-  min-height: 9.5rem;
+  min-height: 8.5rem;
   padding: var(--space-2);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
-  border-radius: .3rem;
+  border-radius: var(--radius-md);
 }
 .page-heading-visual img {
   max-width: 100%;
-  max-height: 8.25rem;
+  max-height: 7.25rem;
   margin-inline: auto;
 }
 
@@ -128,10 +128,14 @@
   flex: 0 1 auto;
   width: clamp(8.5rem, 20vw, 14rem);
   max-width: 100%;
+  padding: var(--space-2);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
 }
 .empty-visual img {
   max-width: 100%;
-  max-height: 9rem;
+  max-height: 8rem;
   margin-inline: auto;
 }
 

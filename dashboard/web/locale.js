@@ -10,6 +10,8 @@
     ['Threat assumptions, transfer evidence and feature-space realism limitations.','افتراضات التهديد، وأدلة transfer، وحدود الواقعية في feature space.'],
     ['RESEARCH PROJECT','مشروع بحثي'],
     ['Research overview','نظرة عامة على البحث'],
+    ['Research project','المشروع البحثي'],
+    ['On this page','في هذه الصفحة'],
     ['Recorded research evidence','أدلة بحثية مسجّلة'],
     ['ARSM / Research overview','ARSM / نظرة عامة على البحث'],
     ['Research status','حالة البحث'],
@@ -225,7 +227,7 @@
     ['What happens after hardening?','ما الخطوة التالية لتعزيز المتانة؟'],
     ['We will add measured hardened-model comparisons and re-attack that model. Defense results are not available yet; no improvement is assumed.','نخطّط لمقارنة نماذج عُزّزت متانتها ثم إعادة مهاجمتها. لا تتوافر نتائج دفاعية بعد، ولا نفترض تحسّنًا مسبقًا.'],
     ['The first available case of each outcome is deliberately selected for explanation, not as an independent statistical sample.','نختار أول حالة متاحة من كل نوع نتيجة لغرض الشرح، لا بوصفها عينة إحصائية مستقلة.'],
-    ['evaluated samples','عينة مُقيّمة'],['correct decisions: before → after','القرارات الصحيحة: قبل ← بعد'],
+    ['evaluated samples','عينة مُقيّمة'],['evaluated rows','صف مُقيّم'],['correct decisions: before → after','القرارات الصحيحة: قبل ← بعد'],
     ['induced errors / initially correct · ','الأخطاء المستحدثة / القرارات الصحيحة أصلًا · '],
     ['ASR includes errors induced in either class, not only missed malicious samples.','يشمل ASR الأخطاء المستحدثة في الفئتين، لا حالات إغفال العينات الضارة وحدها.'],
     ['Case provenance and comparison limits','مصدر الحالة وحدود المقارنة'],
@@ -252,6 +254,7 @@
     ['CLEAN ACCURACY','الدقة قبل الهجوم'],['EVALUATED ROWS','الصفوف المُقيّمة'],['ASR DENOMINATOR','مقام ASR'],['MAXIMUM MEASURED ASR','أعلى ASR مقاس'],
     ['Identical rows for every displayed result','الصفوف نفسها لجميع النتائج المعروضة'],['Originally correct · both classes','القرارات الصحيحة أصلًا · الفئتان'],
     ['Accuracy versus epsilon','الدقة مقابل مقدار التعديل ε'],
+    ['CW-L2 optimization','تحسين CW-L2'],
     ['Clean versus attacked · measured results','قبل الهجوم وبعده · نتائج مقاسة'],
     ['Back to dashboard','العودة إلى الصفحة الرئيسية'],
     ['Resilience starts with visibility.','المتانة تبدأ بفهم الأدلة.'],
@@ -316,6 +319,10 @@
     ['Invalid JSON. Enter an array of numeric rows.','صيغة JSON غير صالحة. أدخل مصفوفة من الصفوف الرقمية.'],
     ['Connection failed or timed out. Please retry.','تعذّر الاتصال أو انتهت مهلته. أعد المحاولة.'],
     ['Loading frozen model identity…','جارٍ تحميل هوية frozen model…'],['Classifying feature rows…','جارٍ تصنيف صفوف الخصائص…'],
+    ['Recorded MNIST figure unavailable.','الرسم المسجّل لـ MNIST غير متاح.'],
+    ['Loading batch history…','جارٍ تحميل سجل الدفعات…'],
+    ['Preparing CSV export…','جارٍ إعداد ملف CSV…'],
+    ['History CSV export is ready.','ملف CSV لسجل الدفعات جاهز.'],
     ['[[...2381 numeric values...]]','[[...2381 قيمة رقمية...]]'],
     ['Accuracy:','الدقة:'],['Perturbations:','perturbation:'],['Constraints:','القيود:'],['Cross-check:','التحقق المستقل:'],
     [' correct decisions ÷ all evaluated rows. Clean and attacked scores use the same rows.',' القرارات الصحيحة ÷ جميع الصفوف المُقيّمة. تُستخدم الصفوف نفسها قبل الهجوم وبعده.'],
@@ -405,6 +412,7 @@
     ['ARSM / Models and data','ARSM / النماذج والبيانات'],
     ['ARSM / Adversarial-Resilient Security Models','ARSM / نماذج أمنية تقاوم adversarial attacks'],
     ['L∞ · epsilon sweep','L∞ · تدرّج قيم ε'],
+    ['L2 · CW optimization','L2 · تحسين CW'],
     ['Linear SVM','آلة المتجهات الداعمة الخطية (Linear SVM)'],
     ['Logistic Regression','الانحدار اللوجستي'],['Random Forest','الغابة العشوائية'],['Neural Network · MLP','شبكة عصبية متعدّدة الطبقات (MLP)'],
     ['Logistic','لوجستي'],['Forest','غابة عشوائية'],
@@ -482,11 +490,14 @@
   switcher.setAttribute('aria-label','Interface language');
   switcher.innerHTML = '<button type="button" data-language="en" lang="en">English</button><button type="button" data-language="ar" lang="ar">العربية</button>';
   document.querySelector('header').append(switcher);
-  const skip = document.createElement('a');
-  skip.className = 'skip-link'; skip.href = '#main-content'; skip.textContent = 'Skip to content';
-  document.body.prepend(skip);
+  let skip = document.querySelector('.skip-link');
+  if (!skip) {
+    skip = document.createElement('a');
+    skip.className = 'skip-link'; skip.href = '#main-content'; skip.textContent = 'Skip to content';
+    document.body.prepend(skip);
+  }
   const main = document.querySelector('main');
-  main.id = 'main-content'; main.tabIndex = -1;
+  if (main) { main.id = 'main-content'; main.tabIndex = -1; }
   function apply() {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
@@ -539,6 +550,8 @@
         element.before(hint);
       }
     });
+    // Scrollable code and evidence blocks must be reachable by keyboard users.
+    document.querySelectorAll('pre:not([tabindex])').forEach(element => { element.tabIndex = 0; });
     // Screen readers should retain the source language for unlocalized evidence.
     document.querySelectorAll('code,pre,[data-release],[data-evidence]').forEach(element => {
       if (element.matches('pre[data-ui-copy]')) element.removeAttribute('lang');

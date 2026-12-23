@@ -32,6 +32,20 @@ All model numbers come from recorded artifacts, with explicit validation/subset
 labels. Readable cards, grouped charts, dataset pages and model error matrices
 replace raw JSON as the primary presentation.
 
+The shared light-only design system uses tokens in `theme.css` (spacing, type,
+radius, shadow and evidence-status styles) and layout/components in `styles.css`.
+Every page starts with a static skip link and a focusable `main#main-content`;
+the sidebar becomes a stacked top navigation with a two-column view menu at
+760px and below. The overview includes an **On this page** table of contents.
+Loading, empty, offline and prediction-gate states announce through live regions
+with `aria-busy`; buttons are disabled only while their request is in flight, and
+wide tables/charts remain keyboard-scrollable regions with exact-data tables.
+Print styles hide navigation, controls and decorative illustrations, reveal all
+guided-story stages and wrap wide tables inside the page. English/Arabic
+switching persists in `localStorage` (`arsm-language`) and updates document
+`lang`/`dir`, titles and translatable attributes without changing API option
+values.
+
 ### Illustration assets
 
 Local decorative WebP illustrations live in `web/assets/`. They are transparent
@@ -86,7 +100,7 @@ absolute same-origin `/v1/*` and `/predict` paths. `API_URL` does not change the
 Serve at `/dashboard/` (including the trailing slash for relative assets).
 
 ```bash
-python -m pytest tests/test_html_dashboard.py tests/test_sprint4_ui.py tests/test_attacks_ui.py tests/test_journey.py tests/test_transfer_ui.py tests/test_dashboard_presentation.py -q
+python -m pytest tests/test_html_dashboard.py tests/test_sprint4_ui.py tests/test_attacks_ui.py tests/test_journey.py tests/test_transfer_ui.py tests/test_dashboard_presentation.py tests/test_dashboard_ux.py -q
 node --check dashboard/web/app.js
 node --check dashboard/web/prediction.js
 node --check dashboard/web/attacks.js
@@ -111,7 +125,9 @@ See [Sprint 6 research evidence](../docs/sprint6_report.md) and the earlier
 [academic presentation review](../docs/dashboard_presentation.md) for historical
 context, and the [light-mode review](../docs/light_dashboard_review.md)
 for the current design, glossary and browser checks. `tests/test_dashboard_presentation.py`
-covers local assets, consistent navigation, Arabic copy and prediction states.
+covers local assets, consistent navigation, Arabic copy and prediction states;
+`tests/test_dashboard_ux.py` adds static accessibility, responsive/print state,
+loading/offline behavior and new Arabic copy round-trip checks.
 
 The Streamlit implementation below is legacy reference only; it is no longer
 the default dashboard entry point.

@@ -1,9 +1,9 @@
 # Light-mode academic dashboard review
 
-Date: 2026-11-19. Scope: the primary HTML/CSS/JavaScript dashboard, not the
-legacy Streamlit app. This is a presentation update; it does not complete a
-research milestone or change the API, prediction authorization, model freeze
-gate, data, measurements, or experimental status.
+Date: 2026-11-19; updated 2026-12-23. Scope: the primary HTML/CSS/JavaScript
+dashboard, not the legacy Streamlit app. This is a presentation update; it does
+not complete a research milestone or change the API, prediction authorization,
+model freeze gate, data, measurements, or experimental status.
 
 ## Inventory and design
 
@@ -16,32 +16,53 @@ original language. Comparison charts use Canvas and SVG, not a chart library.
 
 The earlier dark presentation had several rhetorical headings, repetitive
 panels, small supporting text and chart series identified primarily by color.
-The revised presentation uses an off-white report background, white surfaces,
+The current presentation uses an off-white report background, white surfaces,
 ink text, blue actions and visible non-color status indicators. Active
-stylesheets use the shared custom properties in `theme.css`; no remote fonts,
-assets or dependencies were added. The stack uses local system fonts for Latin
-with Arabic-capable fallbacks in the Arabic setting, a 1200px content maximum,
-18px base text and 1.5/1.7 Latin/Arabic line height.
+stylesheets use shared custom properties in `theme.css` for color, spacing,
+type, radius and shadows; component sheets contain no hard-coded colors and no
+remote fonts, assets or dependencies were added. The stack uses local system
+fonts for Latin with Arabic-capable fallbacks in the Arabic setting, a 1200px
+content maximum, 18px base text and 1.5/1.7 Latin/Arabic line height.
 
-The overview now defines adversarial examples and distinguishes a recorded
-feature-space case from a live experiment. A project-reference status strip
-states that results are exploratory and limited to feature space, real transfer
-is pending, the frozen benchmark is not yet accepted, and defenses are planned.
-It describes the **current reference evidence**,
-not a live approval or the status of a newly selected report. Selected experiment
-qualification and constraint-review status remain data-driven and separately
-displayed. If the reference evidence changes, maintainers must update the status
-strip and the underlying research documentation together.
+The shared layout keeps the sidebar on wide screens and collapses it to a
+stacked top navigation below a compact header at 760px and narrower. The four
+research views become a two-column menu there, so all routes remain reachable
+at 320px width. All four pages contain a static skip link to a focusable
+`main#main-content`; controls have visible `:focus-visible` outlines and at
+least 24px target height. Forms use labelled fields with help text and
+button rows, and result updates use existing live regions with `aria-busy`
+while requests are in flight. Wide tables and charts are keyboard-focusable
+scroll regions with captions, column scopes, visible scroll hints at narrow
+widths and exact-data tables beside charts.
+
+The overview defines adversarial examples and distinguishes a recorded
+feature-space case from a live experiment, with an **On this page** table of
+contents linking its major sections. A project-reference status strip states
+that results are exploratory and limited to feature space, real transfer is
+pending, the frozen benchmark is not yet accepted, and defenses are planned.
+It describes the **current reference evidence**, not a live approval or the
+status of a newly selected report. Selected experiment qualification and
+constraint-review status remain data-driven and separately displayed. If the
+reference evidence changes, maintainers must update the status strip and the
+underlying research documentation together.
 
 Attack filters and the detailed results table use native disclosures. The
 filter group has a visible legend, associated labels and an explicit reset
-action; result updates announce through the existing live region. Chart series
-have line patterns or bar hatching in addition to color; exact data is available
-in labelled tables. The MNIST figure has an accompanying table and a
-warning that historical Sprint 1 `attack_success_rate` fields represent overall
-adversarial error, not the conditional ASR used in current experiments. This
-clarification comes from [the development guide](development.md#run-the-art-demo),
-not a recalculation of measured evidence.
+action whose enabled state follows the selected filters; result updates
+announce through the existing live region. Chart series have line patterns or
+bar hatching in addition to color. The MNIST figure has an accompanying table,
+an unavailable-figure fallback and a warning that historical Sprint 1
+`attack_success_rate` fields represent overall adversarial error, not the
+conditional ASR used in current experiments. This clarification comes from
+[the development guide](development.md#run-the-art-demo), not a recalculation of
+measured evidence.
+
+Empty, loading and offline states use plain-language copy and the local
+pending-evidence illustration where appropriate. Request failures clear stale
+content rather than showing cached scores, and the prediction controls keep
+the submit action disabled until a verified frozen baseline loads. Print
+styles hide navigation, controls, toolbars and decorative illustrations,
+reveal all guided-story stages and let wide tables wrap inside the page.
 
 ## Arabic terminology
 
@@ -70,61 +91,58 @@ Transparent Arabic phrases remain translated:
 
 The mixed-language strings are kept in one directional run per term so bidi
 ordering cannot reverse the words within a multi-word phrase such as
-`feature space`. The browser review confirms the terms remain in the intended
-order at narrow and wide widths; narrow columns can still wrap at a space or
-hyphen.
+`feature space`. Narrow columns can still wrap at a space or hyphen. New copy
+added in the 2026-12 pass (page table of contents, navigation landmark, loading
+and CSV-export messages, unavailable MNIST figure, evaluated-rows and CW-L2
+heading) is covered by formal-Arabic round-trip tests; remaining English tokens
+in an Arabic scan are technical identifiers, model names, hashes or terms from
+the approved list above.
 
 This wording and the final Arabic prose **have not been approved by a native
 Arabic reviewer or supervisor**. Human review remains necessary.
 
 ## Local verification
 
-- Focused Node/Python regressions cover light-palette contrast, absence of
-  hard-coded color values in component stylesheets, chart pattern/table
-  alternatives, bilingual status text, evidence provenance and prediction gates.
-- The full `make lint coverage` suite was run in a clean detached worktree
-  containing only the task diff. The source checkout contains the user's
-  untracked brief in `docs/`; the documentation reachability test scans
-  untracked Markdown and flags that document as unindexed. The brief was not
-  moved, modified, linked to a nonexistent remote file, or committed. The final
-  run passed with **629 passed, 6 skipped and 90% total coverage**.
-- Cached Chromium with the local FastAPI service: all four routes in English
-  and Arabic at **320×740, 390×844, 844×390, 1366×768 and 1920×1080 CSS px**;
-  the five research views were also opened at each size and language.
-  Document-level horizontal overflow was checked; wide tables and charts
-  remain independently scrollable. The MNIST figure and data table were loaded
-  from the recorded artifact. Screenshots are in
-  `/tmp/opencode/arsm-light-review/`, outside the repository.
-- A final Arabic pass after the English-terminology rewrite checked all four
-  routes at **390×844** and **1366×768** with cached Chromium: no stale Arabic
-  coinages, no document-level horizontal overflow and no console errors.
-  Stat values use a viewport-scaled size, so long counts such as `1,000,000`
-  stay on one line in the narrow cards instead of breaking mid-number.
-- At 390 and 1366 px the root text size was doubled to test text enlargement
-  on each route in both languages. This is not a substitute for actual browser
-  zoom testing. Language persistence and selection of the L2 filter across a
-  language switch were checked. Keyboard Enter advanced two recorded-case
-  stages and focused their headings; forced-colors emulation retained borders.
-  Synthetic browser-only empty/offline states and the actual unconfigured
-  prediction state were checked; no uncaught JavaScript exceptions were logged.
-- Lighthouse snapshot audits in Chromium scored **1.0** for accessibility, best
-  practices and SEO on the four default English route states in the final pass;
-  the earlier bilingual pass also scored 1.0 before the final editorial changes.
-  The favicon request now resolves to the local project logo. Automated checks
-  do not establish accessibility compliance or cover every dynamic state.
-- Computed contrast examples: primary text on page **17.02:1**, secondary text
-  on white **10.63:1**, links on white **8.04:1**, warning **7.55:1**, error
-  **7.27:1**, information **7.62:1**, control border on white **4.72:1**.
-  Chart series against white range from **6.35:1 to 7.53:1**. Automated token
-  tests cover the documented foreground/background combinations; actual
-  projection and all rendered combinations require separate assessment.
+- `make lint` passed (`ruff format --check` and `ruff check`) and
+  `node --check` passed for all seven scripts in `dashboard/web/`.
+- `make coverage` passed with **663 passed, 6 skipped** and **88% total
+  coverage** (optional real-data tests remain skipped by design). Focused UI
+  tests include `tests/test_dashboard_ux.py`, which covers static skip-link and
+  landmark structure, labelled controls, button types, shared interaction and
+  print styles, loading/empty/offline state handling, attack-reset state and
+  the new Arabic copy round-trip.
+- Cached Chromium against the local FastAPI service at `127.0.0.1:8000`
+  exercised all four routes and all five research views in English and Arabic
+  at **320×740, 390×844, 760×900, 844×390, 1024×768, 1366×768 and
+  1920×1080 CSS px** (72 route/view states in the matrix). Checks covered
+  document-level horizontal overflow, `lang`/`dir`, light `color-scheme`,
+  status-strip text, visible control names and target sizes, active research
+  view state, reset-button default state and console/page errors: no issues.
+  Screenshots are in `/tmp/opencode/ux-review/final/`, outside the repository.
+- An interaction pass of **55 checks** passed: language-switch persistence
+  across reload and navigation, first-Tab skip link focus and Enter jump to
+  `main`, the prediction gate refusing to submit after a 503 baseline response
+  with no token persisted, offline API error states on all four routes in both
+  languages with no uncaught exceptions, attack-filter reset transitions,
+  chart/table presence, print-media layout on all routes (including wide tables
+  wrapping within the page) and 200% root text size at 390px and 1366px in both
+  languages without document overflow.
+- A previous pass recorded computed contrast examples: primary text on page
+  **17.02:1**, secondary text on white **10.63:1**, links on white **8.04:1**,
+  warning **7.55:1**, error **7.27:1**, information **7.62:1**, control border
+  on white **4.72:1**, and chart series against white from **6.35:1 to
+  7.53:1**. Automated token tests cover the documented foreground/background
+  combinations; actual projection and all rendered combinations require
+  separate assessment.
 
 ## Outstanding checks and projector procedure
 
 No physical mobile device, real projector, Firefox/Safari, screen reader,
 complete keyboard walkthrough, actual browser zoom or native Arabic review was
-available for this work. The in-app browser's screenshot operation could not
-capture an invisible tab, so viewport screenshots used cached headless Chromium.
+available for this work. Headless Chromium emulation and synthetic browser-only
+empty/offline states are not substitutes for those checks or for assistive
+technology testing. Automated accessibility checks do not establish compliance
+or cover every dynamic state.
 
 Before the presentation, display the actual overview, chart, table and warning
 states in the real room with the intended ambient lighting. Check readability

@@ -83,6 +83,7 @@
   if (typeof module !== 'undefined') module.exports = {cases, explain, renderCase, journeyRows, caseReference, phaseOneSnapshot, phaseOneRows};
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
+  const setBusy = (id, busy) => get(id)?.setAttribute?.('aria-busy', String(busy));
   let reports = [];
   const phaseState = get('phase1-state');
   function showPhaseOne(experiments) {
@@ -210,13 +211,19 @@
   }
   async function load() {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(),10000);
+    setBusy('journey-content', true);
+    setBusy('phase1-state', true);
     try {
-      const response = await fetch('/v1/attacks', {signal:controller.signal});
+      const response = await fetch('/v1/attacks', {signal:controller.signal,credentials:'omit',redirect:'error'});
       if (!response.ok) throw Error('API unavailable');
       const attackResults = await response.json();
       showPhaseOne(attackResults.experiments);
       reports = attackResults.experiments.filter(r => cases(r).length);
-      if (!reports.length) { get('journey-state').textContent = 'No recorded individual cases are available. Aggregate results may be available in Attack comparison.'; return; }
+      if (!reports.length) {
+        get('journey-state').textContent = 'No recorded individual cases are available. Aggregate results may be available in Attack comparison.';
+        get('journey-content').innerHTML = '<section class="panel empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No recorded individual cases are available. Aggregate results may be available in Attack comparison.</p></section>';
+        return;
+      }
       get('journey-experiment').innerHTML = reports.map((r,i) => `<option value="${i}">${esc(r.identity.dataset)} · ${r.identity.samples} rows · ${esc(r.generated_at)} · ${esc(r.compatibility_id.slice(0,8))}</option>`).join('');
       get('journey-experiment').disabled = false;
       get('journey-state').textContent = `Experiments with measured individual cases: ${reports.length}.${attackResults.unavailable_reports ? ` Invalid reports excluded: ${attackResults.unavailable_reports}.` : ''}${attackResults.truncated ? ' The list is bounded; not all reports are shown.' : ''}`;
@@ -235,8 +242,16 @@
       get('case-catalogue').hidden = false;
       updateAttacks(match);
       if (requestedCase && !match) get('journey-content').replaceChildren();
-    } catch (_) { showPhaseOne([]); get('journey-state').innerHTML = 'Could not load results. Check that the API is running, then <button id="journey-retry" type="button">Retry</button>.'; get('journey-retry').onclick = load; }
-    finally { clearTimeout(timer); }
+    } catch (_) {
+      showPhaseOne([]);
+      get('journey-content').replaceChildren();
+      get('journey-state').innerHTML = 'Could not load results. Check that the API is running, then <button id="journey-retry" type="button">Retry</button>.';
+      get('journey-retry').onclick = () => { get('journey-retry').disabled = true; load(); };
+    } finally {
+      clearTimeout(timer);
+      setBusy('journey-content', false);
+      setBusy('phase1-state', false);
+    }
   }
   get('journey-experiment').onchange = () => updateAttacks();
   get('journey-attack').onchange = () => updateCases();

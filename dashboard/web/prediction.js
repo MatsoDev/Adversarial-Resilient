@@ -10,6 +10,7 @@
   }
   const failure = error => error instanceof TypeError || error.name === 'AbortError'
     ? 'Connection failed or timed out. Please retry.' : error.message;
+  const setBusy = (id, busy) => element(id).setAttribute?.('aria-busy', String(busy));
   const maxBytes = 2 * 1024 * 1024;
   async function request(path, payload, read = response => response.json()) {
     const controller = new AbortController();
@@ -33,18 +34,23 @@
     identity = null;
     element('prediction-submit').disabled = true;
     element('baseline-load').disabled = true;
+    setBusy('baseline-load', true);
     status('baseline-info','Loading frozen model identity…');
     try {
       identity = await request('/v1/baseline');
       status('baseline-info',JSON.stringify(identity, null, 2),true);
       element('prediction-submit').disabled = false;
     } catch (error) { status('baseline-info',failure(error)); }
-    finally { element('baseline-load').disabled = false; }
+    finally {
+      element('baseline-load').disabled = false;
+      setBusy('baseline-load', false);
+    }
   };
   element('prediction-submit').onclick = async () => {
     if (!identity) return;
     element('prediction-submit').disabled = true;
     element('baseline-load').disabled = true;
+    setBusy('prediction-submit', true);
     status('prediction-result','Classifying feature rows…');
     try {
       const file = element('prediction-file')?.files?.[0];
@@ -68,17 +74,28 @@
     finally {
       element('prediction-submit').disabled = !identity;
       element('baseline-load').disabled = false;
+      setBusy('prediction-submit', false);
     }
   };
   element('history-load').onclick = async () => {
+    const load = element('history-load'), exportButton = element('history-export');
+    load.disabled = true; exportButton.disabled = true;
+    setBusy('history-load', true);
+    status('history-result', 'Loading batch history…');
     try {
       const result = await request('/history');
       status('history-result', JSON.stringify(result, null, 2), true);
     } catch (error) { status('history-result', failure(error)); }
+    finally { load.disabled = false; exportButton.disabled = false; setBusy('history-load', false); }
   };
   element('history-export').onclick = async () => {
+    const load = element('history-load'), exportButton = element('history-export');
+    load.disabled = true; exportButton.disabled = true;
+    setBusy('history-export', true);
+    status('history-result', 'Preparing CSV export…');
     try {
       const blob = await request('/report', null, response => response.blob());
+      status('history-result', 'History CSV export is ready.', true);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -86,5 +103,6 @@
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) { status('history-result', failure(error)); }
+    finally { load.disabled = false; exportButton.disabled = false; setBusy('history-export', false); }
   };
 })();

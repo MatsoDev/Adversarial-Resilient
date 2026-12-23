@@ -1,26 +1,131 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ARSM · Models and data</title><meta name="description" content="Historical model validation, dataset provenance, methods and gated feature prediction."><link rel="icon" href="arsm-logo.png" type="image/png"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="visuals.css"><script src="release.js" defer></script><script src="locale.js" defer></script><script src="app.js" defer></script><script src="prediction.js" defer></script></head>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARSM · Models and data</title>
+<meta name="description" content="Historical model validation, dataset provenance, methods and gated feature prediction.">
+<link rel="icon" href="arsm-logo.png" type="image/png">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="visuals.css">
+<script src="release.js" defer></script>
+<script src="locale.js" defer></script>
+<script src="app.js" defer></script>
+<script src="prediction.js" defer></script>
+</head>
 <body>
-<aside><a class="brand official-brand" href="index.html" aria-label="ARSM dashboard"><img class="official-logo" src="arsm-logo.png" alt="ARSM — Adversarial-Resilient Security Models" width="1254" height="1254"></a><div class="nav-label">RESEARCH PROJECT</div><nav aria-label="Main navigation"><a href="index.html">Research overview</a><a href="attacks.html">Attack comparison</a><a href="transfer.html">Threat context and transfer</a><a href="research.html" aria-current="page">Models and data</a></nav><div class="nav-label">Research views</div><nav aria-label="Research views"><button data-page="overview" class="active">Overview</button><button data-page="models">Model performance</button><button data-page="datasets">Dataset explorer</button><button data-page="methodology">Methodology</button><button data-page="demo">Tooling demo</button></nav><div class="sidebar-bottom"><div class="lab-badge">Recorded research evidence</div><p data-release></p></div></aside>
-<main><header><div class="breadcrumb">ARSM / Models and data <span>/</span> <strong id="crumb">Overview</strong></div><div class="toolbar"><span class="release-pill" data-release></span><button id="refresh">↻ Refresh data</button></div></header>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<aside aria-label="Research project">
+<a class="brand official-brand" href="index.html" aria-label="ARSM dashboard">
+<img class="official-logo" src="arsm-logo.png" alt="ARSM — Adversarial-Resilient Security Models" width="1254" height="1254">
+</a>
+<div class="nav-label">RESEARCH PROJECT</div>
+<nav class="primary-nav" aria-label="Main navigation">
+<a href="index.html">Research overview</a>
+<a href="attacks.html">Attack comparison</a>
+<a href="transfer.html">Threat context and transfer</a>
+<a href="research.html" aria-current="page">Models and data</a>
+</nav>
+<div class="nav-label">Research views</div>
+<nav class="views-nav" aria-label="Research views">
+<button type="button" data-page="overview" class="active" aria-controls="view">Overview</button>
+<button type="button" data-page="models" aria-controls="view">Model performance</button>
+<button type="button" data-page="datasets" aria-controls="view">Dataset explorer</button>
+<button type="button" data-page="methodology" aria-controls="view">Methodology</button>
+<button type="button" data-page="demo" aria-controls="view">Tooling demo</button>
+</nav>
+<div class="sidebar-bottom">
+<span class="lab-badge">Recorded research evidence</span>
+<p data-release></p>
+</div>
+</aside>
+<main id="main-content" tabindex="-1">
+<header>
+<div class="breadcrumb">ARSM / Models and data <span>/</span> <strong id="crumb">Overview</strong></div>
+<div class="toolbar">
+<span class="release-pill" data-release></span>
+<button id="refresh" type="button">↻ Refresh data</button>
+</div>
+</header>
 <div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Real transfer pending · Frozen benchmark not yet accepted · Defenses planned</span></div>
-<div class="content"><div class="page-heading"><div><div class="eyebrow">MODELS & DATA / SPRINT 05</div><h1 id="page-title">Models and data</h1><p id="subtitle">Historical validation results, dataset records and research methods.</p></div><figure class="illustration page-heading-visual"><img src="assets/illustration-models-data-provenance.webp" alt="" aria-hidden="true" width="467" height="512" loading="lazy" decoding="async"></figure></div>
-<div id="notice" role="status" hidden></div><div id="view" aria-live="polite"><div class="loading">Loading research results…</div></div>
-<section class="panel"><details><summary>Metric definitions</summary><p>Interpretation guide: accuracy is the share of correct decisions; precision and recall describe the malicious class. F1 balances precision and recall; ROC-AUC measures ranking across thresholds.</p></details></section>
-<section class="panel"><div class="prediction-intro"><div><h2>Feature prediction</h2><p class="evidence-status pending">Gated · authentication and a verified frozen model required</p></div><figure class="illustration prediction-visual"><img src="assets/illustration-gated-feature-prediction.webp" alt="" aria-hidden="true" width="512" height="468" loading="lazy" decoding="async"></figure></div><details><summary>Prediction requirements and controls</summary>
+<div class="content">
+<div class="page-heading">
+<div>
+<div class="eyebrow">MODELS &amp; DATA / SPRINT 05</div>
+<h1 id="page-title">Models and data</h1>
+<p id="subtitle">Historical validation results, dataset records and research methods.</p>
+</div>
+<figure class="illustration page-heading-visual">
+<img src="assets/illustration-models-data-provenance.webp" alt="" aria-hidden="true" width="467" height="512" loading="lazy" decoding="async">
+</figure>
+</div>
+<div id="notice" role="status" hidden></div>
+<div id="view" aria-live="polite">
+<div class="loading">Loading research results…</div>
+</div>
+<section class="panel">
+<details>
+<summary>Metric definitions</summary>
+<p>Interpretation guide: accuracy is the share of correct decisions; precision and recall describe the malicious class. F1 balances precision and recall; ROC-AUC measures ranking across thresholds.</p>
+</details>
+</section>
+<section class="panel prediction-panel" aria-labelledby="prediction-title">
+<div class="prediction-intro">
+<div>
+<h2 id="prediction-title">Feature prediction</h2>
+<p class="evidence-status pending">Gated · authentication and a verified frozen model required</p>
+</div>
+<figure class="illustration prediction-visual">
+<img src="assets/illustration-gated-feature-prediction.webp" alt="" aria-hidden="true" width="512" height="468" loading="lazy" decoding="async">
+</figure>
+</div>
+<details>
+<summary>Prediction requirements and controls</summary>
 <p>The comparison tables above retain Sprint 3 validation-only results. For Sprint 4 evaluation and M1 status, open Methodology → sprint4, or load the frozen identity below.</p>
 <p>Public EMBER2018 v2 feature rows only. No executable or PCAP uploads. Scores are research estimates, not file-safety guarantees. Prediction remains unavailable until M1 passes.</p>
-<p><label for="prediction-token">Prediction access token (not saved)</label> <input id="prediction-token" type="password" autocomplete="off"></p>
+<div class="field">
+<label for="prediction-token">Prediction access token (not saved)</label>
+<input id="prediction-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+</div>
+<div class="button-row">
 <button id="baseline-load" type="button">Load frozen model identity</button>
+</div>
 <pre id="baseline-info" data-ui-copy role="status">No frozen model loaded.</pre>
-<p><label for="prediction-representation">Feature representation</label> <select id="prediction-representation"><option value="raw">Raw EMBER feature values</option><option value="scaled">Already signed-log1p standardized with this model's scaler</option></select></p>
-<p><label for="prediction-rows">Ordered numeric rows as JSON (1–32 rows × 2381 features)</label></p>
+<div class="field">
+<label for="prediction-representation">Feature representation</label>
+<select id="prediction-representation">
+<option value="raw">Raw EMBER feature values</option>
+<option value="scaled">Already signed-log1p standardized with this model's scaler</option>
+</select>
+</div>
+<div class="field">
+<label for="prediction-rows">Ordered numeric rows as JSON (1–32 rows × 2381 features)</label>
 <textarea id="prediction-rows" rows="6" cols="60" spellcheck="false" placeholder="[[...2381 numeric values...]]"></textarea>
-<p><label for="prediction-file">Or select a JSON file of numeric feature rows</label> <input id="prediction-file" type="file" accept=".json,application/json"></p>
-<p>A successful file submission records the batch results locally. Clear the file selection to classify pasted rows.</p>
-<p><button id="prediction-submit" type="button" disabled>Predict features</button></p>
+</div>
+<div class="field">
+<label for="prediction-file">Or select a JSON file of numeric feature rows</label>
+<input id="prediction-file" type="file" accept=".json,application/json">
+<p class="field-help">A successful file submission records the batch results locally. Clear the file selection to classify pasted rows.</p>
+</div>
+<div class="button-row">
+<button id="prediction-submit" type="button" class="primary-action" disabled>Predict features</button>
+</div>
 <pre id="prediction-result" data-ui-copy role="status">Load a verified frozen baseline first.</pre>
-<p><button id="history-load" type="button">Load batch history</button> <button id="history-export" type="button">Export history CSV</button></p>
+<div class="button-row history-actions">
+<button id="history-load" type="button">Load batch history</button>
+<button id="history-export" type="button">Export history CSV</button>
+</div>
 <pre id="history-result" data-ui-copy role="status"></pre>
-</details></section>
-<footer><span>ARSM / Models and data</span><span><span id="connection" class="status">Connecting</span> · <span id="updated">—</span> · <span data-release></span></span></footer></div></main></body></html>
+</details>
+</section>
+<footer>
+<span>ARSM / Models and data</span>
+<span>
+<span id="connection" class="status">Connecting</span> · <span id="updated">—</span> · <span data-release></span>
+</span>
+</footer>
+</div>
+</main>
+</body>
+</html>

@@ -1,29 +1,305 @@
 'use strict';
-const $ = s => document.querySelector(s);
-const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = n => Number(n).toLocaleString('en-US');
-const pct = n => n == null ? 'Unavailable' : `${(n*100).toFixed(2)}%`;
+const $ = selector => document.querySelector(selector);
+const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const num = value => Number(value).toLocaleString('en-US');
+const pct = value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
 const names = {logistic_regression:'Logistic Regression',random_forest:'Random Forest',linear_svm:'Linear SVM',mlp:'Neural Network · MLP'};
-let page='overview', generation=0, runs=[], ember=null, chosenBatch='', selectedModel='';
-const titles = {overview:['Models and data','Historical validation results, dataset records and research methods.'],models:['Model validation','Compare recorded performance on the same validation data.'],datasets:['Dataset records','Dataset composition, preparation and provenance.'],methodology:['Research methodology','Threat assumptions, feature constraints and research limitations.'],demo:['MNIST tooling demonstration','MNIST demonstrates the attack tooling; it is separate from malware results.']};
-async function api(path){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(`/v1/${path}`,{signal:controller.signal});if(!r.ok)throw Error(`Research API returned ${r.status}`);return await r.json();}finally{clearTimeout(timer);}}
-function stat(label,value,note,accent=false){return `<article class="stat"><div class="stat-label">${escape(label)}</div><strong class="${accent?'accent':''}">${escape(value)}</strong><small>${escape(note)}</small></article>`;}
-function panel(title,body,tag=''){return `<section class="panel"><div class="panel-title"><h2>${escape(title)}</h2>${tag?`<span class="tag">${escape(tag)}</span>`:''}</div>${body}</section>`;}
-function currentRuns(){const batch=chosenBatch||runs[0]?.batch_id;return runs.filter(r=>r.batch_id===batch);}
-function table(list){if(!list.length)return '<div class="empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No completed baseline runs. Process EMBER and run the training command, then refresh.</p></div>';const best=Math.max(...list.map(r=>r.metrics.accuracy));return `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap"><table><caption>Historical model validation metrics</caption><thead><tr><th scope="col">MODEL</th><th scope="col">ACCURACY</th><th scope="col">PRECISION</th><th scope="col">RECALL</th><th scope="col">F1 SCORE</th><th scope="col">ROC-AUC</th><th scope="col">FALSE POSITIVES</th></tr></thead><tbody>${list.map((r,i)=>`<tr><td><div class="model-name"><span class="model-icon">0${i+1}</span>${escape(names[r.model]||r.model)}${r.metrics.accuracy===best?'<span class="best">BEST ACCURACY</span>':''}</div></td>${['accuracy','precision','recall','f1','roc_auc','false_positive_rate'].map(k=>`<td>${pct(r.metrics[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-function compareChart(list){const canvas=$('#performance');if(!canvas)return;const bounds=canvas.getBoundingClientRect();const dpr=devicePixelRatio||1;canvas.width=bounds.width*dpr;canvas.height=bounds.height*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const w=bounds.width,h=bounds.height,pad=48,bottom=h-40,top=15;const style=getComputedStyle(document.documentElement),color=key=>style.getPropertyValue(key).trim();ctx.font='14px Tahoma, Arial, sans-serif';ctx.textAlign='right';for(let i=0;i<=4;i++){const y=bottom-(bottom-top)*i/4;ctx.strokeStyle=color('--border-strong');ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-10,y);ctx.stroke();ctx.fillStyle=color('--text-secondary');ctx.fillText(`${i*25}%`,pad-8,y+4);}const step=(w-pad-12)/Math.max(list.length,1),bw=Math.min(24,step/5);list.forEach((r,i)=>{['accuracy','f1','roc_auc'].forEach((key,j)=>{const value=r.metrics[key];if(value==null)return;const height=value*(bottom-top),x=pad+step*(i+.5)+(j-1.5)*bw,y=bottom-height;ctx.fillStyle=color(`--chart-${j+1}`);ctx.fillRect(x,y,bw-3,height);if(j){ctx.save();ctx.beginPath();ctx.rect(x,y,bw-3,height);ctx.clip();ctx.strokeStyle=color('--chart-mark');ctx.lineWidth=1.5;for(let k=-height;k<bw+height;k+=j===1?7:4){ctx.beginPath();if(j===1){ctx.moveTo(x+k,bottom);ctx.lineTo(x+k+height,y);}else{ctx.moveTo(x+k,y);ctx.lineTo(x+k,bottom);}ctx.stroke();}ctx.restore();}});ctx.fillStyle=color('--text-secondary');ctx.textAlign='center';const label=({logistic_regression:'Logistic',random_forest:'Forest',linear_svm:'SVM',mlp:'MLP'})[r.model]||r.model;ctx.fillText(window.ARSM?.translate(label)||label,pad+step*(i+.5),h-10);});}
-function chartMarkup(){return '<p>Historical validation accuracy, F1 and ROC-AUC are shown for each model. Exact values appear in the model table.</p><p class="scroll-hint">Scroll the chart horizontally to view all models.</p><div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable model comparison chart"><div class="chart-wrap"><canvas id="performance" role="img" aria-label="Grouped comparison of accuracy, F1 and AUC; exact values in the model table."></canvas></div></div><div class="legend"><span><i class="solid"></i>Accuracy</span><span><i class="hatched"></i>F1 score</span><span><i class="dotted"></i>ROC-AUC</span></div>';}
-function overview(){const list=currentRuns(),best=list.length?list.reduce((a,b)=>a.metrics.accuracy>b.metrics.accuracy?a:b):null;const stats=`<div class="stats">${stat('SOURCE SAMPLES',ember?num(ember.eda.source.rows):'Unavailable','EMBER2018 · feature version 2')}${stat('BASELINE MODELS',num(list.length),'Measured development runs')}${stat('BEST VALIDATION ACCURACY',best?pct(best.metrics.accuracy):'Pending',best?names[best.model]:'No completed results',true)}${stat('VALIDATION SAMPLES',list[0]?num(list[0].val_rows):'Pending','Held-out test remains untouched')}</div>`;return '<p class="evidence-status">Historical validation</p>'+stats+`<div class="grid">${panel('Baseline performance',list.length?chartMarkup():'<p>No completed runs available.</p>','VALIDATION ONLY')}${panel('Dataset splits',`<div class="split-row"><div>Training split<small>Available labeled records</small></div><strong>${ember?num(ember.manifest.splits.train.rows):'—'}</strong></div><div class="split-row"><div>Validation split<small>Time-based split</small></div><strong>${ember?num(ember.manifest.splits.val.rows):'—'}</strong></div><div class="split-row"><div>Official test split<small>Reserved for gated evaluation</small></div><strong>${ember?num(ember.manifest.splits.test.rows):'—'}</strong></div><div class="callout">${list[0]?`${num(list[0].train_rows)} training rows used in this comparison.`:'No comparison run selected.'} Results are developmental.</div>`,'EMBER2018')}</div>`+panel('Model comparison',table(list),'LIVE ARTIFACTS')+panel('Research boundaries','<p>Historical Sprint 3 development comparison; these uncalibrated scores do not describe the Sprint 4 candidate. Open Attack comparison for Sprint 5 results. Executable scanning and production deployment remain outside the current implementation.</p>');}
-function modelPage(){const list=currentRuns();const batches=[...new Set(runs.map(r=>r.batch_id))];let html=`<div class="tabs"><label for="batch">Experiment batch</label><select id="batch">${batches.map(b=>`<option ${b===list[0]?.batch_id?'selected':''}>${escape(b)}</option>`).join('')}</select><span class="kicker">Same dataset · same rows · same split</span></div>`+panel('Validation metrics by model',table(list));if(!list.length)return html;const r=list.find(r=>r.model===selectedModel)||list[0];html+=`<div class="grid">${panel('Performance comparison',chartMarkup(),'INDIVIDUAL METRICS')}${panel('Run details',`<div class="split-row"><span>Training rows</span><strong>${num(r.train_rows)}</strong></div><div class="split-row"><span>Validation rows</span><strong>${num(r.val_rows)}</strong></div><div class="split-row"><span>Seed</span><strong>${escape(r.config.seed)}</strong></div><div class="callout">${r.subset?'Training subset':'Full training split'} · validation only · ${r.test_evaluated?'test evaluated':'test not evaluated'}</div>`)}</div>`;html+=`<div class="tabs"><label for="model">Inspect model</label><select id="model">${list.map(x=>`<option value="${escape(x.model)}" ${x.model===r.model?'selected':''}>${escape(names[x.model]||x.model)}</option>`).join('')}</select></div>`;const m=r.metrics.confusion_matrix;html+=`<div class="grid">${panel('Confusion matrix',`<p class="kicker">Actual class → predicted class · exact counts</p><div class="matrix"><div class="good"><strong>${num(m[0][0])}</strong><small>Benign → benign</small></div><div><strong>${num(m[0][1])}</strong><small>Benign → malicious (false alarm)</small></div><div><strong>${num(m[1][0])}</strong><small>Malicious → benign (missed)</small></div><div class="good"><strong>${num(m[1][1])}</strong><small>Malicious → malicious</small></div></div>`)}${panel('Interpretation',`<p>${escape(names[r.model])} · ${pct(r.metrics.accuracy)} accuracy.</p><p>Scores are model estimates, not guarantees that a file is safe. A decision margin is used for Linear SVM.</p>${r.convergence_warnings.map(w=>`<p class="warn">${escape(w)}</p>`).join('')}<details><summary>Reproducibility & training history</summary><pre>${escape(JSON.stringify(r,null,2))}</pre></details>`)}</div>`;return html;}
-async function datasetsPage(name='ember2018'){const data=await api(`datasets/${name}`),m=data.manifest;const source=data.eda.source,counts=source.label_counts||source.class_counts||{};return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name==='ember2018'?'selected':''}>EMBER2018</option><option value="cicids2017" ${name==='cicids2017'?'selected':''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS',num(source.rows),'Recorded EDA report')}${stat('FEATURE DIMENSIONS',m.preprocessing.feature_dim||m.cleaning?.feature_dim||'Unavailable','Numeric feature representation')}${stat('PROCESSING SCOPE',m.subset?'Subset':'Full','Recorded manifest')}${stat('LOCAL VERIFICATION','Not checked','Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition',`<div class="table-wrap"><table><thead><tr><th>CLASS</th><th>RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([k,v])=>`<tr><td>${escape(name==='ember2018'?({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[k]||k):k)}</td><td>${num(v)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits',Object.entries(m.splits).filter(([k])=>['train','val','test'].includes(k)).map(([k,v])=>`<div class="split-row"><span>${escape(k)}</span><strong>${num(v.rows)}</strong></div>`).join('')+`<div class="callout">${name==='ember2018'?'Time-based validation. Official test set preserved.':'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>`+panel('Provenance and limitations',`<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(m.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary><pre>${escape(JSON.stringify(m,null,2))}</pre></details>`);}
-async function methodologyPage(doc='feasibility'){const r=await api(`reports/${doc}`);return panel('Research notes',`<div class="tabs"><label for="document">Document</label><select id="document">${['feasibility','threat-model','ember-literature','cicids-literature','sprint1','sprint2','sprint4','phase1'].map(d=>`<option value="${d}" ${d===doc?'selected':''}>${d}</option>`).join('')}</select></div><p>Source documents are retained in their recorded language for technical reference.</p><pre data-evidence>${escape(r.content)}</pre>`,'EVIDENCE & LIMITATIONS');}
-async function demoPage(){const d=(await api('demo')).result;const curve=Array.isArray(d.accuracy_vs_eps)?d.accuracy_vs_eps:[];const rows=curve.map(row=>`<tr><td dir="ltr">${escape(row.eps)}</td><td>${pct(row.fgsm_acc)}</td><td>${pct(row.pgd_acc)}</td></tr>`).join('');return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY',pct(d.clean_accuracy),'Recorded Sprint 1 tooling run')}${stat('SEED',d.seed,'Reproducible run configuration')}${stat('TRAINING EPOCHS',d.epochs,'MNIST demonstration')}${stat('DOMAIN','MNIST','Separate from malware detection')}</div>`+panel('Attack tooling results',`<p>Historical Sprint 1 attack_success_rate fields are overall adversarial error rates, not the conditional ASR used in current experiments.</p><pre>${escape(JSON.stringify(d.attacks,null,2))}</pre>`)+panel('Recorded accuracy under attack',`<p>The figure plots recorded MNIST accuracy across the listed attack strengths; exact values follow.</p><div id="demo-figure" class="loading">Loading figure…</div>${rows?`<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p>No recorded MNIST curve data is available.</p>'}`);}
-async function render(options={}){const token=++generation;$('#page-title').textContent=titles[page][0];$('#subtitle').textContent=titles[page][1];$('#crumb').textContent=({overview:'Overview',models:'Model performance',datasets:'Datasets',methodology:'Methodology',demo:'Tooling demo'})[page];document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('#notice').hidden=true;$('#view').innerHTML='<div class="loading">Loading research results…</div>';try{let html;if(page==='overview'||page==='models'){const results=await Promise.allSettled([api('runs'),api('datasets/ember2018')]);if(results[0].status==='rejected')throw results[0].reason;const payload=results[0].value;runs=payload.runs;ember=results[1].status==='fulfilled'?results[1].value:null;if(payload.unavailable_batches||payload.truncated){$('#notice').textContent=`Invalid batches excluded: ${payload.unavailable_batches||0}. ${payload.truncated?'Only the latest 100 batches are shown.':''}`;$('#notice').hidden=false;}html=page==='overview'?overview():modelPage();}else if(page==='datasets')html=await datasetsPage(options.dataset);else if(page==='methodology')html=await methodologyPage(options.doc);else html=await demoPage();if(token!==generation)return;$('#view').innerHTML=html;$('#connection').textContent='Research API online';$('#connection').className='status online';$('#updated').textContent=`Updated ${new Date().toLocaleTimeString()}`;compareChart(currentRuns());if($('#batch'))$('#batch').onchange=e=>{chosenBatch=e.target.value;render();};if($('#model'))$('#model').onchange=e=>{selectedModel=e.target.value;render();};if($('#dataset'))$('#dataset').onchange=e=>render({dataset:e.target.value});if($('#document'))$('#document').onchange=e=>render({doc:e.target.value});if($('#demo-figure')){const img=await api('figures/art_accuracy_vs_eps');if(token===generation){const el=document.createElement('img');el.src=`data:image/png;base64,${img.png_base64}`;el.alt='Recorded MNIST accuracy under attack';el.className='figure';$('#demo-figure').replaceChildren(el);}}}catch(error){if(token!==generation)return;$('#connection').textContent='API unavailable';$('#connection').className='status';$('#view').innerHTML='<div class="error">Unable to load this page. Check the research API and use Refresh data to retry. Your files have not been changed.</div>';}}
-document.querySelectorAll('nav button').forEach(button=>button.onclick=()=>{page=button.dataset.page;render();});$('#refresh').onclick=()=>render();window.addEventListener('resize',()=>compareChart(currentRuns()));const reportLink = new URLSearchParams(location.search).get('report');
+let page = 'overview', generation = 0, runs = [], ember = null, chosenBatch = '', selectedModel = '', cache = null;
+const titles = {
+  overview:['Models and data','Historical validation results, dataset records and research methods.'],
+  models:['Model validation','Compare recorded performance on the same validation data.'],
+  datasets:['Dataset records','Dataset composition, preparation and provenance.'],
+  methodology:['Research methodology','Threat assumptions, feature constraints and research limitations.'],
+  demo:['MNIST tooling demonstration','MNIST demonstrates the attack tooling; it is separate from malware results.']
+};
+const crumbNames = {overview:'Overview',models:'Model performance',datasets:'Datasets',methodology:'Methodology',demo:'Tooling demo'};
+const emptyImage = '<figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure>';
+const setBusy = (element, busy) => element?.setAttribute?.('aria-busy', String(busy));
+
+async function api(path) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(`/v1/${path}`, {signal:controller.signal});
+    if (!response.ok) throw Error(`Research API returned ${response.status}`);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+
+function stat(label, value, note, accent = false) {
+  return `<article class="stat"><div class="stat-label">${escape(label)}</div><strong class="${accent ? 'accent' : ''}">${escape(value)}</strong><small>${escape(note)}</small></article>`;
+}
+function panel(title, body, tag = '') {
+  return `<section class="panel"><div class="panel-title"><h2>${escape(title)}</h2>${tag ? `<span class="tag">${escape(tag)}</span>` : ''}</div>${body}</section>`;
+}
+function currentRuns() {
+  const batch = chosenBatch || runs[0]?.batch_id;
+  return runs.filter(run => run.batch_id === batch);
+}
+function table(list) {
+  if (!list.length) {
+    return `<div class="empty-state">${emptyImage}<p>No completed baseline runs. Process EMBER and run the training command, then refresh.</p></div>`;
+  }
+  const best = Math.max(...list.map(run => run.metrics.accuracy));
+  return `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap"><table><caption>Historical model validation metrics</caption><thead><tr><th scope="col">MODEL</th><th scope="col">ACCURACY</th><th scope="col">PRECISION</th><th scope="col">RECALL</th><th scope="col">F1 SCORE</th><th scope="col">ROC-AUC</th><th scope="col">FALSE POSITIVES</th></tr></thead><tbody>${list.map((run, index) => `<tr><td><div class="model-name"><span class="model-icon">0${index + 1}</span>${escape(names[run.model] || run.model)}${run.metrics.accuracy === best ? '<span class="best">BEST ACCURACY</span>' : ''}</div></td>${['accuracy','precision','recall','f1','roc_auc','false_positive_rate'].map(key => `<td>${pct(run.metrics[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function compareChart(list) {
+  const canvas = $('#performance');
+  if (!canvas || !canvas.getContext) return;
+  const bounds = canvas.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(bounds.width * dpr);
+  canvas.height = Math.round(bounds.height * dpr);
+  const context = canvas.getContext('2d');
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const width = bounds.width, height = bounds.height, pad = 50, bottom = height - 40, top = 16;
+  const style = getComputedStyle(document.documentElement);
+  const color = key => style.getPropertyValue(key).trim();
+  context.font = '13px Tahoma, Arial, sans-serif';
+  context.textAlign = 'right';
+  context.lineWidth = 1;
+  for (let step = 0; step <= 4; step += 1) {
+    const y = bottom - (bottom - top) * step / 4;
+    context.strokeStyle = color('--border-subtle');
+    context.beginPath();
+    context.moveTo(pad, y);
+    context.lineTo(width - 8, y);
+    context.stroke();
+    context.fillStyle = color('--text-secondary');
+    context.fillText(`${step * 25}%`, pad - 8, y + 4);
+  }
+  const step = (width - pad - 10) / Math.max(list.length, 1);
+  const barWidth = Math.min(25, step / 5);
+  list.forEach((run, index) => {
+    ['accuracy','f1','roc_auc'].forEach((key, series) => {
+      const value = run.metrics[key];
+      if (value == null) return;
+      const barHeight = Math.max(0, value * (bottom - top));
+      const x = pad + step * (index + .5) + (series - 1.5) * barWidth;
+      const y = bottom - barHeight;
+      context.fillStyle = color(`--chart-${series + 1}`);
+      context.fillRect(x, y, barWidth - 3, barHeight);
+      if (series) {
+        context.save();
+        context.beginPath();
+        context.rect(x, y, barWidth - 3, barHeight);
+        context.clip();
+        context.strokeStyle = color('--chart-mark');
+        context.lineWidth = 1.5;
+        for (let offset = -barHeight; offset < barWidth + barHeight; offset += series === 1 ? 7 : 4) {
+          context.beginPath();
+          if (series === 1) {
+            context.moveTo(x + offset, bottom);
+            context.lineTo(x + offset + barHeight, y);
+          } else {
+            context.moveTo(x + offset, y);
+            context.lineTo(x + offset, bottom);
+          }
+          context.stroke();
+        }
+        context.restore();
+      }
+    });
+    context.fillStyle = color('--text-secondary');
+    context.textAlign = 'center';
+    const label = ({logistic_regression:'Logistic',random_forest:'Forest',linear_svm:'SVM',mlp:'MLP'})[run.model] || run.model;
+    context.fillText(window.ARSM?.translate(label) || label, pad + step * (index + .5), height - 10);
+  });
+}
+
+function chartMarkup() {
+  return '<p>Historical validation accuracy, F1 and ROC-AUC are shown for each model. Exact values appear in the model table.</p><p class="scroll-hint">Scroll the chart horizontally to view all models.</p><div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable model comparison chart"><div class="chart-wrap"><canvas id="performance" role="img" aria-label="Grouped comparison of accuracy, F1 and AUC; exact values in the model table."></canvas></div></div><div class="legend"><span><i class="solid"></i>Accuracy</span><span><i class="hatched"></i>F1 score</span><span><i class="dotted"></i>ROC-AUC</span></div>';
+}
+
+function overview() {
+  const list = currentRuns();
+  const best = list.length ? list.reduce((bestRun, run) => run.metrics.accuracy > bestRun.metrics.accuracy ? run : bestRun) : null;
+  const stats = `<div class="stats">${stat('SOURCE SAMPLES', ember ? num(ember.eda.source.rows) : 'Unavailable', 'EMBER2018 · feature version 2')}${stat('BASELINE MODELS', num(list.length), 'Measured development runs')}${stat('BEST VALIDATION ACCURACY', best ? pct(best.metrics.accuracy) : 'Pending', best ? names[best.model] : 'No completed results', true)}${stat('VALIDATION SAMPLES', list[0] ? num(list[0].val_rows) : 'Pending', 'Held-out test remains untouched')}</div>`;
+  return '<p class="evidence-status">Historical validation</p>' + stats + `<div class="grid">${panel('Baseline performance', list.length ? chartMarkup() : '<p>No completed runs available.</p>', 'VALIDATION ONLY')}${panel('Dataset splits', `<div class="split-row"><div>Training split<small>Available labeled records</small></div><strong>${ember ? num(ember.manifest.splits.train.rows) : '—'}</strong></div><div class="split-row"><div>Validation split<small>Time-based split</small></div><strong>${ember ? num(ember.manifest.splits.val.rows) : '—'}</strong></div><div class="split-row"><div>Official test split<small>Reserved for gated evaluation</small></div><strong>${ember ? num(ember.manifest.splits.test.rows) : '—'}</strong></div><div class="callout">${list[0] ? `${num(list[0].train_rows)} training rows used in this comparison.` : 'No comparison run selected.'} Results are developmental.</div>` , 'EMBER2018')}</div>` + panel('Model comparison', table(list), 'LIVE ARTIFACTS') + panel('Research boundaries', '<p>Historical Sprint 3 development comparison; these uncalibrated scores do not describe the Sprint 4 candidate. Open Attack comparison for Sprint 5 results. Executable scanning and production deployment remain outside the current implementation.</p>');
+}
+
+function modelPage() {
+  const list = currentRuns();
+  const batches = [...new Set(runs.map(run => run.batch_id))];
+  let html = `<div class="tabs"><label for="batch">Experiment batch</label><select id="batch">${batches.map(batch => `<option value="${escape(batch)}" ${batch === list[0]?.batch_id ? 'selected' : ''}>${escape(batch)}</option>`).join('')}</select><span class="kicker">Same dataset · same rows · same split</span></div>` + panel('Validation metrics by model', table(list));
+  if (!list.length) return html;
+  const run = list.find(item => item.model === selectedModel) || list[0];
+  html += `<div class="grid">${panel('Performance comparison', chartMarkup(), 'INDIVIDUAL METRICS')}${panel('Run details', `<div class="split-row"><span>Training rows</span><strong>${num(run.train_rows)}</strong></div><div class="split-row"><span>Validation rows</span><strong>${num(run.val_rows)}</strong></div><div class="split-row"><span>Seed</span><strong>${escape(run.config.seed)}</strong></div><div class="callout">${run.subset ? 'Training subset' : 'Full training split'} · validation only · ${run.test_evaluated ? 'test evaluated' : 'test not evaluated'}</div>`)}</div>`;
+  html += `<div class="tabs"><label for="model">Inspect model</label><select id="model">${list.map(item => `<option value="${escape(item.model)}" ${item.model === run.model ? 'selected' : ''}>${escape(names[item.model] || item.model)}</option>`).join('')}</select></div>`;
+  const matrix = run.metrics.confusion_matrix;
+  html += `<div class="grid">${panel('Confusion matrix', `<p class="kicker">Actual class → predicted class · exact counts</p><div class="matrix"><div class="good"><strong>${num(matrix[0][0])}</strong><small>Benign → benign</small></div><div class="bad"><strong>${num(matrix[0][1])}</strong><small>Benign → malicious (false alarm)</small></div><div class="bad"><strong>${num(matrix[1][0])}</strong><small>Malicious → benign (missed)</small></div><div class="good"><strong>${num(matrix[1][1])}</strong><small>Malicious → malicious</small></div></div>`)}${panel('Interpretation', `<p>${escape(names[run.model])} · ${pct(run.metrics.accuracy)} accuracy.</p><p>Scores are model estimates, not guarantees that a file is safe. A decision margin is used for Linear SVM.</p>${run.convergence_warnings.map(warning => `<p class="warn">${escape(warning)}</p>`).join('')}<details><summary>Reproducibility & training history</summary><pre>${escape(JSON.stringify(run, null, 2))}</pre></details>`)}</div>`;
+  return html;
+}
+
+async function datasetsPage(name = 'ember2018') {
+  const data = await api(`datasets/${name}`), manifest = data.manifest;
+  const source = data.eda.source, counts = source.label_counts || source.class_counts || {};
+  return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name === 'ember2018' ? 'selected' : ''}>EMBER2018</option><option value="cicids2017" ${name === 'cicids2017' ? 'selected' : ''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS', num(source.rows), 'Recorded EDA report')}${stat('FEATURE DIMENSIONS', manifest.preprocessing.feature_dim || manifest.cleaning?.feature_dim || 'Unavailable', 'Numeric feature representation')}${stat('PROCESSING SCOPE', manifest.subset ? 'Subset' : 'Full', 'Recorded manifest')}${stat('LOCAL VERIFICATION', 'Not checked', 'Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition', `<div class="table-wrap"><table><caption>Source class composition</caption><thead><tr><th scope="col">CLASS</th><th scope="col">RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([key, value]) => `<tr><td>${escape(name === 'ember2018' ? ({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[key] || key) : key)}</td><td>${num(value)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits', Object.entries(manifest.splits).filter(([key]) => ['train','val','test'].includes(key)).map(([key, value]) => `<div class="split-row"><span>${escape(key)}</span><strong>${num(value.rows)}</strong></div>`).join('') + `<div class="callout">${name === 'ember2018' ? 'Time-based validation. Official test set preserved.' : 'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>` + panel('Provenance and limitations', `<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(manifest.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary><pre>${escape(JSON.stringify(manifest, null, 2))}</pre></details>`);
+}
+
+async function methodologyPage(doc = 'feasibility') {
+  const report = await api(`reports/${doc}`);
+  return panel('Research notes', `<div class="tabs"><label for="document">Document</label><select id="document">${['feasibility','threat-model','ember-literature','cicids-literature','sprint1','sprint2','sprint4','phase1'].map(item => `<option value="${item}" ${item === doc ? 'selected' : ''}>${item}</option>`).join('')}</select></div><p>Source documents are retained in their recorded language for technical reference.</p><pre data-evidence>${escape(report.content)}</pre>`, 'EVIDENCE & LIMITATIONS');
+}
+
+async function demoPage() {
+  const data = (await api('demo')).result;
+  const curve = Array.isArray(data.accuracy_vs_eps) ? data.accuracy_vs_eps : [];
+  const rows = curve.map(row => `<tr><td dir="ltr">${escape(row.eps)}</td><td>${pct(row.fgsm_acc)}</td><td>${pct(row.pgd_acc)}</td></tr>`).join('');
+  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded Sprint 1 tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Historical Sprint 1 attack_success_rate fields are overall adversarial error rates, not the conditional ASR used in current experiments.</p><pre>${escape(JSON.stringify(data.attacks, null, 2))}</pre>`) + panel('Recorded accuracy under attack', `<p>The figure plots recorded MNIST accuracy across the listed attack strengths; exact values follow.</p><div id="demo-figure" class="loading">Loading figure…</div>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
+}
+
+function setNotice(payload) {
+  const notice = $('#notice');
+  if (payload.unavailable_batches || payload.truncated) {
+    notice.textContent = `Invalid batches excluded: ${payload.unavailable_batches || 0}. ${payload.truncated ? 'Only the latest 100 batches are shown.' : ''}`;
+    notice.hidden = false;
+  } else {
+    notice.textContent = '';
+    notice.hidden = true;
+  }
+}
+function wireViewControls() {
+  const batch = $('#batch');
+  if (batch) batch.onchange = event => { chosenBatch = event.target.value; rerenderModel('batch'); };
+  const model = $('#model');
+  if (model) model.onchange = event => { selectedModel = event.target.value; rerenderModel('model'); };
+  const dataset = $('#dataset');
+  if (dataset) dataset.onchange = event => render({dataset:event.target.value});
+  const documentSelect = $('#document');
+  if (documentSelect) documentSelect.onchange = event => render({doc:event.target.value});
+}
+function rerenderModel(focusId) {
+  const view = $('#view');
+  view.innerHTML = page === 'overview' ? overview() : modelPage();
+  compareChart(currentRuns());
+  wireViewControls();
+  window.ARSM?.localize?.();
+  const focusTarget = document.getElementById(focusId);
+  if (focusTarget) focusTarget.focus();
+}
+function touchOnline() {
+  const connection = $('#connection');
+  if (connection) { connection.textContent = 'Research API online'; connection.className = 'status online'; }
+  const updated = $('#updated');
+  if (updated) updated.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+}
+
+async function loadCore(force = false) {
+  if (cache && !force) return cache;
+  const results = await Promise.allSettled([api('runs'), api('datasets/ember2018')]);
+  if (results[0].status === 'rejected') throw results[0].reason;
+  const payload = results[0].value;
+  cache = {
+    runs: payload.runs,
+    ember: results[1].status === 'fulfilled' ? results[1].value : null,
+    unavailable_batches: payload.unavailable_batches || 0,
+    truncated: Boolean(payload.truncated)
+  };
+  return cache;
+}
+
+async function render(options = {}) {
+  const token = ++generation;
+  const view = $('#view'), refresh = $('#refresh');
+  $('#page-title').textContent = titles[page][0];
+  $('#subtitle').textContent = titles[page][1];
+  $('#crumb').textContent = crumbNames[page];
+  document.querySelectorAll('aside nav button[data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
+  $('#notice').hidden = true;
+  if (refresh) { refresh.disabled = true; setBusy(refresh, true); }
+  setBusy(view, true);
+
+  if ((page === 'overview' || page === 'models') && cache && !options.force) {
+    runs = cache.runs; ember = cache.ember;
+    setNotice(cache);
+    view.innerHTML = page === 'overview' ? overview() : modelPage();
+    setBusy(view, false);
+    if (refresh) { refresh.disabled = false; setBusy(refresh, false); }
+    compareChart(currentRuns());
+    wireViewControls();
+    window.ARSM?.localize?.();
+    return;
+  }
+
+  view.innerHTML = '<div class="loading">Loading research results…</div>';
+  try {
+    let html;
+    if (page === 'overview' || page === 'models') {
+      const payload = await loadCore(options.force);
+      runs = payload.runs; ember = payload.ember;
+      setNotice(payload);
+      html = page === 'overview' ? overview() : modelPage();
+    } else if (page === 'datasets') {
+      html = await datasetsPage(options.dataset);
+    } else if (page === 'methodology') {
+      html = await methodologyPage(options.doc);
+    } else {
+      html = await demoPage();
+    }
+    if (token !== generation) return;
+    view.innerHTML = html;
+    wireViewControls();
+    if (page === 'demo' && $('#demo-figure')) {
+      try {
+        const figure = await api('figures/art_accuracy_vs_eps');
+        if (token !== generation) return;
+        const image = document.createElement('img');
+        image.src = `data:image/png;base64,${figure.png_base64}`;
+        image.alt = 'Recorded MNIST accuracy under attack';
+        image.className = 'figure';
+        const container = $('#demo-figure');
+        container.className = 'figure-wrap';
+        container.replaceChildren(image);
+        window.ARSM?.localize?.();
+      } catch (_) {
+        if (token !== generation) return;
+        const figure = $('#demo-figure');
+        if (figure) {
+          figure.className = 'error';
+          figure.setAttribute?.('role', 'status');
+          figure.textContent = 'Recorded MNIST figure unavailable.';
+        }
+      }
+    }
+    if (token !== generation) return;
+    touchOnline();
+    compareChart(currentRuns());
+    window.ARSM?.localize?.();
+  } catch (_) {
+    if (token !== generation) return;
+    const connection = $('#connection');
+    if (connection) { connection.textContent = 'API unavailable'; connection.className = 'status'; }
+    $('#view').innerHTML = '<div class="error" role="alert">Unable to load this page. Check the research API and use Refresh data to retry. Your files have not been changed.</div>';
+    window.ARSM?.localize?.();
+  } finally {
+    if (token === generation) {
+      setBusy(view, false);
+      if (refresh) { refresh.disabled = false; setBusy(refresh, false); }
+    }
+  }
+}
+
+document.querySelectorAll('aside nav button[data-page]').forEach(button => {
+  button.onclick = () => {
+    page = button.dataset.page;
+    render();
+    try {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+    } catch (_) { /* Scrolling is progressive enhancement. */ }
+  };
+});
+const refreshButton = $('#refresh');
+if (refreshButton) refreshButton.onclick = () => render({force:true});
+window.addEventListener('resize', () => compareChart(currentRuns()));
+const reportLink = new URLSearchParams(location.search).get('report');
 if (reportLink === 'phase1') {
   page = 'methodology';
   render({doc: reportLink});
 } else {
   render();
 }
-document.addEventListener('arsm-language',()=>compareChart(currentRuns()));
+document.addEventListener('arsm-language', () => compareChart(currentRuns()));
