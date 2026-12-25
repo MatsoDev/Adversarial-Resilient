@@ -79,12 +79,19 @@ function compareChart(list) {
   }
   const step = (width - pad - 10) / Math.max(list.length, 1);
   const barWidth = Math.min(25, step / 5);
+  const barGroups = [];
   list.forEach((run, index) => {
+    const center = pad + step * (index + .5);
+    barGroups.push({
+      run,
+      x0: pad + step * index,
+      x1: pad + step * (index + 1),
+    });
     ['accuracy','f1','roc_auc'].forEach((key, series) => {
       const value = run.metrics[key];
       if (value == null) return;
       const barHeight = Math.max(0, value * (bottom - top));
-      const x = pad + step * (index + .5) + (series - 1.5) * barWidth;
+      const x = center + (series - 1.5) * barWidth;
       const y = bottom - barHeight;
       context.fillStyle = color(`--chart-${series + 1}`);
       context.fillRect(x, y, barWidth - 3, barHeight);
@@ -112,12 +119,31 @@ function compareChart(list) {
     context.fillStyle = color('--text-secondary');
     context.textAlign = 'center';
     const label = ({logistic_regression:'Logistic',random_forest:'Forest',linear_svm:'SVM',mlp:'MLP'})[run.model] || run.model;
-    context.fillText(window.ARSM?.translate(label) || label, pad + step * (index + .5), height - 10);
+    context.fillText(window.ARSM?.translate(label) || label, center, height - 10);
   });
+  const detail = $('#performance-detail');
+  if (detail) {
+    const defaultHint = 'Hover or tap a model group to inspect exact accuracy, F1 and ROC-AUC.';
+    const showGroup = event => {
+      const rect = canvas.getBoundingClientRect();
+      const pointerX = event.clientX - rect.left;
+      const match = barGroups.find(group => pointerX >= group.x0 && pointerX <= group.x1);
+      if (!match) {
+        detail.textContent = defaultHint;
+        return;
+      }
+      const m = match.run.metrics;
+      const title = names[match.run.model] || match.run.model;
+      detail.textContent = `${title} · Accuracy: ${pct(m.accuracy)} · F1: ${pct(m.f1)} · ROC-AUC: ${pct(m.roc_auc)}`;
+    };
+    canvas.onpointermove = showGroup;
+    canvas.onclick = showGroup;
+    canvas.onpointerleave = () => { detail.textContent = defaultHint; };
+  }
 }
 
 function chartMarkup() {
-  return '<p>Historical validation accuracy, F1 and ROC-AUC are shown for each model. Exact values appear in the model table.</p><p class="scroll-hint">Scroll the chart horizontally to view all models.</p><div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable model comparison chart"><div class="chart-wrap"><canvas id="performance" role="img" aria-label="Grouped comparison of accuracy, F1 and AUC; exact values in the model table."></canvas></div></div><div class="legend"><span><i class="solid"></i>Accuracy</span><span><i class="hatched"></i>F1 score</span><span><i class="dotted"></i>ROC-AUC</span></div>';
+  return '<p>Historical validation accuracy, F1 and ROC-AUC are shown for each model. Exact values appear in the model table.</p><p class="scroll-hint">Scroll the chart horizontally to view all models.</p><div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable model comparison chart"><div class="chart-wrap"><canvas id="performance" role="img" aria-label="Grouped comparison of accuracy, F1 and AUC; exact values in the model table."></canvas></div></div><p class="chart-readout" id="performance-detail" role="status">Hover or tap a model group to inspect exact accuracy, F1 and ROC-AUC.</p><div class="legend"><span><i class="solid"></i>Accuracy</span><span><i class="hatched"></i>F1 score</span><span><i class="dotted"></i>ROC-AUC</span></div>';
 }
 
 function learningCurveSvg(history) {
@@ -380,7 +406,10 @@ async function render(options = {}) {
     return;
   }
 
-  view.innerHTML = '<div class="loading">Loading research results…</div>';
+  const loading = document.createElement('div');
+  loading.className = 'loading';
+  loading.textContent = 'Loading research results…';
+  view.replaceChildren(loading);
   try {
     let html;
     if (page === 'overview' || page === 'models') {
@@ -423,7 +452,11 @@ async function render(options = {}) {
     if (token !== generation) return;
     const connection = $('#connection');
     if (connection) { connection.textContent = 'API unavailable'; connection.className = 'status offline'; }
-    $('#view').innerHTML = '<div class="error" role="alert">Unable to load this page. Check the research API and use Refresh data to retry. Your files have not been changed.</div>';
+    const errorBox = document.createElement('div');
+    errorBox.className = 'error';
+    errorBox.setAttribute('role', 'alert');
+    errorBox.textContent = 'Unable to load this page. Check the research API and use Refresh data to retry. Your files have not been changed.';
+    $('#view').replaceChildren(errorBox);
     window.ARSM?.localize?.();
   } finally {
     if (token === generation) {

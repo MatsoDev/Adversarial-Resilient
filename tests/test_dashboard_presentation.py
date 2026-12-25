@@ -250,7 +250,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const elements=new Map();
 const element=id=>{
   if(!elements.has(id))elements.set(id,{value:'',disabled:false,textContent:'',attributes:new Set(),
-    toggleAttribute(name,on){on?this.attributes.add(name):this.attributes.delete(name)}});
+    toggleAttribute(name,on){on?this.attributes.add(name):this.attributes.delete(name)},
+    replaceChildren(){this.innerHTML='';}});
   return elements.get(id);
 };
 let status=401,calls=[];

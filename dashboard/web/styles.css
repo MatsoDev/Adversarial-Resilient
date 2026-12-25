@@ -679,6 +679,17 @@ code {
   font-variant-ligatures: none;
 }
 pre code { padding: 0; background: transparent; font-size: inherit; }
+.chart-readout {
+  min-height: 1.5rem;
+  margin-block: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
 .table-wrap, .chart-scroll, .attack-chart-scroll {
   max-width: 100%;
   overflow: auto;

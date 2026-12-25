@@ -144,12 +144,15 @@ const data=JSON.parse(fs.readFileSync(0,'utf8'));
 (async()=>{
   const attributes={}, elements={}, requests=[];
   const element=id=>elements[id] ||= {
-    value:'0',innerHTML:'',textContent:'',disabled:false,
-    setAttribute(name,value){attributes[id+':'+name]=value;}
+    value:'0',innerHTML:'',textContent:'',disabled:false,children:[],
+    setAttribute(name,value){attributes[id+':'+name]=value;},
+    replaceChildren(...nodes){this.children=nodes; this.innerHTML='';}
   };
   global.document={
     documentElement:{lang:'en'},addEventListener:()=>{},
-    getElementById:element
+    getElementById:element,
+    createElement:tag=>({tag,value:'',textContent:'',type:'',id:'',onclick:null}),
+    createTextNode:text=>({textContent:text})
   };
   let resolveAttacks;
   global.fetch=(url,options)=>{
@@ -206,8 +209,9 @@ const assert=require('node:assert/strict');
 const elements={}, attrs={};
 function makeElement(id, value){
   return elements[id] ||= {
-    value: value || '', innerHTML:'', textContent:'', disabled:false,
-    setAttribute(name,value){attrs[id+':'+name]=value;}
+    value: value || '', innerHTML:'', textContent:'', disabled:false, children:[],
+    setAttribute(name,value){attrs[id+':'+name]=value;},
+    replaceChildren(...nodes){this.children=nodes; this.innerHTML='';}
   };
 }
 const refresh=makeElement('attack-refresh');
@@ -217,7 +221,11 @@ const experiment=makeElement('attack-experiment','0');
 const norm=makeElement('attack-norm','Linf');
 const method=makeElement('attack-method','all');
 const reset=makeElement('attack-reset');
-global.document={getElementById:id=>elements[id] || makeElement(id)};
+global.document={
+  getElementById:id=>elements[id] || makeElement(id),
+  createElement:tag=>({tag,value:'',textContent:'',type:'',id:'',onclick:null}),
+  createTextNode:text=>({textContent:text})
+};
 const metrics={samples:10,clean_correct:8,attacked_correct:5,asr_denominator:8,
   clean_accuracy:.8,attacked_accuracy:.5,successful_attacks:3,attack_success_rate:.375,
   mean_norms:{L0:2,L2:.3,Linf:.2}};
@@ -283,6 +291,7 @@ function makeElement(id, disabled){
   return elements[id] ||= {
     value:'', disabled:!!disabled, textContent:'', attributes:{},
     setAttribute(name,value){attrs[id+':'+name]=value; this.attributes[name]=value;},
+    replaceChildren(){this.innerHTML='';},
     toggleAttribute(name,force){
       if(force){attrs[id+':'+name]=''; this.attributes[name]='';}
       else {delete attrs[id+':'+name]; delete this.attributes[name];}

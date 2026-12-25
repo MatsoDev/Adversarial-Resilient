@@ -199,6 +199,10 @@ test('locale CLDR Arabic plurals, isolate, translate, and Western-numeral time',
   assert.equal(locale.isolate('feature space'), '\u2066feature space\u2069');
   assert.equal(locale.translate('phase1', 'ar'), 'المرحلة الأولى');
   assert.equal(locale.translate('Next: see the change →', 'ar'), 'التالي: عرض التعديل ←');
+  const collisions = locale.copy.filter(([en]) =>
+    locale.translate(locale.translate(en, 'ar'), 'en') !== en
+  );
+  assert.deepEqual(collisions, [], `Expected exact EN->AR->EN round-trips, got: ${JSON.stringify(collisions)}`);
 });
 
 test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
@@ -212,6 +216,7 @@ test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
   const asr = attacks.renderReport(report, 'Linf', 'all', 'asr');
   const l2 = attacks.renderReport(report, 'Linf', 'all', 'L2');
   const l0 = attacks.renderReport(report, 'Linf', 'all', 'L0');
+  const linf = attacks.renderReport(report, 'Linf', 'all', 'Linf');
   const cw = attacks.renderReport(report, 'L2', 'all');
   const empty = attacks.renderReport(report, 'Linf', 'CW-L2');
 
@@ -220,6 +225,8 @@ test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
   assert.match(asr, /1\/122/);
   assert.match(l2, /mean L2/);
   assert.match(l0, /mean L0/);
+  assert.match(linf, /mean L∞/);
+  assert.match(linf, /Mean L∞ norm/);
   assert.match(cw, /CW-L2 · L2 DISTORTION/);
   assert.match(cw, /No epsilon curve applies/);
   assert.match(empty, /No completed results match these filters/);
@@ -316,7 +323,12 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     get childElementCount() { return this.children.length; },
     setAttribute(name, val) { this.attrs[name] = val; },
     append(child) { this.children.push(child); },
-    replaceChildren(frag) { this.children = frag?.children ?? []; this.innerHTML = ''; },
+    replaceChildren(...nodes) {
+      this.children = nodes.length === 1 && Array.isArray(nodes[0]?.children) && nodes[0].id === 'frag'
+        ? nodes[0].children
+        : nodes;
+      this.innerHTML = '';
+    },
     querySelectorAll() { return []; },
     querySelector() { return null; },
     scrollIntoView() {},
@@ -338,7 +350,9 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     aGet('attack-norm').value = 'Linf';
     aGet('attack-method').value = 'all';
     let aMode = 'ok';
-    globalThis.document = {getElementById: aGet};
+    const createNode = tag => makeEl(tag);
+    const createText = text => ({tag: '#text', textContent: text});
+    globalThis.document = {getElementById: aGet, createElement: createNode, createTextNode: createText};
     globalThis.window = {ARSM_COMMON: {
       ...common,
       fetchJson: async () => {
@@ -355,9 +369,10 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     assert.match(aGet('attack-state').textContent, /Results pending/);
     aMode = 'offline';
     await aGet('attack-refresh').onclick();
-    assert.match(aGet('attack-state').innerHTML, /attack-retry/);
+    const aRetry = aGet('attack-state').children.find(n => n?.id === 'attack-retry');
+    assert.ok(aRetry, 'expected attack-retry button node');
     aMode = 'ok';
-    aGet('attack-retry').onclick();
+    aRetry.onclick();
     await new Promise(setImmediate);
 
     // --- transfer.js ---
@@ -366,6 +381,8 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     let tMode = 'ok';
     globalThis.document = {
       getElementById: tGet,
+      createElement: createNode,
+      createTextNode: createText,
       documentElement: {lang: 'en'},
       addEventListener() {},
     };
@@ -385,9 +402,10 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     assert.match(tGet('transfer-state').textContent, /Completed snapshots: 1/);
     tMode = 'malformed';
     await tGet('transfer-refresh').onclick();
-    assert.match(tGet('transfer-state').innerHTML, /transfer-retry/);
+    const tRetry = tGet('transfer-state').children.find(n => n?.id === 'transfer-retry');
+    assert.ok(tRetry, 'expected transfer-retry button node');
     tMode = 'ok';
-    tGet('transfer-retry').onclick();
+    tRetry.onclick();
     await new Promise(setImmediate);
     assert.match(tGet('transfer-state').textContent, /Completed snapshots: 1/);
 
@@ -406,6 +424,7 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     globalThis.document = {
       getElementById: jGet,
       createElement: () => makeEl('dyn'),
+      createTextNode: createText,
       createDocumentFragment: () => makeEl('frag'),
       documentElement: {dir: 'ltr'},
       querySelectorAll: sel => sel === '[data-stage]' ? stages : sel === '[data-step]' ? tabs : [],
@@ -422,6 +441,7 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     await new Promise(setImmediate);
     assert.equal(jGet('case-catalogue').hidden, false);
     assert.ok(jGet('catalogue-cases').childElementCount > 0);
+    assert.equal(typeof jGet('phase1-cases').children[0].children[0].onclick, 'function');
     jGet('journey-next').onclick();
     assert.equal(jGet('journey-progress').textContent, '2 / 3');
     jGet('journey-previous').onclick();
@@ -430,6 +450,15 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     assert.equal(jGet('journey-progress').textContent, '2 / 3');
     jGet('catalogue-filter').value = 'PGD';
     jGet('catalogue-filter').oninput();
+    assert.ok(jGet('catalogue-cases').childElementCount > 0);
+    assert.equal(jGet('catalogue-clear').hidden, true);
+    jGet('catalogue-filter').value = 'no-match-xyz';
+    jGet('catalogue-filter').oninput();
+    assert.equal(jGet('catalogue-cases').childElementCount, 0);
+    assert.equal(jGet('catalogue-clear').hidden, false);
+    jGet('catalogue-clear').onclick();
+    assert.equal(jGet('catalogue-filter').value, '');
+    assert.equal(jGet('catalogue-clear').hidden, true);
     assert.ok(jGet('catalogue-cases').childElementCount > 0);
     jGet('journey-experiment').onchange();
     jGet('journey-attack').onchange();

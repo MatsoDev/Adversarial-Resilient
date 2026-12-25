@@ -82,7 +82,12 @@ const data=JSON.parse(fs.readFileSync(0,'utf8'));
   const elements={};
   global.document={
    documentElement:{lang:'en'},addEventListener:()=>{},
-   getElementById:id=>elements[id] ||= {value:'0',innerHTML:'',textContent:'',disabled:false}
+   getElementById:id=>elements[id] ||= {
+    value:'0',innerHTML:'',textContent:'',disabled:false,children:[],
+    replaceChildren(...nodes){this.children=nodes;this.textContent=nodes.map(n=>n?.textContent||'').join('');}
+   },
+   createElement:tag=>({tag,value:'',textContent:'',type:'',id:'',onclick:null}),
+   createTextNode:text=>({textContent:text})
   };
   global.fetch=async url=>{
    if(mode==='offline'||(mode==='context-offline'&&url.includes('context')))throw Error('down');

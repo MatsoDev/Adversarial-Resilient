@@ -119,8 +119,15 @@
       const item = document.createElement('li');
       const link = document.createElement('a');
       link.textContent = title;
-      const params = new URLSearchParams({case: caseReference(report, configuration, example)});
+      const reference = caseReference(report, configuration, example);
+      const params = new URLSearchParams({case: reference});
       link.href = `?${params}#journey-content`;
+      link.onclick = event => {
+        if (event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey) return;
+        if (typeof history === 'undefined' || !history.pushState) return;
+        event?.preventDefault?.();
+        openCaseReference(reference);
+      };
       item.append(link);
       get('phase1-cases').append(item);
     }
@@ -171,6 +178,11 @@
     get('catalogue-provenance').textContent = `${dataset} · ${split} · seed ${seed} · ${samples} evaluated rows`;
     get('catalogue-cases').replaceChildren(items);
     get('catalogue-export').disabled = entries.length === 0;
+    const clearButton = get('catalogue-clear');
+    if (clearButton) {
+      const hasQuery = get('catalogue-filter').value.trim().length > 0;
+      clearButton.hidden = !(entries.length === 0 && hasQuery);
+    }
   }
   function exportCatalogue() {
     const {report, entries} = catalogueSelection();
@@ -263,16 +275,45 @@
       showStep(0);
     }
   }
+  function makeOption(value, text) {
+    const option = document.createElement('option');
+    option.value = String(value);
+    option.textContent = text;
+    return option;
+  }
+  function buildEmptyState(message) {
+    const section = document.createElement('section');
+    section.className = 'panel empty-state';
+    const figure = document.createElement('figure');
+    figure.className = 'illustration empty-visual';
+    const img = document.createElement('img');
+    img.src = 'assets/illustration-empty-pending-evidence-tray.webp';
+    img.setAttribute?.('alt', '');
+    img.setAttribute?.('aria-hidden', 'true');
+    img.setAttribute?.('width', '864');
+    img.setAttribute?.('height', '607');
+    img.setAttribute?.('loading', 'lazy');
+    img.setAttribute?.('decoding', 'async');
+    figure.append(img);
+    const copy = document.createElement('p');
+    copy.textContent = message;
+    section.append(figure, copy);
+    return section;
+  }
   function updateCases(exampleIndex = 0) {
     const row = selectedReport()?.results[Number(get('journey-attack').value)];
-    get('journey-case').innerHTML = (row?.examples || []).map((e,i) => `<option value="${i}">${outcomes[e.outcome]} · row ${e.split_row_index}</option>`).join('');
+    const options = (row?.examples || []).map((e, i) => makeOption(i, `${outcomes[e.outcome]} · row ${e.split_row_index}`));
+    get('journey-case').replaceChildren(...options);
     get('journey-case').disabled = !row?.examples?.length;
     get('journey-case').value = String(exampleIndex);
     render();
   }
   function updateAttacks(match) {
     const report = selectedReport();
-    get('journey-attack').innerHTML = report.results.map((r,i) => ({r,i})).filter(({r}) => r.examples?.length).map(({r,i}) => `<option value="${i}">${r.evidence_mode === 'transfer' ? 'Black-box transfer' : 'White-box'} · ${esc(configLabel(r))}</option>`).join('');
+    const options = report.results.map((r, i) => ({r, i})).filter(({r}) => r.examples?.length).map(({r, i}) =>
+      makeOption(i, `${r.evidence_mode === 'transfer' ? 'Black-box transfer' : 'White-box'} · ${configLabel(r)}`)
+    );
+    get('journey-attack').replaceChildren(...options);
     const success = report.results.findIndex(r => r.examples?.some(e => e.outcome === 'successful_attack'));
     if (match || success >= 0) get('journey-attack').value = String(match?.rowIndex ?? success);
     get('journey-attack').disabled = false;
@@ -294,10 +335,15 @@
       reports = attackResults.experiments.filter(r => cases(r).length);
       if (!reports.length) {
         get('journey-state').textContent = 'No recorded individual cases are available. Aggregate results may be available in Attack comparison.';
-        get('journey-content').innerHTML = '<section class="panel empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No recorded individual cases are available. Aggregate results may be available in Attack comparison.</p></section>';
+        get('journey-content').replaceChildren(
+          buildEmptyState('No recorded individual cases are available. Aggregate results may be available in Attack comparison.')
+        );
         return;
       }
-      get('journey-experiment').innerHTML = reports.map((r,i) => `<option value="${i}">${esc(r.identity.dataset)} · ${r.identity.samples} rows · ${esc(r.generated_at)} · ${esc(r.compatibility_id.slice(0,8))}</option>`).join('');
+      const expOptions = reports.map((r, i) =>
+        makeOption(i, `${r.identity.dataset} · ${r.identity.samples} rows · ${r.generated_at} · ${r.compatibility_id.slice(0, 8)}`)
+      );
+      get('journey-experiment').replaceChildren(...expOptions);
       get('journey-experiment').disabled = false;
       get('journey-state').textContent = `Experiments with measured individual cases: ${reports.length}.${attackResults.unavailable_reports ? ` Invalid reports excluded: ${attackResults.unavailable_reports}.` : ''}${attackResults.truncated ? ' The list is bounded; not all reports are shown.' : ''}`;
       let match;
@@ -319,9 +365,14 @@
       if (token !== request) return;
       showPhaseOne([]);
       get('journey-content').replaceChildren();
-      get('journey-state').innerHTML = 'Could not load results. Check that the API is running, then <button id="journey-retry" type="button">Retry</button>.';
-      const retry = get('journey-retry');
-      if (retry) retry.onclick = () => { retry.disabled = true; load(); };
+      const retry = document.createElement('button');
+      retry.id = 'journey-retry';
+      retry.type = 'button';
+      retry.textContent = 'Retry';
+      retry.onclick = () => { retry.disabled = true; load(); };
+      const prefix = document.createTextNode ? document.createTextNode('Could not load results. Check that the API is running, then ') : 'Could not load results. Check that the API is running, then ';
+      const suffix = document.createTextNode ? document.createTextNode('.') : '.';
+      get('journey-state').replaceChildren(prefix, retry, suffix);
     } finally {
       clearTimeout(timer);
       if (token === request) {
@@ -334,6 +385,15 @@
   get('journey-attack').onchange = () => updateCases();
   get('journey-case').onchange = render;
   get('catalogue-filter').oninput = renderCatalogue;
+  const clearFilterButton = get('catalogue-clear');
+  if (clearFilterButton) {
+    clearFilterButton.onclick = () => {
+      const filterInput = get('catalogue-filter');
+      filterInput.value = '';
+      renderCatalogue();
+      filterInput.focus?.();
+    };
+  }
   get('catalogue-export').onclick = exportCatalogue;
   document.addEventListener?.('arsm-language', () => {
     if (reports.length) renderCatalogue();

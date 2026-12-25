@@ -57,7 +57,13 @@
       reports = attacks?.experiments || [];
       context = results[1].status === 'fulfilled' ? results[1].value : null;
       if (context && (!Array.isArray(context.mappings) || !Array.isArray(context.references))) throw Error('Malformed context');
-      select.innerHTML = reports.map((r,i) => `<option value="${i}">${esc(r.identity.dataset)} · ${esc(r.compatibility_id.slice(0,12))} · ${esc(r.generated_at)}</option>`).join('');
+      const expOptions = reports.map((r, i) => {
+        const option = document.createElement('option');
+        option.value = String(i);
+        option.textContent = `${r.identity.dataset} · ${r.compatibility_id.slice(0, 12)} · ${r.generated_at}`;
+        return option;
+      });
+      select.replaceChildren(...expOptions);
       select.disabled = !reports.length;
       get('transfer-state').textContent = !attacks ? 'Could not load results. Use refresh to retry.' : `Completed snapshots: ${reports.length}. Invalid reports excluded: ${attacks.unavailable_reports || 0}.${attacks.truncated ? ' The list is bounded; not all reports are shown.' : ''}`;
       render();
@@ -65,10 +71,15 @@
       if (token !== request) return;
       reports = []; context = null; render();
       const state = get('transfer-state');
-      state.textContent = 'Could not load results. Use refresh to retry.';
-      state.innerHTML = 'Could not load results. Use refresh to retry. <button id="transfer-retry" type="button">Retry</button>';
-      const retry = get('transfer-retry');
-      if (retry) retry.onclick = () => { retry.disabled = true; load(); };
+      const retry = document.createElement('button');
+      retry.id = 'transfer-retry';
+      retry.type = 'button';
+      retry.textContent = 'Retry';
+      retry.onclick = () => { retry.disabled = true; load(); };
+      state.replaceChildren(
+        document.createTextNode('Could not load results. Use refresh to retry. '),
+        retry
+      );
     } finally {
       clearTimeout(timer);
       if (token === request) {

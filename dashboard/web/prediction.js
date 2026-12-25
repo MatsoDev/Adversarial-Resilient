@@ -18,7 +18,7 @@
     const target = element(id);
     if (!target) return;
     if (!html) {
-      target.innerHTML = '';
+      target.replaceChildren();
       target.hidden = true;
       return;
     }

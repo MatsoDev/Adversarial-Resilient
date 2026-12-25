@@ -202,13 +202,14 @@
         ['asr', 'ASR vs. ε'],
         ['L2', 'Mean L2 norm'],
         ['L0', 'Mean L0 norm'],
+        ['Linf', 'Mean L∞ norm'],
       ].map(([mode, title]) => `<button type="button" data-chart-mode="${mode}" aria-pressed="${String(viewMode === mode)}">${title}</button>`).join('');
       const chartHtml = viewMode === 'accuracy-zoom'
         ? curve(rows, {zoomed: true})
         : viewMode === 'asr'
           ? svgLineChart(rows, {metric: 'asr', zoomed: true, yLabel: 'ASR', ariaLabel: 'ASR versus epsilon; exact counts in the results table'})
-          : viewMode === 'L2' || viewMode === 'L0'
-            ? svgLineChart(rows, {metric: viewMode, yLabel: `mean ${viewMode}`, ariaLabel: `Mean ${viewMode} perturbation versus epsilon; exact values in the results table`})
+          : viewMode === 'L2' || viewMode === 'L0' || viewMode === 'Linf'
+            ? svgLineChart(rows, {metric: viewMode, yLabel: `mean ${viewMode === 'Linf' ? 'L∞' : viewMode}`, ariaLabel: `Mean ${viewMode === 'Linf' ? 'L∞' : viewMode} perturbation versus epsilon; exact values in the results table`})
             : curve(rows);
       html += `<section class="panel"><h2>Accuracy versus epsilon</h2><div class="chart-controls" role="group" aria-label="Chart metric and scale">${modeButtons}</div>${chartHtml}</section>`;
     }
@@ -274,7 +275,14 @@
       if (!Array.isArray(payload.experiments)) throw Error('Malformed response');
       reports = payload.experiments;
       ['attack-experiment', 'attack-norm', 'attack-method'].forEach(id => get(id).disabled = !reports.length);
-      get('attack-experiment').innerHTML = reports.map((r, i) => `<option value="${i}">${esc(r.generated_at)} · ${esc(r.identity.split)} · ${r.identity.samples} rows · ${esc(r.compatibility_id.slice(0, 12))}</option>`).join('');
+      const expSelect = get('attack-experiment');
+      const expOptions = reports.map((r, i) => {
+        const option = document.createElement('option');
+        option.value = String(i);
+        option.textContent = `${r.generated_at} · ${r.identity.split} · ${r.identity.samples} rows · ${r.compatibility_id.slice(0, 12)}`;
+        return option;
+      });
+      expSelect.replaceChildren(...expOptions);
       if (reports.length) {
         get('attack-state').textContent = `Completed experiment snapshots: ${reports.length}. Invalid reports excluded: ${payload.unavailable_reports || 0}.${payload.truncated ? ' Result listing limited; some reports are omitted.' : ''}`;
       } else {
@@ -286,12 +294,17 @@
       if (token !== request) return;
       reports = [];
       ['attack-experiment', 'attack-norm', 'attack-method', 'attack-reset'].forEach(id => get(id).disabled = true);
-      get('attack-content').innerHTML = '';
+      get('attack-content').replaceChildren();
       const state = get('attack-state');
-      state.textContent = 'Results unavailable. Check the API and refresh. No cached scores are being shown.';
-      state.innerHTML = 'Results unavailable. Check the API and refresh. No cached scores are being shown. <button id="attack-retry" type="button">Retry</button>';
-      const retry = get('attack-retry');
-      if (retry) retry.onclick = () => { retry.disabled = true; load(); };
+      const retry = document.createElement('button');
+      retry.id = 'attack-retry';
+      retry.type = 'button';
+      retry.textContent = 'Retry';
+      retry.onclick = () => { retry.disabled = true; load(); };
+      state.replaceChildren(
+        document.createTextNode('Results unavailable. Check the API and refresh. No cached scores are being shown. '),
+        retry
+      );
     } finally {
       if (token === request) {
         get('attack-refresh').disabled = false;

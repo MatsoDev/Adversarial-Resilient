@@ -12,7 +12,18 @@ FastAPI serves the primary dashboard at **/dashboard/**. Research overview
 `attacks.html` shows attack comparisons, `transfer.html` shows threat context and
 transfer evidence, and `research.html` shows models, data and gated prediction.
 All four pages use the shared English/Arabic controls, light theme and release
-label from `release.js`. The UI reads `/v1/*` on the same origin.
+label from `release.js`. The UI reads `/v1/*` on the same origin:
+
+- `common.js` — shared HTML escaping (`esc`), CSV formula neutralization
+  (`csvCell` / `formatCsv` / `downloadCsv`), timeout/abort-aware `fetchJson`
+  (`credentials: 'omit'`, `redirect: 'error'`), empty-state helper, and live
+  `/v1/status` synchronization into the maturity strip.
+- `markdown.js` — safe, dependency-free DOM-only Markdown renderer (no
+  `innerHTML`, no raw HTML passthrough, HTTPS allowlisted GitHub links only)
+  powering the **Formatted view** / **Raw Markdown** toggle on Methodology.
+- `GET /v1/status` — artifact-driven research maturity endpoint feeding the
+  shared status strip on all four pages (falling back to the static SSR strip
+  if unavailable).
 From the repository root with the environment active:
 
 ```bash
@@ -107,11 +118,18 @@ absolute same-origin `/v1/*` and `/predict` paths. `API_URL` does not change the
 Serve at `/dashboard/` (including the trailing slash for relative assets).
 
 ```bash
-python -m pytest tests/test_html_dashboard.py tests/test_sprint4_ui.py tests/test_attacks_ui.py tests/test_journey.py tests/test_transfer_ui.py tests/test_dashboard_presentation.py tests/test_dashboard_ux.py tests/test_dashboard_security.py -q
+python -m pytest tests/test_html_dashboard.py tests/test_sprint4_ui.py tests/test_attacks_ui.py tests/test_journey.py tests/test_transfer_ui.py tests/test_dashboard_presentation.py tests/test_dashboard_ux.py tests/test_dashboard_security.py tests/test_web_security.py -q
 make js-check
+make js-test
+node tests/e2e/verify_dashboard.mjs http://127.0.0.1:8000
 ```
 
-Success means pytest has no failures and syntax checks exit 0 without output.
+Success means pytest has no failures, syntax checks exit 0 without output,
+and `make js-test` (`node --test --experimental-test-coverage tests/js/*.test.mjs`)
+passes with coverage reported across shared helpers and page modules.
+`tests/e2e/verify_dashboard.mjs` is a zero-dependency headless Chromium CDP
+verifier (Node 22+); pass `--screenshots=<dir>` to save desktop/tablet/mobile
+English, Arabic RTL, zoomed attack chart, and rendered Methodology captures.
 The Node.js component tests use JavaScript helpers and minimal DOMs. Node.js
 is optional for tests and the FastAPI UI can run without it. See the
 [testing guide](../docs/testing.md) for skip reasons and verification scope.
@@ -130,10 +148,29 @@ covers local assets, consistent navigation, Arabic copy and prediction states;
 `tests/test_dashboard_ux.py` adds static accessibility, responsive/print state,
 loading/offline behavior and new Arabic copy round-trip checks.
 
-The Streamlit implementation below is legacy reference only; it is no longer
-the default dashboard entry point.
+## Human verification checklist
 
-## Legacy Streamlit interface
+Automated checks (pytest, Node unit/coverage tests, and headless Chromium CDP)
+do not replace the following manual reviews. Keep items unchecked until a human
+actually verifies them:
+
+- [ ] **Native Arabic supervisor review:** terminology accuracy, formal tone, bidi ordering, and technical English term isolation on all four pages.
+- [ ] **Screen-reader walkthrough (NVDA / VoiceOver):** skip link, navigation landmarks, walkthrough `tablist`/`tabpanel` announcements, live regions, and chart table fallbacks.
+- [ ] **Physical mobile & cross-browser check (Safari iOS / Firefox Android):** touch target sizing, horizontal scroll regions, language toggle contrast, and RTL table scrolling.
+- [ ] **Printed PDF pagination:** print preview of `index.html` and `attacks.html` confirming auto-expanded `<details>`, hidden decorative illustrations, and wrapped wide tables.
+- [ ] **Projector readability check:** verify contrast, serif legibility, and dashed/dotted SVG chart series patterns under classroom ambient lighting.
+
+**Unverified live states (pending local artifacts/authorization):**
+- Live feature prediction flow with a verified frozen bundle (`models/sprint4/baseline_v1`) and local `PREDICTION_API_TOKEN`.
+- Real surrogate black-box transfer measurements and real defense evaluation comparisons (currently pending/planned).
+
+The Streamlit implementation below is **archived / deprecated reference only**;
+it is no longer the default dashboard entry point, and the primary HTML UI
+(`dashboard/web/`) now has full parity including the MLP learning curve, EDA
+figures, and MNIST `art_samples`. `dashboard/app.py` and `dashboard/client.py`
+remain in the repository because existing Python tests still exercise them.
+
+## Legacy Streamlit interface (archived / reference only)
 
 Sprint 3 provides a sidebar with Overview, Datasets, Models, MNIST demo and
 Methodology pages. Dataset cards include class charts, split counts, feature
