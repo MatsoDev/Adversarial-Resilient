@@ -292,6 +292,21 @@ class ArtifactStore:
             raise ArtifactUnavailable("Demo artifact schema is invalid")
         return {"schema_version": 1, "dataset": "MNIST", "purpose": "tooling_demo", "result": data}
 
+    def training_demo(self) -> dict:
+        """Serve the bounded, offline educational EMBER training trace."""
+        data = self.json("results/training_demo_trace.json")
+        required = ("provenance", "model", "training", "probe", "before", "after", "attribution")
+        if data.get("schema_version") != 1 or not all(
+            isinstance(data.get(key), dict) for key in required
+        ):
+            raise ArtifactUnavailable("Training demo artifact schema is invalid")
+        history = data["training"].get("history")
+        if not isinstance(history, list) or not history:
+            raise ArtifactUnavailable("Training demo history is missing or empty")
+        if not isinstance(data["attribution"].get("top_features"), list):
+            raise ArtifactUnavailable("Training demo attribution is invalid")
+        return data
+
     def report(self, name: str) -> dict:
         if name not in REPORTS:
             raise KeyError(name)

@@ -32,6 +32,10 @@ def artifact_router(store: ArtifactStore) -> APIRouter:
     def demo():
         return serve(store.demo)
 
+    @router.get("/training-demo")
+    def training_demo():
+        return serve(store.training_demo)
+
     @router.get("/attacks")
     def attacks():
         return serve(store.attacks)

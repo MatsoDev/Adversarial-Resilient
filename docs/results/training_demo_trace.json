@@ -1,0 +1,674 @@
+{
+  "after": {
+    "correct": true,
+    "logit": -3.925235,
+    "logit_delta": -4.017157,
+    "loss": 0.019545,
+    "loss_delta": -0.720619,
+    "predicted_class": "benign",
+    "predicted_label": 0,
+    "prob_benign": 0.980645,
+    "prob_malicious": 0.019355,
+    "prob_malicious_delta": -0.503609
+  },
+  "attribution": {
+    "group_attributions": [
+      {
+        "abs_sum": 6.31686,
+        "direction": "benign",
+        "group": "histogram",
+        "share": 0.322364,
+        "signed_sum": -0.122655
+      },
+      {
+        "abs_sum": 4.778016,
+        "direction": "benign",
+        "group": "byteentropy",
+        "share": 0.243833,
+        "signed_sum": -1.202349
+      },
+      {
+        "abs_sum": 3.586349,
+        "direction": "benign",
+        "group": "strings",
+        "share": 0.183019,
+        "signed_sum": -1.050012
+      },
+      {
+        "abs_sum": 3.360225,
+        "direction": "benign",
+        "group": "imports",
+        "share": 0.17148,
+        "signed_sum": -0.916878
+      },
+      {
+        "abs_sum": 0.575153,
+        "direction": "malicious",
+        "group": "header",
+        "share": 0.029351,
+        "signed_sum": 0.450768
+      },
+      {
+        "abs_sum": 0.51588,
+        "direction": "benign",
+        "group": "section",
+        "share": 0.026327,
+        "signed_sum": -0.130701
+      },
+      {
+        "abs_sum": 0.201624,
+        "direction": "malicious",
+        "group": "datadirectories",
+        "share": 0.010289,
+        "signed_sum": 0.14339
+      },
+      {
+        "abs_sum": 0.199786,
+        "direction": "malicious",
+        "group": "general",
+        "share": 0.010196,
+        "signed_sum": 0.035224
+      },
+      {
+        "abs_sum": 0.061564,
+        "direction": "malicious",
+        "group": "exports",
+        "share": 0.003142,
+        "signed_sum": 0.007104
+      }
+    ],
+    "method": "input_x_gradient",
+    "note": "Computed as standardized_input * d(logit)/d(input) on the trained model in eval mode. Measures local linear sensitivity on this vector, not causal proof of file intent.",
+    "target": "malicious_logit",
+    "top_features": [
+      {
+        "abs_attribution": 0.373287,
+        "attribution": -0.373287,
+        "direction": "benign",
+        "gradient": -0.089157,
+        "group": "strings",
+        "index": 529,
+        "label": "strings.printabledist[14] (ASCII 46)",
+        "name": "strings_printabledist_14",
+        "raw_value": 0.05,
+        "standardized_value": 4.186845
+      },
+      {
+        "abs_attribution": 0.314357,
+        "attribution": -0.314357,
+        "direction": "benign",
+        "gradient": -0.031436,
+        "group": "histogram",
+        "index": 187,
+        "label": "histogram[byte 0xbb]",
+        "name": "histogram_187",
+        "raw_value": 0.048503,
+        "standardized_value": 10.0
+      },
+      {
+        "abs_attribution": 0.306751,
+        "attribution": -0.306751,
+        "direction": "benign",
+        "gradient": -0.030675,
+        "group": "byteentropy",
+        "index": 257,
+        "label": "byteentropy[entropy_bin=0, byte_bin=1]",
+        "name": "byteentropy_1",
+        "raw_value": 0.000293,
+        "standardized_value": 10.0
+      },
+      {
+        "abs_attribution": 0.293926,
+        "attribution": -0.293926,
+        "direction": "benign",
+        "gradient": -0.029393,
+        "group": "byteentropy",
+        "index": 380,
+        "label": "byteentropy[entropy_bin=7, byte_bin=12]",
+        "name": "byteentropy_124",
+        "raw_value": 0.01748,
+        "standardized_value": 10.0
+      },
+      {
+        "abs_attribution": 0.251241,
+        "attribution": -0.251241,
+        "direction": "benign",
+        "gradient": -0.046466,
+        "group": "byteentropy",
+        "index": 305,
+        "label": "byteentropy[entropy_bin=3, byte_bin=1]",
+        "name": "byteentropy_49",
+        "raw_value": 0.001367,
+        "standardized_value": 5.40702
+      },
+      {
+        "abs_attribution": 0.232512,
+        "attribution": -0.232512,
+        "direction": "benign",
+        "gradient": -0.023251,
+        "group": "byteentropy",
+        "index": 311,
+        "label": "byteentropy[entropy_bin=3, byte_bin=7]",
+        "name": "byteentropy_55",
+        "raw_value": 0.002246,
+        "standardized_value": 10.0
+      },
+      {
+        "abs_attribution": 0.19899,
+        "attribution": -0.19899,
+        "direction": "benign",
+        "gradient": -0.040096,
+        "group": "byteentropy",
+        "index": 309,
+        "label": "byteentropy[entropy_bin=3, byte_bin=5]",
+        "name": "byteentropy_53",
+        "raw_value": 0.001074,
+        "standardized_value": 4.962833
+      },
+      {
+        "abs_attribution": 0.181889,
+        "attribution": -0.181889,
+        "direction": "benign",
+        "gradient": -0.029802,
+        "group": "byteentropy",
+        "index": 312,
+        "label": "byteentropy[entropy_bin=3, byte_bin=8]",
+        "name": "byteentropy_56",
+        "raw_value": 0.00166,
+        "standardized_value": 6.103266
+      },
+      {
+        "abs_attribution": 0.15315,
+        "attribution": -0.15315,
+        "direction": "benign",
+        "gradient": -0.041078,
+        "group": "strings",
+        "index": 582,
+        "label": "strings.printabledist[67] (ASCII 99)",
+        "name": "strings_printabledist_67",
+        "raw_value": 0.05,
+        "standardized_value": 3.728271
+      },
+      {
+        "abs_attribution": 0.145371,
+        "attribution": -0.145371,
+        "direction": "benign",
+        "gradient": -0.014537,
+        "group": "byteentropy",
+        "index": 315,
+        "label": "byteentropy[entropy_bin=3, byte_bin=11]",
+        "name": "byteentropy_59",
+        "raw_value": 0.001563,
+        "standardized_value": 10.0
+      }
+    ]
+  },
+  "attribution_before_preview": {
+    "method": "input_x_gradient",
+    "top_features": [
+      {
+        "abs_attribution": 0.032732,
+        "attribution": -0.032732,
+        "direction": "benign",
+        "gradient": -0.003273,
+        "group": "byteentropy",
+        "index": 311,
+        "label": "byteentropy[entropy_bin=3, byte_bin=7]",
+        "name": "byteentropy_55",
+        "raw_value": 0.002246,
+        "standardized_value": 10.0
+      },
+      {
+        "abs_attribution": 0.025907,
+        "attribution": -0.025907,
+        "direction": "benign",
+        "gradient": -0.002591,
+        "group": "byteentropy",
+        "index": 411,
+        "label": "byteentropy[entropy_bin=9, byte_bin=11]",
+        "name": "byteentropy_155",
+        "raw_value": 0.032715,
+        "standardized_value": 10.0
+      },
+      {
+        "abs_attribution": 0.022552,
+        "attribution": -0.022552,
+        "direction": "benign",
+        "gradient": -0.002255,
+        "group": "byteentropy",
+        "index": 380,
+        "label": "byteentropy[entropy_bin=7, byte_bin=12]",
+        "name": "byteentropy_124",
+        "raw_value": 0.01748,
+        "standardized_value": 10.0
+      },
+      {
+        "abs_attribution": 0.015164,
+        "attribution": -0.015164,
+        "direction": "benign",
+        "gradient": 0.004865,
+        "group": "header",
+        "index": 681,
+        "label": "header.optional.major_operating_system_version",
+        "name": "header_55",
+        "raw_value": 1.0,
+        "standardized_value": -3.117203
+      },
+      {
+        "abs_attribution": 0.014499,
+        "attribution": -0.014499,
+        "direction": "benign",
+        "gradient": -0.002921,
+        "group": "byteentropy",
+        "index": 309,
+        "label": "byteentropy[entropy_bin=3, byte_bin=5]",
+        "name": "byteentropy_53",
+        "raw_value": 0.001074,
+        "standardized_value": 4.962833
+      }
+    ]
+  },
+  "before": {
+    "correct": false,
+    "logit": 0.091922,
+    "loss": 0.740164,
+    "predicted_class": "malicious",
+    "predicted_label": 1,
+    "prob_benign": 0.477036,
+    "prob_malicious": 0.522964
+  },
+  "disclaimer": "Offline educational trace only. This small CPU run is NOT the frozen M1 baseline (models/sprint4/baseline_v1) and must not be used for benchmark acceptance.",
+  "generated_at": "2026-12-25T22:24:48Z",
+  "model": {
+    "class": "TabularMLP",
+    "device": "cpu",
+    "dropout": 0.0,
+    "hidden_dims": [
+      64,
+      32
+    ],
+    "input_dim": 2381,
+    "layer_dims": [
+      2381,
+      64,
+      32,
+      1
+    ],
+    "module": "src/models/tabular.py",
+    "parameter_count": 154753
+  },
+  "probe": {
+    "appeared": "2018-01",
+    "eval_index": 0,
+    "feature_dim": 2381,
+    "group_summary": [
+      {
+        "dim": 256,
+        "group": "histogram",
+        "l2_norm": 0.75678,
+        "mean_abs": 0.00391,
+        "nonzero_count": 149,
+        "start": 0,
+        "stop": 256
+      },
+      {
+        "dim": 256,
+        "group": "byteentropy",
+        "l2_norm": 0.35738,
+        "mean_abs": 0.00391,
+        "nonzero_count": 68,
+        "start": 256,
+        "stop": 512
+      },
+      {
+        "dim": 104,
+        "group": "strings",
+        "l2_norm": 62.13621,
+        "mean_abs": 0.82059,
+        "nonzero_count": 31,
+        "start": 512,
+        "stop": 616
+      },
+      {
+        "dim": 10,
+        "group": "general",
+        "l2_norm": 17498.11914,
+        "mean_abs": 2253.0,
+        "nonzero_count": 4,
+        "start": 616,
+        "stop": 626
+      },
+      {
+        "dim": 62,
+        "group": "header",
+        "l2_norm": 1120595328.0,
+        "mean_abs": 18074210.0,
+        "nonzero_count": 15,
+        "start": 626,
+        "stop": 688
+      },
+      {
+        "dim": 255,
+        "group": "section",
+        "l2_norm": 5773.5332,
+        "mean_abs": 35.87521,
+        "nonzero_count": 14,
+        "start": 688,
+        "stop": 943
+      },
+      {
+        "dim": 1280,
+        "group": "imports",
+        "l2_norm": 0.0,
+        "mean_abs": 0.0,
+        "nonzero_count": 0,
+        "start": 943,
+        "stop": 2223
+      },
+      {
+        "dim": 128,
+        "group": "exports",
+        "l2_norm": 0.0,
+        "mean_abs": 0.0,
+        "nonzero_count": 0,
+        "start": 2223,
+        "stop": 2351
+      },
+      {
+        "dim": 30,
+        "group": "datadirectories",
+        "l2_norm": 15301.5,
+        "mean_abs": 816.40002,
+        "nonzero_count": 4,
+        "start": 2351,
+        "stop": 2381
+      }
+    ],
+    "nonzero_features": 285,
+    "selection_rule": "first_held_out_wrong_to_right",
+    "sha256": "6f367f3b7a120addfaea37f6e5cba8274b9f0cc8a2125237c6811ec560ff199f",
+    "true_class": "benign",
+    "true_label": 0
+  },
+  "provenance": {
+    "data_label": "Real EMBER2018 v2 (local raw JSONL subset)",
+    "data_source": "ember2018_raw_local",
+    "is_synthetic": false,
+    "records_scanned": 456,
+    "skipped_unlabeled": 128,
+    "source_file": "train_features_1.jsonl"
+  },
+  "purpose": "offline_educational_demo",
+  "schema_version": 1,
+  "training": {
+    "batch_size": 32,
+    "epochs": 12,
+    "eval_per_class": 32,
+    "eval_rows": 64,
+    "final_eval_metrics": {
+      "accuracy": 0.84375,
+      "loss": 0.52478
+    },
+    "final_train_metrics": {
+      "accuracy": 0.996094,
+      "loss": 0.022179
+    },
+    "history": [
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.734671,
+          0.663814,
+          0.625541,
+          0.641348,
+          0.575289,
+          0.553337,
+          0.616007,
+          0.53937
+        ],
+        "epoch": 1,
+        "eval_accuracy": 0.765625,
+        "eval_loss": 0.547413,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.191344,
+        "train_accuracy": 0.796875,
+        "train_loss": 0.441043
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.525564,
+          0.511415,
+          0.451167,
+          0.452798,
+          0.402272,
+          0.472536,
+          0.473445,
+          0.451238
+        ],
+        "epoch": 2,
+        "eval_accuracy": 0.75,
+        "eval_loss": 0.48887,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.189401,
+        "train_accuracy": 0.878906,
+        "train_loss": 0.35788
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.419379,
+          0.39641,
+          0.392116,
+          0.375,
+          0.285727,
+          0.31651,
+          0.401973,
+          0.307184
+        ],
+        "epoch": 3,
+        "eval_accuracy": 0.765625,
+        "eval_loss": 0.463119,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.093826,
+        "train_accuracy": 0.929688,
+        "train_loss": 0.265746
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.30052,
+          0.262553,
+          0.273795,
+          0.337633,
+          0.303838,
+          0.19073,
+          0.222354,
+          0.194092
+        ],
+        "epoch": 4,
+        "eval_accuracy": 0.796875,
+        "eval_loss": 0.448737,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.052001,
+        "train_accuracy": 0.960938,
+        "train_loss": 0.188796
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.180694,
+          0.215324,
+          0.190098,
+          0.164479,
+          0.160594,
+          0.197857,
+          0.181136,
+          0.090377
+        ],
+        "epoch": 5,
+        "eval_accuracy": 0.828125,
+        "eval_loss": 0.431076,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.026478,
+        "train_accuracy": 0.980469,
+        "train_loss": 0.128348
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.085937,
+          0.128962,
+          0.124493,
+          0.10112,
+          0.192629,
+          0.200867,
+          0.122903,
+          0.052057
+        ],
+        "epoch": 6,
+        "eval_accuracy": 0.859375,
+        "eval_loss": 0.428574,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.010371,
+        "train_accuracy": 0.980469,
+        "train_loss": 0.082655
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.097194,
+          0.116292,
+          0.099976,
+          0.114786,
+          0.074593,
+          0.098973,
+          0.118379,
+          0.056767
+        ],
+        "epoch": 7,
+        "eval_accuracy": 0.8125,
+        "eval_loss": 0.464909,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.011257,
+        "train_accuracy": 0.980469,
+        "train_loss": 0.070392
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.056895,
+          0.045024,
+          0.039838,
+          0.15149,
+          0.162526,
+          0.036593,
+          0.104028,
+          0.037838
+        ],
+        "epoch": 8,
+        "eval_accuracy": 0.828125,
+        "eval_loss": 0.451137,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.009423,
+        "train_accuracy": 0.996094,
+        "train_loss": 0.044135
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.03384,
+          0.065401,
+          0.041183,
+          0.094281,
+          0.052545,
+          0.026085,
+          0.032202,
+          0.022468
+        ],
+        "epoch": 9,
+        "eval_accuracy": 0.84375,
+        "eval_loss": 0.467476,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.012889,
+        "train_accuracy": 0.996094,
+        "train_loss": 0.033746
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.042824,
+          0.039396,
+          0.047229,
+          0.039099,
+          0.028185,
+          0.027413,
+          0.018984,
+          0.064027
+        ],
+        "epoch": 10,
+        "eval_accuracy": 0.828125,
+        "eval_loss": 0.496728,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.009633,
+        "train_accuracy": 1.0,
+        "train_loss": 0.021835
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.012964,
+          0.082716,
+          0.050889,
+          0.013233,
+          0.100048,
+          0.013953,
+          0.049821,
+          0.143036
+        ],
+        "epoch": 11,
+        "eval_accuracy": 0.8125,
+        "eval_loss": 0.585293,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.01241,
+        "train_accuracy": 0.996094,
+        "train_loss": 0.026299
+      },
+      {
+        "batch_count": 8,
+        "batch_losses": [
+          0.016352,
+          0.017477,
+          0.120673,
+          0.013458,
+          0.157386,
+          0.020738,
+          0.018954,
+          0.02235
+        ],
+        "epoch": 12,
+        "eval_accuracy": 0.84375,
+        "eval_loss": 0.52478,
+        "probe_predicted_class": "benign",
+        "probe_prob_malicious": 0.019355,
+        "train_accuracy": 0.996094,
+        "train_loss": 0.022179
+      }
+    ],
+    "initial_eval_metrics": {
+      "accuracy": 0.546875,
+      "loss": 0.686818
+    },
+    "initial_train_metrics": {
+      "accuracy": 0.515625,
+      "loss": 0.695612
+    },
+    "learning_rate": 0.005,
+    "loss_function": "BCEWithLogitsLoss",
+    "optimizer": "Adam",
+    "seed": 42,
+    "standardization": "train_only_zscore_clipped_[-10,10]",
+    "train_per_class": 128,
+    "train_rows": 256
+  }
+}
