@@ -43,23 +43,104 @@ function collectTags(node, target, out = []) {
   return out;
 }
 
-test('common helpers escape HTML and neutralize CSV formulas', () => {
+test('common helpers escape HTML, format values, build empty state, and sanitize CSV', async () => {
   assert.equal(common.esc('<script>"\'&'), '&lt;script&gt;&quot;&#39;&amp;');
+  assert.equal(common.esc(null), '');
   assert.equal(common.pct(0.84744), '84.74%');
   assert.equal(common.pct(null), 'Unavailable');
+  assert.equal(common.number(1234.567891, 2), '1,234.57');
   assert.equal(common.csvCell('=SUM(A1)'), `"'=SUM(A1)"`);
   assert.equal(common.csvCell('+cmd'), `"'+cmd"`);
   assert.equal(common.csvCell('@DDE'), `"'@DDE"`);
+  assert.equal(common.csvCell('\tbad'), `"'\tbad"`);
   assert.equal(common.csvCell('normal'), '"normal"');
+  assert.equal(common.csvCell('a"b'), '"a""b"');
   assert.match(common.formatCsv([['a', '=b']]), /^"a","'=b"\r\n$/);
+
+  const emptyHtml = common.emptyState('Nothing here');
+  assert.ok(emptyHtml.includes('Nothing here'));
+  assert.ok(emptyHtml.includes('illustration-empty-pending-evidence-tray.webp'));
+
+  const attrs = {};
+  const fakeEl = {setAttribute(name, value) { attrs[name] = value; }};
+  common.setBusy(fakeEl, true);
+  assert.equal(attrs['aria-busy'], 'true');
+  common.setBusy(fakeEl, false);
+  assert.equal(attrs['aria-busy'], 'false');
+
+  // Test downloadCsv with stubbed DOM/URL globals
+  const origDoc = globalThis.document;
+  const origCreateObj = URL.createObjectURL;
+  const origRevokeObj = URL.revokeObjectURL;
+  let clicked = null;
+  let revoked = null;
+  globalThis.document = {
+    getElementById: () => fakeEl,
+    createElement: () => ({click() { clicked = {href: this.href, download: this.download}; }}),
+  };
+  common.setBusy('any-id', true);
+  assert.equal(attrs['aria-busy'], 'true');
+  URL.createObjectURL = () => 'blob:mock-url';
+  URL.revokeObjectURL = url => { revoked = url; };
+  try {
+    common.downloadCsv([['col'], ['val']], 'out.csv');
+    assert.deepEqual(clicked, {href: 'blob:mock-url', download: 'out.csv'});
+    await new Promise(resolve => setTimeout(resolve, 1050));
+    assert.equal(revoked, 'blob:mock-url');
+  } finally {
+    globalThis.document = origDoc;
+    URL.createObjectURL = origCreateObj;
+    URL.revokeObjectURL = origRevokeObj;
+  }
 });
 
-test('markdown renderer builds safe DOM and blocks untrusted links/HTML', () => {
+test('common.fetchJson handles success, HTTP errors, malformed JSON, and syncResearchStatus', async () => {
+  const origFetch = globalThis.fetch;
+  const origDoc = globalThis.document;
+  const origWindow = globalThis.window;
+  try {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(options.credentials, 'omit');
+      assert.equal(options.redirect, 'error');
+      if (url === '/ok') return {ok: true, json: async () => ({hello: 'world'})};
+      if (url === '/bad-json') return {ok: true, json: async () => 'primitive'};
+      if (url === '/v1/status') return {ok: true, json: async () => ({summary: 'Live status'})};
+      return {ok: false, status: 503, json: async () => ({})};
+    };
+    assert.deepEqual(await common.fetchJson('/ok', {headers: {'X-Test': '1'}, method: 'POST', body: '{}', cache: 'no-store'}), {hello: 'world'});
+    await assert.rejects(() => common.fetchJson('/err'), /503/);
+    await assert.rejects(() => common.fetchJson('/bad-json'), /Malformed/);
+
+    const statusTarget = {textContent: 'Initial'};
+    let localized = false;
+    globalThis.document = {querySelector: () => statusTarget};
+    globalThis.window = {ARSM: {localize() { localized = true; }}};
+    await common.syncResearchStatus();
+    assert.equal(statusTarget.textContent, 'Live status');
+    assert.equal(localized, true);
+
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    statusTarget.textContent = 'Keep me';
+    await common.syncResearchStatus();
+    assert.equal(statusTarget.textContent, 'Keep me');
+  } finally {
+    globalThis.fetch = origFetch;
+    globalThis.document = origDoc;
+    globalThis.window = origWindow;
+  }
+});
+
+test('markdown renderer handles all block types and blocks unsafe links/HTML', () => {
   const doc = fakeDocument();
   const sample = [
     '# Title',
     '',
     'Paragraph with **bold**, *italic*, `code`, <script>alert(1)</script>, [good](https://github.com/MatsoDev/Adversarial-Resilient), and [bad](javascript:alert(1)).',
+    '',
+    '> Quote line 1',
+    '> Quote line 2',
+    '',
+    '---',
     '',
     '| Col A | Col B |',
     '| --- | --- |',
@@ -67,6 +148,9 @@ test('markdown renderer builds safe DOM and blocks untrusted links/HTML', () => 
     '',
     '- item one',
     '- item two',
+    '',
+    '1. first',
+    '2. second',
     '',
     '```js',
     'const x = 1;',
@@ -79,14 +163,19 @@ test('markdown renderer builds safe DOM and blocks untrusted links/HTML', () => 
   const anchors = collectTags(fragment, 'a');
   assert.equal(anchors.length, 1);
   assert.equal(anchors[0].attrs.href, 'https://github.com/MatsoDev/Adversarial-Resilient');
+  assert.equal(collectTags(fragment, 'blockquote').length, 1);
+  assert.equal(collectTags(fragment, 'hr').length, 1);
   assert.equal(collectTags(fragment, 'table').length, 1);
   assert.equal(collectTags(fragment, 'ul').length, 1);
+  assert.equal(collectTags(fragment, 'ol').length, 1);
   assert.equal(collectTags(fragment, 'pre').length, 1);
   assert.equal(markdown.safeUrl('http://github.com/org/repo'), null);
   assert.equal(markdown.safeUrl('https://evil.example/path'), null);
+  assert.equal(markdown.safeUrl('https://user:pass@github.com/org/repo'), null);
+  assert.equal(markdown.safeUrl('not-a-url'), null);
 });
 
-test('locale CLDR Arabic plurals and Western-numeral time formatting', () => {
+test('locale CLDR Arabic plurals, isolate, translate, and Western-numeral time', () => {
   const forms = {
     zero: 'لا توجد حالات',
     one: 'حالة واحدة',
@@ -100,14 +189,43 @@ test('locale CLDR Arabic plurals and Western-numeral time formatting', () => {
   assert.equal(locale.formatCount(2, forms, 'ar'), 'حالتان');
   assert.equal(locale.formatCount(5, forms, 'ar'), '5 حالات');
   assert.equal(locale.formatCount(57, forms, 'ar'), '57 حالة');
+  assert.equal(locale.formatCount(1, {one: '{n} case', other: '{n} cases'}, 'en'), '1 case');
+  assert.equal(locale.formatCount(3, {one: '{n} case', other: '{n} cases'}, 'en'), '3 cases');
   const arTime = locale.formatTime(new Date('2026-12-25T14:30:05Z'), 'ar');
+  const enTime = locale.formatTime('2026-12-25T14:30:05Z', 'en');
   assert.match(arTime, /[0-9]/);
+  assert.match(enTime, /[0-9]/);
   assert.ok(!/[٠-٩]/.test(arTime), 'expected Western numerals');
+  assert.equal(locale.isolate('feature space'), '\u2066feature space\u2069');
+  assert.equal(locale.translate('phase1', 'ar'), 'المرحلة الأولى');
+  assert.equal(locale.translate('Next: see the change →', 'ar'), 'التالي: عرض التعديل ←');
 });
 
-test('attacks defense delta renders only when defense data exists', () => {
+test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
   const report = JSON.parse(fs.readFileSync('docs/results/attack_reference.json', 'utf8'));
+  assert.equal(attacks.selectRows(report, 'Linf', 'FGSM').length, 4);
+  assert.equal(attacks.selectRows(report, 'L2', 'all').length, 1);
+  assert.ok(attacks.seriesKey(report.results[0]).includes('FGSM'));
+
+  const full = attacks.renderReport(report, 'Linf', 'all', 'accuracy-full');
+  const zoomed = attacks.renderReport(report, 'Linf', 'all', 'accuracy-zoom');
+  const asr = attacks.renderReport(report, 'Linf', 'all', 'asr');
+  const l2 = attacks.renderReport(report, 'Linf', 'all', 'L2');
+  const l0 = attacks.renderReport(report, 'Linf', 'all', 'L0');
+  const cw = attacks.renderReport(report, 'L2', 'all');
+  const empty = attacks.renderReport(report, 'Linf', 'CW-L2');
+
+  assert.match(full, /Accuracy versus epsilon/);
+  assert.match(zoomed, /Truncated Y-axis/);
+  assert.match(asr, /1\/122/);
+  assert.match(l2, /mean L2/);
+  assert.match(l0, /mean L0/);
+  assert.match(cw, /CW-L2 · L2 DISTORTION/);
+  assert.match(cw, /No epsilon curve applies/);
+  assert.match(empty, /No completed results match these filters/);
+  assert.match(attacks.svgLineChart(report.results.slice(0, 1), {metric: 'accuracy', zoomed: true}), /Truncated Y-axis/);
   assert.equal(attacks.renderDefenseComparison(report), '');
+
   const withDefense = {
     ...report,
     defense: {
@@ -119,6 +237,11 @@ test('attacks defense delta renders only when defense data exists', () => {
         defended_accuracy: 0.89,
         attacked_asr: 0.15,
         defended_asr: 0.06,
+      }, {
+        name: 'Incomplete row',
+        clean_accuracy: null,
+        attacked_accuracy: null,
+        defended_accuracy: null,
       }],
     },
   };
@@ -128,8 +251,203 @@ test('attacks defense delta renders only when defense data exists', () => {
   assert.match(html, /15\.00% → 6\.00%/);
 });
 
-test('journey phaseOneSnapshot honors explicit phase_id tag and transfer escapes', () => {
+test('journey and transfer helpers cover white-box, transfer, empty, and phase1 tags', () => {
+  const report = JSON.parse(fs.readFileSync('docs/results/attack_reference.json', 'utf8'));
   const tagged = {phase_id: 'phase1', compatibility_id: 'x', generated_at: 'y'};
   assert.equal(journey.phaseOneSnapshot([tagged]), tagged);
+  assert.equal(journey.phaseOneSnapshot([report]), report);
+  const [header, ...csvRows] = journey.phaseOneRows(report);
+  assert.ok(header.includes('cohort_sha256'));
+  assert.equal(csvRows.length, 21);
+
+  const allCases = journey.cases(report);
+  assert.equal(allCases.length, 57);
+  const first = allCases[0];
+  assert.ok(journey.caseReference(report, first.row, first.example).includes('a1fb1499'));
+  const success = allCases.find(c => c.example.outcome === 'successful_attack');
+  assert.match(journey.explain(success.example), /initially detected/);
+  assert.match(journey.explain({...success.example, true_label: 0}), /false alarm/);
+  assert.match(journey.explain({outcome: 'remained_correct'}), /stayed correct/);
+  assert.match(journey.explain({outcome: 'preexisting_error'}), /already wrong/);
+  const rendered = journey.renderCase(report, success.row, success.example);
+  assert.match(rendered, /role="tablist"/);
+  assert.match(rendered, /role="tabpanel"/);
+
+  // Transfer rendering: white-box fallback + partial transfer row guard
   assert.equal(transfer.ratio(null), 'Pending / unavailable');
+  assert.equal(transfer.ratio({numerator: 1, denominator: 2, rate: 0.5}), '1/2 · 50.00%');
+  assert.equal(transfer.ratio({numerator: 0, denominator: 0, rate: null}), '0/0 · Pending / unavailable');
+  const wbHtml = transfer.renderReport(report);
+  assert.match(wbHtml, /Transfer results pending/);
+  const partialTransfer = structuredClone(report);
+  partialTransfer.identity.transfer_source = {model_sha256: 'f'.repeat(64)};
+  partialTransfer.results = [partialTransfer.results[0]];
+  const ptHtml = transfer.renderReport(partialTransfer);
+  assert.match(ptHtml, /Conditional transfer/);
+  assert.match(ptHtml, /Pending \/ unavailable/);
+  const mappedHtml = transfer.renderMappings({
+    mappings: [{attacks: ['FGSM'], mode: 'transfer', atlas: ['AML.T0043.002'], owasp: ['ML01:2023'], rationale_en: 'en', rationale_ar: 'ar'}],
+    references: [
+      {name: 'Ref', version: '1', revision: 'abc', url: 'https://github.com/mitre-atlas/atlas-data'},
+      {name: 'Bad', version: '1', revision: 'abc', url: 'https://evil.test/x'},
+    ],
+  }, 'ar');
+  assert.match(mappedHtml, /ar/);
+  assert.ok(!mappedHtml.includes('evil.test'));
+});
+
+test('browser boot wiring for attacks.js, transfer.js, and journey.js covers offline/retry/filter paths', async () => {
+  const report = JSON.parse(fs.readFileSync('docs/results/attack_reference.json', 'utf8'));
+  const origDoc = globalThis.document;
+  const origWin = globalThis.window;
+  const origFetch = globalThis.fetch;
+  const origLocation = globalThis.location;
+
+  const makeEl = (id, init = {}) => ({
+    id,
+    value: '0',
+    innerHTML: '',
+    textContent: '',
+    disabled: false,
+    hidden: false,
+    children: [],
+    dataset: {},
+    attrs: {},
+    get childElementCount() { return this.children.length; },
+    setAttribute(name, val) { this.attrs[name] = val; },
+    append(child) { this.children.push(child); },
+    replaceChildren(frag) { this.children = frag?.children ?? []; this.innerHTML = ''; },
+    querySelectorAll() { return []; },
+    querySelector() { return null; },
+    scrollIntoView() {},
+    focus() {},
+    click() {},
+    ...init,
+  });
+
+  const loadFresh = relPath => {
+    const resolved = require.resolve(relPath);
+    delete require.cache[resolved];
+    return require(relPath);
+  };
+
+  try {
+    // --- attacks.js ---
+    const aEls = new Map();
+    const aGet = id => { if (!aEls.has(id)) aEls.set(id, makeEl(id)); return aEls.get(id); };
+    aGet('attack-norm').value = 'Linf';
+    aGet('attack-method').value = 'all';
+    let aMode = 'ok';
+    globalThis.document = {getElementById: aGet};
+    globalThis.window = {ARSM_COMMON: {
+      ...common,
+      fetchJson: async () => {
+        if (aMode === 'offline') throw new Error('down');
+        return {experiments: aMode === 'empty' ? [] : [report], pending_reason: 'Need M1', unavailable_reports: 0};
+      },
+    }};
+    loadFresh('../../dashboard/web/attacks.js');
+    await new Promise(setImmediate);
+    assert.match(aGet('attack-state').textContent, /Completed experiment snapshots: 1/);
+    aGet('attack-reset').onclick();
+    aMode = 'empty';
+    await aGet('attack-refresh').onclick();
+    assert.match(aGet('attack-state').textContent, /Results pending/);
+    aMode = 'offline';
+    await aGet('attack-refresh').onclick();
+    assert.match(aGet('attack-state').innerHTML, /attack-retry/);
+    aMode = 'ok';
+    aGet('attack-retry').onclick();
+    await new Promise(setImmediate);
+
+    // --- transfer.js ---
+    const tEls = new Map();
+    const tGet = id => { if (!tEls.has(id)) tEls.set(id, makeEl(id)); return tEls.get(id); };
+    let tMode = 'ok';
+    globalThis.document = {
+      getElementById: tGet,
+      documentElement: {lang: 'en'},
+      addEventListener() {},
+    };
+    globalThis.window = {ARSM_COMMON: common};
+    globalThis.fetch = async url => {
+      if (tMode === 'offline') throw new Error('down');
+      if (tMode === 'malformed') return {ok: true, json: async () => ({experiments: 'bad'})};
+      return {
+        ok: true,
+        json: async () => url.includes('threat-context')
+          ? {mappings: [], references: []}
+          : {experiments: [report], unavailable_reports: 0, truncated: false},
+      };
+    };
+    loadFresh('../../dashboard/web/transfer.js');
+    await new Promise(setImmediate);
+    assert.match(tGet('transfer-state').textContent, /Completed snapshots: 1/);
+    tMode = 'malformed';
+    await tGet('transfer-refresh').onclick();
+    assert.match(tGet('transfer-state').innerHTML, /transfer-retry/);
+    tMode = 'ok';
+    tGet('transfer-retry').onclick();
+    await new Promise(setImmediate);
+    assert.match(tGet('transfer-state').textContent, /Completed snapshots: 1/);
+
+    // --- journey.js ---
+    const jEls = new Map();
+    const jGet = id => { if (!jEls.has(id)) jEls.set(id, makeEl(id)); return jEls.get(id); };
+    jGet('catalogue-filter').value = '';
+    const stages = [0, 1, 2].map(i => ({dataset: {stage: String(i)}, hidden: i !== 0}));
+    const tabs = [0, 1, 2].map(i => ({
+      dataset: {step: String(i)},
+      attrs: {},
+      setAttribute(n, v) { this.attrs[n] = v; },
+      focus() {},
+    }));
+    let jMode = 'ok';
+    globalThis.document = {
+      getElementById: jGet,
+      createElement: () => makeEl('dyn'),
+      createDocumentFragment: () => makeEl('frag'),
+      documentElement: {dir: 'ltr'},
+      querySelectorAll: sel => sel === '[data-stage]' ? stages : sel === '[data-step]' ? tabs : [],
+      querySelector: () => ({setAttribute() {}, focus() {}, scrollIntoView() {}}),
+      addEventListener() {},
+    };
+    globalThis.location = {search: ''};
+    globalThis.window = {ARSM: {translate: s => s, formatCount: locale.formatCount, getLanguage: () => 'en'}};
+    globalThis.fetch = async () => {
+      if (jMode === 'offline') throw new Error('down');
+      return {ok: true, json: async () => ({experiments: jMode === 'empty' ? [] : [report]})};
+    };
+    loadFresh('../../dashboard/web/journey.js');
+    await new Promise(setImmediate);
+    assert.equal(jGet('case-catalogue').hidden, false);
+    assert.ok(jGet('catalogue-cases').childElementCount > 0);
+    jGet('journey-next').onclick();
+    assert.equal(jGet('journey-progress').textContent, '2 / 3');
+    jGet('journey-previous').onclick();
+    assert.equal(jGet('journey-progress').textContent, '1 / 3');
+    tabs[0].onkeydown({key: 'ArrowRight', preventDefault() {}});
+    assert.equal(jGet('journey-progress').textContent, '2 / 3');
+    jGet('catalogue-filter').value = 'PGD';
+    jGet('catalogue-filter').oninput();
+    assert.ok(jGet('catalogue-cases').childElementCount > 0);
+    jGet('journey-experiment').onchange();
+    jGet('journey-attack').onchange();
+    jGet('journey-case').onchange();
+    const origCreateObj = URL.createObjectURL;
+    const origRevokeObj = URL.revokeObjectURL;
+    URL.createObjectURL = () => 'blob:mock-journey';
+    URL.revokeObjectURL = () => {};
+    try {
+      jGet('catalogue-export').onclick();
+    } finally {
+      URL.createObjectURL = origCreateObj;
+      URL.revokeObjectURL = origRevokeObj;
+    }
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.window = origWin;
+    globalThis.fetch = origFetch;
+    globalThis.location = origLocation;
+  }
 });

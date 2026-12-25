@@ -1,15 +1,27 @@
 // Zero-dependency headless Chromium verifier over Chrome DevTools Protocol (Node 22+).
-// Usage: node tests/e2e/verify_dashboard.mjs [baseUrl] [chromiumPath]
+// Usage: node tests/e2e/verify_dashboard.mjs [baseUrl] [chromiumPath] [--screenshots=<dir>]
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {execFileSync, spawn} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const BASE = (process.argv[2] || 'http://127.0.0.1:8000').replace(/\/$/, '');
-const CHROME = process.argv[3] || findChromium();
+const rawArgs = process.argv.slice(2);
+const shotArg = rawArgs.find(arg => arg.startsWith('--screenshots='));
+const SHOT_DIR = shotArg ? shotArg.slice('--screenshots='.length) : null;
+const posArgs = rawArgs.filter(arg => !arg.startsWith('--'));
+const BASE = (posArgs[0] || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const CHROME = posArgs[1] || process.env.CHROME_PATH || findChromium();
+
+if (SHOT_DIR) fs.mkdirSync(SHOT_DIR, {recursive: true});
 
 function findChromium() {
+  for (const bin of ['google-chrome', 'chromium', 'chromium-browser']) {
+    try {
+      const found = execFileSync('which', [bin], {encoding: 'utf8'}).trim();
+      if (found) return found;
+    } catch (_) { /* Try next candidate. */ }
+  }
   const root = path.join(os.homedir(), '.cache', 'ms-playwright');
   if (fs.existsSync(root)) {
     for (const entry of fs.readdirSync(root).sort().reverse()) {
@@ -19,7 +31,7 @@ function findChromium() {
       if (fs.existsSync(alt)) return alt;
     }
   }
-  throw new Error('No cached Chromium binary found under ~/.cache/ms-playwright');
+  throw new Error('No Chromium/Chrome binary found (set CHROME_PATH or install chromium)');
 }
 
 async function waitForJson(url, timeoutMs = 10000) {
@@ -123,6 +135,12 @@ try {
     await new Promise(r => setTimeout(r, 900));
   }
 
+  async function saveShot(name) {
+    if (!SHOT_DIR) return;
+    const {data} = await cdp.send('Page.captureScreenshot', {format: 'png'});
+    fs.writeFileSync(path.join(SHOT_DIR, `${name}.png`), Buffer.from(data, 'base64'));
+  }
+
   for (const vp of viewports) {
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.width <= 480,
@@ -141,6 +159,7 @@ try {
       if (vp.name === 'tablet' && p === '/dashboard/') {
         assert.ok(metrics.primerCols.every(w => w >= 180), `tablet primer squeeze: ${metrics.primerCols}`);
       }
+      if (p === '/dashboard/') await saveShot(`${vp.name}-index-en`);
       console.log(`OK ${vp.name} ${p}`, vp.name === 'tablet' && p === '/dashboard/' ? `primer=${metrics.primerCols}` : '');
     }
   }
@@ -187,6 +206,7 @@ try {
   assert.equal(arCheck.dir, 'rtl');
   assert.ok(arCheck.itemCount > 0, `Arabic search 'ناجح' returned 0 items`);
   assert.match(arCheck.countText, /حالة|حالات|حالتان/);
+  await saveShot('desktop-index-ar');
   console.log(`OK Arabic catalogue search 'ناجح' => ${arCheck.itemCount} items (${arCheck.countText})`);
 
   // Verify attacks.html print beforeprint/afterprint opens details + zoom toggle works
@@ -205,9 +225,11 @@ try {
   assert.equal(attacksCheck.hasTrunc, true, 'zoom toggle should show truncated axis warning');
   assert.equal(attacksCheck.openedCount, attacksCheck.total, 'beforeprint must open all details');
   assert.equal(attacksCheck.closedCount, attacksCheck.total, 'afterprint must restore closed details');
+  await saveShot('desktop-attacks-zoom-ar');
   console.log(`OK attacks.html zoom + beforeprint/afterprint (${attacksCheck.openedCount}/${attacksCheck.total} details)`);
 
   // Verify research.html Methodology rendered Markdown view + Raw toggle + URL sync
+  await cdp.eval(`localStorage.removeItem('arsm-language')`);
   await goto(`${BASE}/dashboard/research.html?view=methodology&report=phase1`);
   const mdCheck = await cdp.eval(`(() => {
     const rendered = document.getElementById('doc-rendered');
@@ -216,11 +238,13 @@ try {
     const initialHidden = source?.hidden;
     document.querySelector('[data-doc-mode="source"]')?.click();
     const toggledHidden = source?.hidden;
+    document.querySelector('[data-doc-mode="rendered"]')?.click();
     return {tables, initialHidden, toggledHidden, url: location.search};
   })()`);
   assert.ok(mdCheck.tables >= 1, 'phase1 report should render Markdown table');
   assert.equal(mdCheck.initialHidden, true, 'raw source should start hidden');
   assert.equal(mdCheck.toggledHidden, false, 'raw source should show after toggle');
+  await saveShot('desktop-methodology-rendered-en');
   console.log(`OK research.html rendered Markdown (${mdCheck.tables} table(s), toggle works)`);
 
   // Reset language back to EN and check console exceptions

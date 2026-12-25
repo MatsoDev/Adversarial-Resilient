@@ -6,7 +6,7 @@
   gap: var(--space-10);
   margin-block-end: var(--space-6);
   padding-block-end: var(--space-6);
-  border-block-end: 1px solid var(--border-strong);
+  border-block-end: 0;
 }
 .journey-hero > div { min-width: 0; }
 .journey-hero h1 { margin-block-end: var(--space-4); }
