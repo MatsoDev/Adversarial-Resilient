@@ -193,11 +193,38 @@ async function datasetsPage(name = 'ember2018', force = false) {
   return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name === 'ember2018' ? 'selected' : ''}>EMBER2018</option><option value="cicids2017" ${name === 'cicids2017' ? 'selected' : ''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS', num(source.rows), 'Recorded EDA report')}${stat('FEATURE DIMENSIONS', manifest.preprocessing.feature_dim || manifest.cleaning?.feature_dim || 'Unavailable', 'Numeric feature representation')}${stat('PROCESSING SCOPE', manifest.subset ? 'Subset' : 'Full', 'Recorded manifest')}${stat('LOCAL VERIFICATION', 'Not checked', 'Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition', `<div class="table-wrap" tabindex="0" role="region" aria-label="Source class composition"><table><caption>Source class composition</caption><thead><tr><th scope="col">CLASS</th><th scope="col">RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([key, value]) => `<tr><td>${escape(name === 'ember2018' ? ({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[key] || key) : key)}</td><td>${num(value)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits', Object.entries(manifest.splits).filter(([key]) => ['train','val','test'].includes(key)).map(([key, value]) => `<div class="split-row"><span>${escape(key)}</span><strong>${num(value.rows)}</strong></div>`).join('') + `<div class="callout">${name === 'ember2018' ? 'Time-based validation. Official test set preserved.' : 'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>` + panel('Recorded EDA figures', figureSlot, 'EDA') + panel('Provenance and limitations', `<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(manifest.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary><pre>${escape(JSON.stringify(manifest, null, 2))}</pre></details>`);
 }
 
+let docMode = 'rendered', lastDocContent = '';
 async function methodologyPage(doc = 'feasibility') {
   selectedDoc = doc;
   const report = await api(`reports/${doc}`);
+  lastDocContent = String(report.content || '');
   const documents = ['feasibility','threat-model','ember-literature','cicids-literature','sprint1','sprint2','sprint4','phase1','ember2018','cicids2017','eda','sprint6','sprint6-mappings'];
-  return panel('Research notes', `<div class="tabs"><label for="document">Document</label><select id="document">${documents.map(item => `<option value="${item}" ${item === doc ? 'selected' : ''}>${escape(window.ARSM?.translate?.(item) || item)}</option>`).join('')}</select></div><p>Source documents are retained in their recorded language for technical reference.</p><pre data-evidence>${escape(report.content)}</pre>`, 'EVIDENCE & LIMITATIONS');
+  const hasMarkdown = Boolean(typeof window !== 'undefined' && window.ARSM_MARKDOWN?.renderMarkdownToFragment);
+  const toggleHtml = hasMarkdown
+    ? `<div class="doc-toolbar" role="group" aria-label="Document display mode"><button type="button" data-doc-mode="rendered" aria-pressed="${String(docMode === 'rendered')}">Formatted view</button><button type="button" data-doc-mode="source" aria-pressed="${String(docMode === 'source')}">Raw Markdown</button></div>`
+    : '';
+  return panel('Research notes', `<div class="tabs"><label for="document">Document</label><select id="document">${documents.map(item => `<option value="${item}" ${item === doc ? 'selected' : ''}>${escape(window.ARSM?.translate?.(item) || item)}</option>`).join('')}</select></div><p>Source documents are retained in their recorded language for technical reference.</p>${toggleHtml}<div id="doc-rendered" class="markdown-body" lang="en" dir="ltr" data-evidence ${docMode === 'rendered' && hasMarkdown ? '' : 'hidden'}></div><pre id="doc-source" data-evidence ${docMode === 'rendered' && hasMarkdown ? 'hidden' : ''}>${escape(lastDocContent)}</pre>`, 'EVIDENCE & LIMITATIONS');
+}
+
+function hydrateMethodologyDocument() {
+  const target = document.getElementById('doc-rendered');
+  const source = document.getElementById('doc-source');
+  const md = typeof window !== 'undefined' ? window.ARSM_MARKDOWN : null;
+  if (!target || !md?.renderMarkdownToFragment) return;
+  target.replaceChildren(md.renderMarkdownToFragment(lastDocContent, document));
+  const buttons = [...document.querySelectorAll('[data-doc-mode]')];
+  const syncMode = () => {
+    target.hidden = docMode !== 'rendered';
+    if (source) source.hidden = docMode === 'rendered';
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.docMode === docMode)));
+  };
+  buttons.forEach(button => {
+    button.onclick = () => {
+      docMode = button.dataset.docMode;
+      syncMode();
+    };
+  });
+  syncMode();
 }
 
 async function demoPage() {
@@ -297,7 +324,12 @@ function touchOnline() {
   const connection = $('#connection');
   if (connection) { connection.textContent = 'Research API online'; connection.className = 'status online'; }
   const updated = $('#updated');
-  if (updated) updated.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+  if (updated) {
+    const timeText = window.ARSM?.formatTime
+      ? window.ARSM.formatTime(new Date())
+      : new Date().toLocaleTimeString();
+    updated.textContent = `Updated ${timeText}`;
+  }
 }
 
 let canvasObserver = null;
@@ -379,6 +411,8 @@ async function render(options = {}) {
         loadFigure('eda-figure-primary', figs[0][0], figs[0][1], token),
         loadFigure('eda-figure-secondary', figs[1][0], figs[1][1], token),
       ]);
+    } else if (page === 'methodology') {
+      hydrateMethodologyDocument();
     }
     if (token !== generation) return;
     touchOnline();

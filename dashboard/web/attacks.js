@@ -151,6 +151,20 @@
       <p>Full operating-validation accuracy: <strong>${pct(metrics?.accuracy)}</strong> on ${number(metrics?.n_samples || 0)} rows. Charts use ${id.samples} selected validation rows and cannot satisfy the 93% freeze gate.</p>
       <details><summary>Experiment scope and readiness</summary><p>This exploratory experiment does not complete M1 or enable prediction. ${esc(experiment.candidate_reason)}</p><p>Official test evaluated for this model: ${qualification?.test_evaluated ? 'yes' : 'no'}. Attack cohort: ${esc(id.cohort)}.</p>${extraMetrics}</details></section>`;
   }
+  function renderDefenseComparison(experiment) {
+    const defense = experiment?.defense;
+    if (!defense || typeof defense !== 'object') return '';
+    const rows = Array.isArray(defense.results) ? defense.results : [];
+    if (!rows.length) return '';
+    const deltaText = (after, before) => {
+      if (after == null || before == null) return '—';
+      const diff = (after - before) * 100;
+      const sign = diff > 0 ? '+' : '';
+      return `${sign}${diff.toFixed(2)} pp`;
+    };
+    const body = rows.map(item => `<tr><td><strong>${esc(item.name || item.attack || 'Configuration')}</strong></td><td>${pct(item.clean_accuracy)}</td><td>${pct(item.attacked_accuracy)}</td><td>${pct(item.defended_accuracy)}</td><td dir="ltr">${deltaText(item.defended_accuracy, item.attacked_accuracy)}</td><td>${pct(item.attacked_asr)} → ${pct(item.defended_asr)}</td></tr>`).join('');
+    return `<section class="panel"><p class="evidence-status">Defense evaluation</p><h2>Before, attacked, and defended comparison</h2><p>${esc(defense.method || 'Recorded defense run')} · ${esc(defense.note || 'Same cohort and constraint policy.')}</p><div class="table-wrap attack-summary-table" tabindex="0" role="region" aria-label="Defense comparison table"><table><caption>Before, attacked, and defended metrics</caption><thead><tr><th scope="col">CONFIGURATION</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">DEFENDED</th><th scope="col">Δ ACC</th><th scope="col">ASR (ATK → DEF)</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+  }
   function cwSummary(rows) {
     return `<div class="stats">${rows.map(r => {
       const m = r.metrics;
@@ -211,10 +225,10 @@
         : `CleverHans: Not run · ${esc(c.reason)}`;
       html += `<tr><td><strong>${esc(r.attack)}</strong><br><code>${paramText}</code><br>${esc(r.projection)}</td><td>${pct(m.clean_accuracy)}<br>${m.clean_correct}/${m.samples}</td><td>${pct(m.attacked_accuracy)}<br>${m.attacked_correct}/${m.samples}</td><td>${pct(m.attack_success_rate)}<br>${m.successful_attacks}/${m.asr_denominator}</td><td>${['L0', 'L2', 'Linf'].map(k => number(m.mean_norms[k])).join(' / ')}</td><td>ART ${esc(r.library_version)}<br>${cross}</td></tr>`;
     });
-    return html + `</tbody></table></div><details><summary>Full stored experiment and reproducibility data</summary><pre class="attack-detail">${esc(JSON.stringify(experiment, null, 2))}</pre></details></details></section>` + provenance;
+    return html + `</tbody></table></div><details><summary>Full stored experiment and reproducibility data</summary><pre class="attack-detail">${esc(JSON.stringify(experiment, null, 2))}</pre></details></details></section>` + renderDefenseComparison(experiment) + provenance;
   }
   // Pure rendering helpers are also exercised by the optional Node test.
-  if (typeof module !== 'undefined') module.exports = {selectRows, seriesKey, curve, svgLineChart, renderReport};
+  if (typeof module !== 'undefined') module.exports = {selectRows, seriesKey, curve, svgLineChart, renderDefenseComparison, renderReport};
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
   let reports = [], request = 0, viewMode = 'accuracy-full';

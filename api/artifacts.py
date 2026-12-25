@@ -24,6 +24,10 @@ def artifact_router(store: ArtifactStore) -> APIRouter:
     def runs():
         return serve(store.runs)
 
+    @router.get("/status")
+    def status():
+        return serve(store.status)
+
     @router.get("/demo")
     def demo():
         return serve(store.demo)

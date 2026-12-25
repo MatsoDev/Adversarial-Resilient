@@ -256,6 +256,34 @@ class ArtifactStore:
             "truncated": truncated,
         }
 
+    def status(self) -> dict:
+        """Compute live research-maturity flags from recorded artifacts only."""
+        attack_data = self.attacks()
+        experiments = attack_data["experiments"]
+        transfer_count = sum(1 for report in experiments if "transfer_source" in report["identity"])
+        defense_count = sum(1 for report in experiments if report.get("defense"))
+        frozen_count = sum(
+            1 for report in experiments if report.get("experiment_stage") == "frozen_baseline"
+        )
+        attack_label = (
+            "Exploratory, feature-space only" if experiments else "Attack measurements pending"
+        )
+        transfer_label = "Transfer recorded" if transfer_count else "Real transfer pending"
+        benchmark_label = (
+            "Frozen benchmark recorded" if frozen_count else "Frozen benchmark not yet accepted"
+        )
+        defense_label = "Defense evaluations recorded" if defense_count else "Defenses planned"
+        return {
+            "schema_version": 1,
+            "attack_experiments": len(experiments),
+            "transfer_experiments": transfer_count,
+            "frozen_experiments": frozen_count,
+            "defense_experiments": defense_count,
+            "baseline_frozen": frozen_count > 0,
+            "defense_status": "recorded" if defense_count else "planned",
+            "summary": " · ".join((attack_label, transfer_label, benchmark_label, defense_label)),
+        }
+
     def demo(self) -> dict:
         data = self.json("results/art_quickstart_results.json")
         if not isinstance(data.get("attacks"), dict) or not isinstance(

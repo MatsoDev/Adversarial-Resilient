@@ -33,8 +33,9 @@
   }
   function phaseOneSnapshot(experiments) {
     return experiments.find(report =>
-      report.compatibility_id === 'a1fb1499fc5b3f2f8a75763436c6320ddec725b811924ef1390c340ca36627a1' &&
-      report.generated_at === '2026-11-14T16:52:51.359715+00:00');
+      report.phase_id === 'phase1' ||
+      (report.compatibility_id === 'a1fb1499fc5b3f2f8a75763436c6320ddec725b811924ef1390c340ca36627a1' &&
+       report.generated_at === '2026-11-14T16:52:51.359715+00:00'));
   }
   function phaseOneRows(report) {
     const rows = [['run', 'snapshot', 'dataset', 'split', 'seed', 'cohort_sha256',
@@ -152,7 +153,20 @@
       item.append(link);
       items.append(item);
     }
-    get('catalogue-count').textContent = `${items.childElementCount} matching recorded cases`;
+    const total = items.childElementCount;
+    const arsm = typeof window !== 'undefined' ? window.ARSM : null;
+    if (arsm?.formatCount && arsm?.getLanguage?.() === 'ar') {
+      get('catalogue-count').textContent = arsm.formatCount(total, {
+        zero: 'لا توجد حالات مسجّلة مطابقة',
+        one: 'حالة مسجّلة مطابقة واحدة',
+        two: 'حالتان مسجّلتان مطابقتان',
+        few: '{n} حالات مسجّلة مطابقة',
+        many: '{n} حالة مسجّلة مطابقة',
+        other: '{n} حالة مسجّلة مطابقة',
+      }, 'ar');
+    } else {
+      get('catalogue-count').textContent = `${total} matching recorded cases`;
+    }
     const {dataset, split, seed, samples} = report.identity;
     get('catalogue-provenance').textContent = `${dataset} · ${split} · seed ${seed} · ${samples} evaluated rows`;
     get('catalogue-cases').replaceChildren(items);
@@ -321,5 +335,8 @@
   get('journey-case').onchange = render;
   get('catalogue-filter').oninput = renderCatalogue;
   get('catalogue-export').onclick = exportCatalogue;
+  document.addEventListener?.('arsm-language', () => {
+    if (reports.length) renderCatalogue();
+  });
   load();
 })();

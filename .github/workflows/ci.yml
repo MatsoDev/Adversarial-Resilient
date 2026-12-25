@@ -38,6 +38,8 @@ jobs:
         run: make lint
       - name: JavaScript syntax check
         run: make js-check
+      - name: JavaScript unit tests with coverage
+        run: make js-test
       - name: Tests with coverage
         run: make coverage
   security:

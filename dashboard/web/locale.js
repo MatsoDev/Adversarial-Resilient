@@ -451,9 +451,52 @@
     ['Enter a prediction access token first.','أدخل رمز الوصول إلى التصنيف أولًا.'],
     ['Subset training','تدريب على مجموعة جزئية'],
     ['Measured development runs · Subset training','تجارب تطوير مقاسة · تدريب على مجموعة جزئية'],
+    ['Formatted view','عرض منسّق'],
+    ['Raw Markdown','نص Markdown خام'],
+    ['Document display mode','نمط عرض المستند'],
+    ['Document table','جدول المستند'],
+    ['Learning curve','منحنى التعلّم'],
+    ['Epoch loss table','جدول الخسارة لكل دورة'],
+    ['Chart metric and scale','مقياس الرسم ونطاق المحور'],
+    ['Accuracy (0–100%)','الدقة (0–100%)'],
+    ['Accuracy (zoomed)','الدقة (مكبّر)'],
+    ['ASR vs. ε','ASR مقابل ε'],
+    ['Mean L2 norm','متوسط معيار L2'],
+    ['Mean L0 norm','متوسط معيار L0'],
+    ['Saved prediction batch history','سجل دفعات التصنيف المحفوظة'],
+    ['Prediction results','نتائج التصنيف'],
+    ['Model identity metadata (JSON)','بيانات هوية النموذج (JSON)'],
+    ['Attack measurements pending','قياسات الهجمات قيد الانتظار'],
+    ['Transfer recorded','تم تسجيل transfer'],
+    ['Frozen benchmark recorded','تم تسجيل frozen benchmark'],
+    ['Defense evaluations recorded','تم تسجيل تقييمات الدفاعات'],
   ];
   const escapeRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const converters = new Map();
+  const pluralRules = new Map();
+  function formatCount(count, forms, lang = 'en') {
+    const n = Number(count);
+    if (!pluralRules.has(lang)) {
+      pluralRules.set(lang, typeof Intl !== 'undefined' && Intl.PluralRules
+        ? new Intl.PluralRules(lang)
+        : null);
+    }
+    const rules = pluralRules.get(lang);
+    const category = rules ? rules.select(n) : (n === 1 ? 'one' : 'other');
+    const template = forms[category] ?? forms.other ?? String(n);
+    return template.replaceAll('{n}', String(n));
+  }
+  function formatTime(date = new Date(), lang = 'en') {
+    if (typeof Intl === 'undefined' || !Intl.DateTimeFormat) {
+      return new Date(date).toLocaleTimeString();
+    }
+    const localeTag = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US';
+    return new Intl.DateTimeFormat(localeTag, {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).format(date instanceof Date ? date : new Date(date));
+  }
   function translate(text, language) {
     if (!converters.has(language)) {
       const from = language === 'ar' ? 0 : 1, to = 1-from, map = new Map();
@@ -488,7 +531,7 @@
   );
   const isolate = text =>
     text.replace(latinRun, (_, phrase, token) => `\u2066${phrase || token}\u2069`);
-  if (typeof module !== 'undefined') module.exports = {translate, isolate, copy};
+  if (typeof module !== 'undefined') module.exports = {translate, isolate, copy, formatCount, formatTime};
   if (typeof document === 'undefined') return;
   let language = 'en';
   try { if (localStorage.getItem('arsm-language') === 'ar') language = 'ar'; } catch (_) { /* Session-only choice. */ }
@@ -598,6 +641,9 @@
   }).observe(document.body,{subtree:true,childList:true,characterData:true});
   window.ARSM = Object.freeze({
     translate: (text, target = language) => translate(text, target),
+    formatCount: (count, forms, target = language) => formatCount(count, forms, target),
+    formatTime: (date, target = language) => formatTime(date, target),
+    getLanguage: () => language,
     localize: apply,
   });
   apply();

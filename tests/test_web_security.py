@@ -128,3 +128,12 @@ def test_all_pages_load_common_js_with_strict_csp():
         common = client.get("/dashboard/common.js")
         assert common.status_code == 200
         assert common.headers["cache-control"] == "public, max-age=3600"
+        md = client.get("/dashboard/markdown.js")
+        assert md.status_code == 200
+        assert md.headers["cache-control"] == "public, max-age=3600"
+        status = client.get("/v1/status")
+        assert status.status_code == 200
+        assert status.headers["cache-control"] == "no-store"
+        body = status.json()
+        assert body["defense_status"] in {"planned", "recorded"}
+        assert "summary" in body and body["attack_experiments"] >= 0

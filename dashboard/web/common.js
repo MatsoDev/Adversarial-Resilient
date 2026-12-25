@@ -65,6 +65,20 @@
       clearTimeout(timer);
     }
   }
+  async function syncResearchStatus() {
+    if (typeof document === 'undefined' || typeof fetch !== 'function') return;
+    const target = document.querySelector?.('.research-status span');
+    if (!target) return;
+    try {
+      const payload = await fetchJson('/v1/status', {timeoutMs: 5000});
+      if (typeof payload.summary === 'string' && payload.summary.trim()) {
+        target.textContent = payload.summary;
+        window.ARSM?.localize?.();
+      }
+    } catch (_) {
+      // Retain the static SSR qualification strip if /v1/status is unavailable.
+    }
+  }
   const common = Object.freeze({
     esc,
     pct,
@@ -76,7 +90,15 @@
     formatCsv,
     downloadCsv,
     fetchJson,
+    syncResearchStatus,
   });
   if (typeof module !== 'undefined') module.exports = common;
-  if (typeof window !== 'undefined') window.ARSM_COMMON = common;
+  if (typeof window !== 'undefined') {
+    window.ARSM_COMMON = common;
+    if (typeof document !== 'undefined' && document.readyState === 'loading') {
+      document.addEventListener?.('DOMContentLoaded', () => { syncResearchStatus(); }, {once: true});
+    } else if (typeof document !== 'undefined') {
+      syncResearchStatus();
+    }
+  }
 })();
