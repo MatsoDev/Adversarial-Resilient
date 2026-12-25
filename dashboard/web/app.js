@@ -57,7 +57,8 @@ function compareChart(list) {
   const width = bounds.width, height = bounds.height, pad = 50, bottom = height - 40, top = 16;
   const style = getComputedStyle(document.documentElement);
   const color = key => style.getPropertyValue(key).trim();
-  context.font = '13px Tahoma, Arial, sans-serif';
+  const sans = style.getPropertyValue(document.documentElement.lang === 'ar' ? '--font-arabic-sans' : '--font-sans').trim() || 'sans-serif';
+  context.font = `12px ${sans}`;
   context.textAlign = 'right';
   context.lineWidth = 1;
   for (let step = 0; step <= 4; step += 1) {

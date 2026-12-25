@@ -32,8 +32,7 @@ All model numbers come from recorded artifacts, with explicit validation/subset
 labels. Readable cards, grouped charts, dataset pages and model error matrices
 replace raw JSON as the primary presentation.
 
-The shared light-only design system uses tokens in `theme.css` (spacing, type,
-radius, shadow and evidence-status styles) and layout/components in `styles.css`.
+The shared light-only design system uses tokens in `theme.css` (warm paper/ink palette, spacing, serif/sans type, near-square radius and evidence-status styles) and layout/components in `styles.css`.
 Every page starts with a static skip link and a focusable `main#main-content`;
 the sidebar becomes a stacked top navigation with a two-column view menu at
 760px and below. The overview includes an **On this page** table of contents.

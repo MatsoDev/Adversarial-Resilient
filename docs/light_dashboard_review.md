@@ -1,6 +1,6 @@
 # Light-mode academic dashboard review
 
-Date: 2026-11-19; updated 2026-12-23. Scope: the primary HTML/CSS/JavaScript
+Date: 2026-11-19; updated 2026-12-25. Scope: the primary HTML/CSS/JavaScript
 dashboard, not the legacy Streamlit app. This is a presentation update; it does
 not complete a research milestone or change the API, prediction authorization,
 model freeze gate, data, measurements, or experimental status.
@@ -16,13 +16,18 @@ original language. Comparison charts use Canvas and SVG, not a chart library.
 
 The earlier dark presentation had several rhetorical headings, repetitive
 panels, small supporting text and chart series identified primarily by color.
-The current presentation uses an off-white report background, white surfaces,
-ink text, blue actions and visible non-color status indicators. Active
-stylesheets use shared custom properties in `theme.css` for color, spacing,
-type, radius and shadows; component sheets contain no hard-coded colors and no
-remote fonts, assets or dependencies were added. The stack uses local system
-fonts for Latin with Arabic-capable fallbacks in the Arabic setting, a 1200px
-content maximum, 18px base text and 1.5/1.7 Latin/Arabic line height.
+The current presentation uses a restrained academic-report identity: warm paper
+background, off-white surfaces, dark ink text, oxblood links and actions,
+hairline rules, numbered sections and near-square corners without shadows.
+Titles and body prose use a serif stack; labels, controls, tables and captions
+use sans/mono stacks. Status indicators combine a label, border style and glyph
+in addition to color. The ten local WebP illustrations in `web/assets/` remain
+in their original page positions, styled as ruled figure plates, and
+`visuals.css` hides them in print. Active stylesheets use shared custom
+properties in `theme.css` for color, spacing, type and radius; component sheets
+contain no hard-coded colors, and no remote fonts, assets or dependencies were
+added. The stack uses local system fonts for Latin and Arabic, a 1200px content
+maximum, 18px base text and 1.7/1.8 Latin/Arabic body line height.
 
 The shared layout keeps the sidebar on wide screens and collapses it to a
 stacked top navigation below a compact header at 760px and narrower. The four
@@ -103,37 +108,38 @@ Arabic reviewer or supervisor**. Human review remains necessary.
 
 ## Local verification
 
-- `make lint` passed (`ruff format --check` and `ruff check`) and
+- `make lint` passed (`ruff format --check` and `ruff check`), and
   `node --check` passed for all seven scripts in `dashboard/web/`.
-- `make coverage` passed with **663 passed, 6 skipped** and **88% total
-  coverage** (optional real-data tests remain skipped by design). Focused UI
-  tests include `tests/test_dashboard_ux.py`, which covers static skip-link and
-  landmark structure, labelled controls, button types, shared interaction and
-  print styles, loading/empty/offline state handling, attack-reset state and
-  the new Arabic copy round-trip.
+- `make test` passed with **663 passed, 6 skipped** (optional real-data tests
+  remain skipped by design). Focused UI tests include
+  `tests/test_dashboard_ux.py` and `tests/test_dashboard_presentation.py`, which
+  cover static skip-link and landmark structure, labelled controls, button
+  types, local illustration assets, light palette contrast, loading/empty/
+  offline state handling and Arabic copy round-trips.
 - Cached Chromium against the local FastAPI service at `127.0.0.1:8000`
-  exercised all four routes and all five research views in English and Arabic
-  at **320×740, 390×844, 760×900, 844×390, 1024×768, 1366×768 and
-  1920×1080 CSS px** (72 route/view states in the matrix). Checks covered
-  document-level horizontal overflow, `lang`/`dir`, light `color-scheme`,
-  status-strip text, visible control names and target sizes, active research
-  view state, reset-button default state and console/page errors: no issues.
-  Screenshots are in `/tmp/opencode/ux-review/final/`, outside the repository.
-- An interaction pass of **55 checks** passed: language-switch persistence
-  across reload and navigation, first-Tab skip link focus and Enter jump to
-  `main`, the prediction gate refusing to submit after a 503 baseline response
-  with no token persisted, offline API error states on all four routes in both
-  languages with no uncaught exceptions, attack-filter reset transitions,
-  chart/table presence, print-media layout on all routes (including wide tables
-  wrapping within the page) and 200% root text size at 390px and 1366px in both
-  languages without document overflow.
-- A previous pass recorded computed contrast examples: primary text on page
-  **17.02:1**, secondary text on white **10.63:1**, links on white **8.04:1**,
-  warning **7.55:1**, error **7.27:1**, information **7.62:1**, control border
-  on white **4.72:1**, and chart series against white from **6.35:1 to
-  7.53:1**. Automated token tests cover the documented foreground/background
-  combinations; actual projection and all rendered combinations require
-  separate assessment.
+  exercised the four routes and all five research views in English and Arabic
+  at **360×780, 768×900, 1024×900 and 1440×900 CSS px** (64 route/view states in
+  the matrix). Checks covered document-level horizontal overflow, `lang`/`dir`,
+  light `color-scheme`, status-strip text, all local illustration and logo
+  loads, visible control target heights (minimum 24px), JavaScript errors and
+  the research view switches: no issues. Screenshots are in
+  `/tmp/opencode/ux-review-academic/`, outside the repository.
+- Browser state checks passed for keyboard focus (first Tab reveals the skip
+  link with a visible outline and Enter focuses `main#main-content`), reduced
+  motion (`prefers-reduced-motion: reduce` removes spinner animation and
+  collapses transitions/scroll behavior), print media on all four routes
+  (navigation, headers, controls and illustrations hidden; wide tables
+  unwrapped within the page; all guided-story stages revealed; white
+  backgrounds), delayed-API loading states, and API-offline error states on all
+  four routes in both languages with no stale scores and no uncaught errors.
+- Computed token contrast examples: primary text on page **15.13:1**, primary
+  on surface **16.94:1**, secondary on surface **11.16:1**, links on surface
+  **9.17:1**, warning **7.02:1**, error **7.31:1**, information **8.30:1**,
+  control border on surface **4.32:1** (non-text 3:1 minimum), and chart series
+  against surface from **6.69:1 to 8.98:1**. Rendered-page samples in both
+  languages had a minimum of **6.0:1**. Automated token tests cover the
+  documented foreground/background combinations; actual projection and all
+  rendered combinations require separate assessment.
 
 ## Outstanding checks and projector procedure
 
