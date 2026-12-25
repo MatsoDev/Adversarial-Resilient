@@ -28,19 +28,25 @@ and replay a case from the selected experiment. See the
 
 No frontend build or third-party CDN is needed. CSS/JavaScript are local files;
 the UI has a separate restrictive self-only CSP, with JSON API headers retained.
+Non-HTML static assets under `/dashboard/` (`.css`, `.js`, `.png`, `.webp`) are
+served with `Cache-Control: public, max-age=3600`; HTML pages and all JSON/API
+and prediction endpoints remain `Cache-Control: no-store`.
 All model numbers come from recorded artifacts, with explicit validation/subset
 labels. Readable cards, grouped charts, dataset pages and model error matrices
-replace raw JSON as the primary presentation.
+present summary metrics, while detailed metadata, methodology source documents
+and authenticated prediction payloads remain in expandable `<pre>` blocks.
 
 The shared light-only design system uses tokens in `theme.css` (warm paper/ink palette, spacing, serif/sans type, near-square radius and evidence-status styles) and layout/components in `styles.css`.
 Every page starts with a static skip link and a focusable `main#main-content`;
-the sidebar becomes a stacked top navigation with a two-column view menu at
-760px and below. The overview includes an **On this page** table of contents.
+the sidebar collapses into a stacked top navigation below `960px`, with a
+two-column view menu at `760px` and below. The overview includes an **On this page** table of contents.
 Loading, empty, offline and prediction-gate states announce through live regions
 with `aria-busy`; buttons are disabled only while their request is in flight, and
-wide tables/charts remain keyboard-scrollable regions with exact-data tables.
+wide tables/charts remain keyboard-scrollable regions with exact-data tables and
+descriptive `aria-label` attributes emitted in markup.
 Print styles hide navigation, controls and decorative illustrations, reveal all
-guided-story stages and wrap wide tables inside the page. English/Arabic
+guided-story stages, temporarily open collapsed `<details>` disclosures inside
+`main` during printing, and wrap wide tables inside the page. English/Arabic
 switching persists in `localStorage` (`arsm-language`) and updates document
 `lang`/`dir`, titles and translatable attributes without changing API option
 values.
@@ -78,12 +84,14 @@ the committed `docs/results/baseline_reference.json`; a fresh checkout therefore
 shows the reference without datasets or weights. Invalid batches are excluded
 and reported by the API. Refresh results re-fetches reports without restarting.
 The UI does not load NumPy arrays, joblib models or torch checkpoints.
+The sidebar brand logo (`arsm-logo.png`) is a `256×256` local PNG.
 
 ## Feature prediction
 
 The research page includes a **Feature prediction**
 panel. Load the frozen identity with a local research token, then paste ordered
-raw or explicitly bundle-preprocessed EMBER feature rows or select a JSON file.
+raw or explicitly bundle-preprocessed EMBER feature rows or select a JSON file
+(use **Clear file** to revert to pasted rows).
 Successful file submissions save batch results in local API history. Use
 **Load batch history** or **Export history CSV** to retrieve those results.
 Prediction is unavailable until a qualifying local frozen bundle and token are
@@ -99,14 +107,8 @@ absolute same-origin `/v1/*` and `/predict` paths. `API_URL` does not change the
 Serve at `/dashboard/` (including the trailing slash for relative assets).
 
 ```bash
-python -m pytest tests/test_html_dashboard.py tests/test_sprint4_ui.py tests/test_attacks_ui.py tests/test_journey.py tests/test_transfer_ui.py tests/test_dashboard_presentation.py tests/test_dashboard_ux.py -q
-node --check dashboard/web/app.js
-node --check dashboard/web/prediction.js
-node --check dashboard/web/attacks.js
-node --check dashboard/web/journey.js
-node --check dashboard/web/locale.js
-node --check dashboard/web/release.js
-node --check dashboard/web/transfer.js
+python -m pytest tests/test_html_dashboard.py tests/test_sprint4_ui.py tests/test_attacks_ui.py tests/test_journey.py tests/test_transfer_ui.py tests/test_dashboard_presentation.py tests/test_dashboard_ux.py tests/test_dashboard_security.py -q
+make js-check
 ```
 
 Success means pytest has no failures and syntax checks exit 0 without output.

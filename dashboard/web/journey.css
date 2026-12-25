@@ -408,6 +408,11 @@ html[dir="ltr"] .attack-bridge span { transform: rotate(180deg); }
 @media (max-width: 1000px) {
   .journey-hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 }
+@media (max-width: 768px) {
+  .project-primer, .decision-grid { grid-template-columns: minmax(0, 1fr); }
+  .project-primer { gap: var(--space-5); }
+  .decision-grid { gap: var(--space-3); }
+}
 @media (max-width: 760px) {
   .project-primer, .journey-selects, .decision-grid, .summary-numbers {
     grid-template-columns: minmax(0, 1fr);

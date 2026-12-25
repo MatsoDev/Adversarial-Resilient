@@ -9,6 +9,7 @@ import io
 import json
 import logging
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -26,6 +27,14 @@ from starlette.concurrency import run_in_threadpool
 logger = logging.getLogger(__name__)
 MAX_BODY = 2 * 1024 * 1024
 BODY_TIMEOUT_SECONDS = 15
+_CSV_FORMULA_PREFIX = re.compile(r"^[\s\ufeff]*[=+@-]|^[\r\n\t]")
+
+
+def _csv_safe(value) -> str:
+    text = "" if value is None else str(value)
+    return "'" + text if _CSV_FORMULA_PREFIX.match(text) else text
+
+
 FeatureRow = Annotated[
     list[StrictFloat | StrictInt], Field(min_length=2381, max_length=2381), FailFast()
 ]
@@ -179,16 +188,23 @@ def prediction_router(
             "feature_schema_sha256",
             "threshold",
         )
-        writer.writerow((*fields, "row", "label", "score", "detector_status"))
+        writer.writerow(
+            tuple(
+                _csv_safe(value) for value in (*fields, "row", "label", "score", "detector_status")
+            )
+        )
         for batch in history_call(history.list):
             for index, prediction in enumerate(batch["predictions"], 1):
                 writer.writerow(
-                    (
-                        *(batch[field] for field in fields),
-                        index,
-                        prediction["label"],
-                        prediction["score"],
-                        "unavailable",
+                    tuple(
+                        _csv_safe(value)
+                        for value in (
+                            *(batch[field] for field in fields),
+                            index,
+                            prediction["label"],
+                            prediction["score"],
+                            "unavailable",
+                        )
                     )
                 )
         return Response(

@@ -93,6 +93,9 @@
 }
 .attack-empty { margin-block-start: var(--space-4); }
 .attack-empty p { margin: 0; }
+@media (max-width: 768px) {
+  .identity-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 760px) {
   .attack-filters, .identity-grid { grid-template-columns: minmax(0, 1fr); }
   .chart-scroll-hint { display: block; }

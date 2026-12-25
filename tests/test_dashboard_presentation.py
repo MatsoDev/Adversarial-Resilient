@@ -35,6 +35,8 @@ def test_light_palette_tokens_and_contrast():
         ("--text-primary", "--warning-bg", 7),
         ("--text-secondary", "--bg-surface", 7),
         ("--text-muted", "--bg-surface", 7),
+        ("--text-muted", "--bg-page", 4.5),
+        ("--text-muted", "--bg-subtle", 4.5),
         ("--link", "--bg-surface", 4.5),
         ("--link-visited", "--bg-surface", 4.5),
         ("--on-accent", "--link", 4.5),
@@ -54,6 +56,15 @@ def test_light_palette_tokens_and_contrast():
     assert "color-scheme: light" in css
     for name in ("styles.css", "journey.css", "attacks.css", "transfer.css", "visuals.css"):
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b", (WEB / name).read_text())
+    styles = (WEB / "styles.css").read_text()
+    assert re.search(
+        r'\.language-switch button\[aria-pressed="true"\]:hover(?::not\(:disabled\))?\s*\{[^}]*'
+        r"background:\s*var\(--text-primary\);[^}]*color:\s*var\(--bg-surface\);",
+        styles,
+        re.DOTALL,
+    )
+    assert ".status.offline" in styles
+    assert "code {\n  display: inline;" in styles
 
 
 class NavigationParser(HTMLParser):
@@ -149,7 +160,8 @@ for(const text of [
 ]) assert.match(translate(text,'ar'),/[\u0600-\u06ff]/);
 for(const [en,ar] of copy) {
   assert.ok(en && ar);
-  assert.ok(!/مفيش|علشان|الموديل|إزاي|التيم/.test(ar),ar);
+  assert.ok(!/مفيش|علشان|الموديل|إزاي|التيم|بتستخدم|بنولّد/.test(en),en);
+  assert.ok(!/مفيش|علشان|الموديل|إزاي|التيم|بتستخدم|بنولّد/.test(ar),ar);
 }
 assert.match(translate('Black-box transfer','ar'),/black-box · transfer/);
 const statusArabic = translate('Exploratory, feature-space only · Real transfer pending · Frozen benchmark not yet accepted · Defenses planned','ar');
@@ -356,3 +368,25 @@ def test_illustration_assets_are_local_decorative_sized_and_print_hidden():
     mobile = re.search(r"@media \(max-width: 760px\)\s*\{(.*?)\n\}", visuals, re.DOTALL)
     assert mobile and ".page-heading > div { flex: 0 1 auto; }" in mobile.group(1)
     assert "scaleX" not in visuals and "rotate" not in visuals
+
+
+def test_threat_context_uses_formal_arabic_and_static_assets_cache():
+    from api.main import create_app
+    from fastapi.testclient import TestClient
+    from src.evaluation.threat_context import threat_context
+
+    colloquial = re.compile(r"مفيش|علشان|الموديل|إزاي|التيم|بتستخدم|بنولّد")
+    for mapping in threat_context()["mappings"]:
+        assert not colloquial.search(mapping["rationale_ar"]), mapping["rationale_ar"]
+
+    client = TestClient(create_app())
+    assert client.get("/dashboard/").headers["cache-control"] == "no-store"
+    assert client.get("/dashboard/index.html").headers["cache-control"] == "no-store"
+    assert client.get("/dashboard/styles.css").headers["cache-control"] == "public, max-age=3600"
+    assert client.get("/dashboard/arsm-logo.png").headers["cache-control"] == "public, max-age=3600"
+    assert client.get("/v1/runs").headers["cache-control"] == "no-store"
+    assert (WEB / "arsm-logo.png").stat().st_size <= 40 * 1024
+    assert (
+        WEB / "assets" / "illustration-planned-defense-lattice.webp"
+    ).stat().st_size <= 65 * 1024
+    assert "attacks.css" not in (WEB / "transfer.html").read_text()

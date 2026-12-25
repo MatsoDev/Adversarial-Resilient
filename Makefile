@@ -1,4 +1,4 @@
-.PHONY: setup lint format format-check test coverage security check demo dashboard data data-smoke eda docker-build docker-scan docker-up clean
+.PHONY: setup lint format format-check js-check test coverage security check demo dashboard data data-smoke eda docker-build docker-scan docker-up clean
 
 PY ?= python
 VENV ?= .venv
@@ -30,6 +30,9 @@ format:
 
 format-check:
 	$(PYTHON) -m ruff format --check $(TARGETS)
+
+js-check:
+	@for file in dashboard/web/*.js; do node --check "$$file" || exit 1; done
 
 test:
 	$(PYTHON) -m pytest

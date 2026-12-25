@@ -93,7 +93,7 @@
     ['Threat assumptions, feature constraints and research limitations.','افتراضات التهديد، وقيود الخصائص، وحدود البحث.'],
     ['MNIST tooling demonstration','عرض أدوات الاختبار على MNIST'],
     ['Historical model validation metrics','مقاييس التحقق التاريخية للنماذج'],
-    ['Historical validation accuracy, F1 and ROC-AUC are shown for each model. Exact values appear in the model table.','يعرض الرسم دقة التحقق التاريخية وF1 وROC-AUC لكل نموذج. ترد القيم الدقيقة في جدول النماذج.'],
+    ['Historical validation accuracy, F1 and ROC-AUC are shown for each model. Exact values appear in the model table.','يعرض الرسم دقة التحقق التاريخية و F1 و ROC-AUC لكل نموذج. ترد القيم الدقيقة في جدول النماذج.'],
     ['Scroll the chart horizontally to view all models.','مرّر الرسم أفقيًا لاستعراض جميع النماذج.'],
     ['Scrollable model comparison chart','رسم مقارنة النماذج القابل للتمرير'],
     ['Scroll the table horizontally to view all columns.','مرّر الجدول أفقيًا لاستعراض جميع الأعمدة.'],
@@ -117,7 +117,7 @@
     ['ARSM · AI deception journey','ARSM · رحلة التعلّم الآلي والتضليل'],
     ['ARSM · Models and data','ARSM · النماذج والبيانات'],
     ['ARSM · Attack results','ARSM · نتائج الهجمات'],
-    ['ARSM · Threat context and transfer','ARSM · سياق التهديد وtransfer'],
+    ['ARSM · Threat context and transfer','ARSM · سياق التهديد و transfer'],
     ['Adversarial-Resilient Security Models','نماذج أمنية تقاوم adversarial attacks'],
     ['ARSM dashboard','الصفحة الرئيسية للمشروع'],
     ['Skip to content','انتقل إلى المحتوى'],
@@ -136,7 +136,7 @@
     ['Attack comparison','مقارنة الهجمات'],
     ['Models and data','النماذج والبيانات'],
     ['Models & data','النماذج والبيانات'],
-    ['Threat context and transfer','سياق التهديد وtransfer'],
+    ['Threat context and transfer','سياق التهديد و transfer'],
     ['Recorded research experiments','تجارب بحثية مسجّلة'],
     ['Same release = same team starting point','إصدار موحّد لعرض أدلة البحث'],
     ['ARSM / Understand the experiment','ARSM / فهم التجربة'],
@@ -231,7 +231,7 @@
     ['induced errors / initially correct · ','الأخطاء المستحدثة / القرارات الصحيحة أصلًا · '],
     ['ASR includes errors induced in either class, not only missed malicious samples.','يشمل ASR الأخطاء المستحدثة في الفئتين، لا حالات إغفال العينات الضارة وحدها.'],
     ['Case provenance and comparison limits','مصدر الحالة وحدود المقارنة'],
-    ['Same recorded model, cohort and policy. The row is a dataset split reference, not an uploaded filename. No executables or complete feature arrays reach the browser.','تستخدم المقارنة النموذج وcohort وسياسة القيود نفسها. يشير رقم الصف إلى موضع في تقسيم البيانات، لا إلى اسم ملف مرفوع. ولا تُرسل ملفات تنفيذية أو مصفوفات خصائص كاملة إلى المتصفح.'],
+    ['Same recorded model, cohort and policy. The row is a dataset split reference, not an uploaded filename. No executables or complete feature arrays reach the browser.','تستخدم المقارنة النموذج و cohort وسياسة القيود نفسها. يشير رقم الصف إلى موضع في تقسيم البيانات، لا إلى اسم ملف مرفوع. ولا تُرسل ملفات تنفيذية أو مصفوفات خصائص كاملة إلى المتصفح.'],
     ['Larger evaluations and an accepted baseline are needed before generalizing. Aggregate-only historical reports remain available in Attack comparison.','يتطلّب التعميم تقييمات أوسع وخط أساس مقبولًا. وتبقى التقارير التاريخية ذات النتائج المجمّعة متاحة في مقارنة الهجمات.'],
     ['No individual case is recorded for this configuration. Open Attack comparison for aggregate results.','لا توجد حالة فردية مسجّلة لهذا الإعداد. راجع مقارنة الهجمات للاطلاع على النتائج المجمّعة.'],
     ['No measured individual cases are available yet. Open Attack comparison for aggregate results; we will not invent a story from aggregate numbers.','لا تتوافر حالات فردية مقاسة بعد. راجع مقارنة الهجمات للنتائج المجمّعة؛ ولا نستنتج حالة فردية من إحصاءات عامة.'],
@@ -250,7 +250,7 @@
     ['Loading completed experiments…','جارٍ تحميل التجارب المكتملة…'],['Experiment snapshot','سجلّ التجربة'],
     ['All compatible attacks','جميع الهجمات المتوافقة'],['Norm','Norm'],['Attack','الهجوم'],
     ['One exact model, dataset, split, row subset and policy per snapshot. Norms stay separate.','يرتبط كل سجلّ بنموذج وبيانات وتقسيم وعينات وسياسة قيود محدّدة، وتُعرض كل norm على حدة.'],
-    ['Comparison identity','هوية المقارنة'],['Model, cohort and policy provenance','مصدر النموذج وcohort وسياسة القيود'],
+    ['Comparison identity','هوية المقارنة'],['Model, cohort and policy provenance','مصدر النموذج و cohort وسياسة القيود'],
     ['CLEAN ACCURACY','الدقة قبل الهجوم'],['EVALUATED ROWS','الصفوف المُقيّمة'],['ASR DENOMINATOR','مقام ASR'],['MAXIMUM MEASURED ASR','أعلى ASR مقاس'],
     ['Identical rows for every displayed result','الصفوف نفسها لجميع النتائج المعروضة'],['Originally correct · both classes','القرارات الصحيحة أصلًا · الفئتان'],
     ['Accuracy versus epsilon','الدقة مقابل مقدار التعديل ε'],
@@ -306,7 +306,7 @@
     ['EVIDENCE & LIMITATIONS','الأدلة والقيود'],['MNIST environment check only. These results do not measure EMBER malware robustness.','هذا فحص لبيئة الأدوات على MNIST فقط؛ ولا تقيس نتائجه متانة كشف البرمجيات الضارة على EMBER.'],
     ['CLEAN MNIST ACCURACY','دقة MNIST قبل الهجوم'],['Recorded Sprint 1 tooling run','تجربة أدوات مسجّلة من المرحلة 1'],['SEED','بذرة العشوائية'],['Reproducible run configuration','إعدادات قابلة لإعادة التنفيذ'],['TRAINING EPOCHS','دورات التدريب'],['MNIST demonstration','عرض MNIST'],['DOMAIN','المجال'],['Separate from malware detection','مستقل عن كشف البرمجيات الضارة'],['Attack tooling results','نتائج أدوات الهجوم'],['Recorded accuracy under attack','الدقة المسجّلة تحت الهجوم'],['Loading figure…','جارٍ تحميل الرسم…'],
     ['Frozen baseline · feature prediction (Sprint 4)','frozen baseline · تصنيف الخصائص (المرحلة 4)'],
-    ['The comparison tables above retain Sprint 3 validation-only results. For Sprint 4 evaluation and M1 status, open Methodology → sprint4, or load the frozen identity below.','تحتفظ الجداول بنتائج التحقق التاريخية للمرحلة 3. لتقييم المرحلة 4 وحالة بوابة M1، افتح المنهجية ← sprint4، أو حمّل هوية frozen model أدناه.'],
+    ['The comparison tables above retain Sprint 3 validation-only results. For Sprint 4 evaluation and M1 status, open Methodology → sprint4, or load the frozen identity below.','تحتفظ الجداول بنتائج التحقق التاريخية للمرحلة 3. لتقييم المرحلة 4 وحالة بوابة M1، افتح المنهجية ← المرحلة 4، أو حمّل هوية frozen model أدناه.'],
     ['Public EMBER2018 v2 feature rows only. No executable or PCAP uploads. Scores are research estimates, not file-safety guarantees. Prediction remains unavailable until M1 passes.','يُقبل فقط تمثيل الخصائص العام EMBER2018 v2، دون رفع ملفات تنفيذية أو PCAP. الدرجات تقديرات بحثية لا ضمانات لسلامة الملفات. يظل التصنيف غير متاح حتى اجتياز بوابة M1.'],
     ['Prediction access token (not saved)','رمز الوصول إلى التصنيف (لا يُحفظ)'],['Load frozen model identity','تحميل هوية frozen model'],['Feature representation','تمثيل الخصائص'],['Raw EMBER feature values','قيم خصائص EMBER الخام'],["Already signed-log1p standardized with this model's scaler",'قيم محوّلة بـ signed-log1p ومعيارية بمحوّل هذا النموذج'],['Ordered numeric rows as JSON (1–32 rows × 2381 features)','صفوف رقمية مرتّبة بصيغة JSON (1–32 صفًا × 2381 خاصية)'],['Predict features','تصنيف الخصائص'],
     ['No frozen model loaded.','لم يُحمّل frozen model.'],['Load a verified frozen baseline first.','حمّل frozen baseline متحقّقًا منه أولًا.'],
@@ -327,10 +327,10 @@
     ['Accuracy:','الدقة:'],['Perturbations:','perturbation:'],['Constraints:','القيود:'],['Cross-check:','التحقق المستقل:'],
     [' correct decisions ÷ all evaluated rows. Clean and attacked scores use the same rows.',' القرارات الصحيحة ÷ جميع الصفوف المُقيّمة. تُستخدم الصفوف نفسها قبل الهجوم وبعده.'],
     [' originally correct decisions made incorrect ÷ originally correct decisions. Both benign and malicious rows are included; this is untargeted error induction, not a malware-only evasion rate. An empty denominator is unavailable.',' القرارات الصحيحة التي أصبحت خاطئة ÷ القرارات الصحيحة أصلًا. يشمل الحساب الفئتين؛ وهو قياس لاستحداث أخطاء غير موجّهة، لا لتجاوز كشف البرمجيات الضارة وحدها. النتيجة غير متاحة عند خلوّ المقام.'],
-    [' mean L0 (changed coordinates above 10⁻⁶), L2 and L∞ across all evaluated rows, in signed-log1p standardized model coordinates. Epsilon is not a percentage or a raw byte budget.',' متوسط L0 (الخصائص المتغيّرة بأكثر من 10⁻⁶) وL2 وL∞ لجميع الصفوف، في إحداثيات النموذج المعيارية بعد signed-log1p. لا تمثّل ε نسبة مئوية ولا حدًا لعدد البايتات الخام.'],
+    [' mean L0 (changed coordinates above 10⁻⁶), L2 and L∞ across all evaluated rows, in signed-log1p standardized model coordinates. Epsilon is not a percentage or a raw byte budget.',' متوسط L0 (الخصائص المتغيّرة بأكثر من 10⁻⁶) و L2 و L∞ لجميع الصفوف، في إحداثيات النموذج المعيارية بعد signed-log1p. لا تمثّل ε نسبة مئوية ولا حدًا لعدد البايتات الخام.'],
     [' bounds, immutable masks and integer counts are feature-space approximations. They do not establish a valid executable. CW-L2 is projected after generation and is not a constrained optimum.',' الحدود والخصائص الثابتة والأعداد الصحيحة تقريبات في feature space، ولا تثبت صلاحية ملف تنفيذي. تُطبّق القيود على CW-L2 بعد التوليد؛ وليست النتيجة حلًا أمثل مقيّدًا.'],
     [' CleverHans is an independent implementation; matching metrics alone do not prove equivalent attacks. Missing checks remain “Not run”. No experiments are executed from this page.',' CleverHans تنفيذ مستقل؛ ولا يثبت تطابق المقاييس تكافؤ الهجمات. تبقى الاختبارات الغائبة موسومة «لم يُنفّذ». ولا تُشغّل هذه الصفحة تجارب.'],
-    ['White-box and black-box evidence','أدلة white-box وblack-box'],
+    ['White-box and black-box evidence','أدلة white-box و black-box'],
     ['Recorded results only. No training, live attacks or uploads.','نتائج مسجّلة فقط، دون تدريب أو هجمات مباشرة أو رفع ملفات.'],
     ['Four realism requirements','أربعة متطلبات للواقعية'],
     ['Scalar feature feasibility','صلاحية قيم الخصائص الفردية'],
@@ -345,12 +345,12 @@
     ['Proposed threat mappings','ربط مقترح بتصنيفات التهديد'],
     ['Technical Security review pending. Mappings describe methods and intent, not successful real-world compromise.','المراجعة الأمنية التقنية قيد الانتظار. يصف الربط الأساليب والغايات، ولا يثبت اختراقًا ناجحًا في الواقع.'],
     ['Scope and missing evidence','النطاق والأدلة غير المتاحة'],
-    ['HopSkipJump and ZOO: not implemented, not run. CICIDS: inactive; no trained IDS evidence. Problem-space lab: not authorized, not run. M1 and frozen-benchmark acceptance remain separate.','لم يُنفّذ أو يُشغّل HopSkipJump وZOO. مسار CICIDS غير نشط، ولا توجد أدلة على IDS مدرّب. مختبر الملفات الفعلية غير مصرّح به ولم يُشغّل. يظل قبول M1 وfrozen benchmark مسألتين منفصلتين.'],
+    ['HopSkipJump and ZOO: not implemented, not run. CICIDS: inactive; no trained IDS evidence. Problem-space lab: not authorized, not run. M1 and frozen-benchmark acceptance remain separate.','لم يُنفّذ أو يُشغّل HopSkipJump و ZOO. مسار CICIDS غير نشط، ولا توجد أدلة على IDS مدرّب. مختبر الملفات الفعلية غير مصرّح به ولم يُشغّل. يظل قبول M1 و frozen benchmark مسألتين منفصلتين.'],
     ['Transfer ASR uses target-clean-correct rows, not source successes. Conditional transfer additionally requires both models initially correct and source attack success. Preexisting errors are never attack successes.','يعتمد قياس ASR في transfer على الصفوف التي صنّفها النموذج الهدف صحيحًا قبل الهجوم، لا نجاحات المصدر. ويشترط transfer المشروط صحة قرار النموذجين أولًا ونجاح الهجوم على المصدر. لا تُحتسب الأخطاء السابقة نجاحًا للهجوم.'],
     ['Malware evasion counts initially detected malicious rows made benign. False-positive induction counts initially correct benign rows made malicious. Empty denominators are unavailable, not zero.','يحسب تجاوز الكشف العينات الضارة المكتشفة أصلًا التي أصبحت غير ضارة في تصنيف النموذج. ويحسب استحداث الإنذارات الكاذبة العينات غير الضارة التي تحوّل تصنيفها الصحيح إلى ضار. المقام الخالي يعني نتيجة غير متاحة، لا صفرًا.'],
     ['Shared training data and preprocessing are attacker knowledge assumptions, not a strict unknown-data black-box scenario.','اشتراك بيانات التدريب والمعالجة المسبقة افتراض عن معرفة المهاجم، وليس سيناريو black-box ببيانات مجهولة تمامًا.'],
     ['Pending / unavailable','قيد الانتظار / غير متاح'],
-    ['White-box and black-box results','نتائج white-box وblack-box'],
+    ['White-box and black-box results','نتائج white-box و black-box'],
     ['Attacker knowledge and provenance','معرفة المهاجم ومصدر الأدلة'],
     ['Source gradients only; no target feedback during crafting. Public true labels. All rows retained, with no target-based filtering.','تُستخدم تدرّجات المصدر فقط، دون تغذية راجعة من الهدف أثناء التوليد. التصنيفات المرجعية عامة، وتُحتفظ بجميع الصفوف دون ترشيح وفق نتائج الهدف.'],
     ['White-box target gradients. Transfer has not been measured in this snapshot.','تُستخدم تدرّجات الهدف ضمن إعداد white-box. لم يُقَس transfer في هذا السجلّ.'],
@@ -387,7 +387,7 @@
     ['Scrollable accuracy chart','رسم الدقة القابل للتمرير'],
     ['Accuracy versus epsilon; exact values in the results table','الدقة مقابل ε؛ القيم الدقيقة في جدول النتائج'],
     ['Scroll the chart horizontally for all epsilon values. Exact values are in the table below.','مرّر الرسم أفقيًا لاستعراض جميع قيم ε. القيم الدقيقة في الجدول أدناه.'],
-    ['Grouped comparison of accuracy, F1 and AUC; exact values in the model table.','مقارنة الدقة وF1 والمساحة تحت المنحنى؛ القيم الدقيقة في جدول النماذج.'],
+    ['Grouped comparison of accuracy, F1 and AUC; exact values in the model table.','مقارنة الدقة و F1 والمساحة تحت المنحنى؛ القيم الدقيقة في جدول النماذج.'],
     ['Scrollable evidence table','جدول أدلة قابل للتمرير'],
     ['Model bundle SHA-256','بصمة حزمة النموذج SHA-256'],['Exact row indices SHA-256','بصمة فهارس الصفوف SHA-256'],['Constraint policy SHA-256','بصمة سياسة القيود SHA-256'],
     ['Model SHA-256','بصمة النموذج SHA-256'],['Cohort SHA-256','بصمة cohort SHA-256'],['Policy SHA-256','بصمة السياسة SHA-256'],
@@ -408,7 +408,7 @@
     [' Result listing limited; some reports are omitted.',' قائمة النتائج محدودة؛ بعض التقارير غير معروضة.'],
     ['Invalid batches excluded: ','الدفعات غير الصالحة المستبعدة: '],['Only the latest 100 batches are shown.','تُعرض أحدث 100 دفعة فقط.'],
     ['ARSM / Attack comparison','ARSM / مقارنة الهجمات'],
-    ['ARSM / Threat context and transfer','ARSM / سياق التهديد وtransfer'],
+    ['ARSM / Threat context and transfer','ARSM / سياق التهديد و transfer'],
     ['ARSM / Models and data','ARSM / النماذج والبيانات'],
     ['ARSM / Adversarial-Resilient Security Models','ARSM / نماذج أمنية تقاوم adversarial attacks'],
     ['L∞ · epsilon sweep','L∞ · تدرّج قيم ε'],
@@ -418,6 +418,8 @@
     ['Logistic','لوجستي'],['Forest','غابة عشوائية'],
     ['feasibility','دراسة الجدوى'],['threat-model','نموذج التهديد'],['ember-literature','أدبيات EMBER'],['cicids-literature','أدبيات CICIDS'],
     ['sprint1','المرحلة 1'],['sprint2','المرحلة 2'],['sprint4','المرحلة 4'],
+    ['phase1','المرحلة الأولى'],['ember2018','بيانات EMBER2018'],['cicids2017','بيانات CICIDS2017'],
+    ['eda','التحليل الاستكشافي للبيانات'],['sprint6','المرحلة 6'],['sprint6-mappings','ربط تهديدات المرحلة 6'],
     ['train','التدريب'],['val','التحقق'],['test','الاختبار'],
     ['yes','نعم'],['no','لا'],['correct','صحيح'],['accuracy','الدقة'],
     ['iterations','تكرار'],['searches','عملية بحث'],['step','خطوة'],['rows','صف'],['row','صف'],['samples','عينة'],['seed','بذرة'],['threshold','عتبة'],['configurations','إعداد'],
@@ -425,7 +427,7 @@
     ['prediction agreement','اتفاق التنبؤات'],['mean candidate L2 difference','متوسط فرق L2 بين المرشّحات'],
     ['Interpretation guide: accuracy is the share of correct decisions; precision and recall describe the malicious class. F1 balances precision and recall; ROC-AUC measures ranking across thresholds.','دليل المقاييس: الدقة هي نسبة القرارات الصحيحة؛ ويصف الإحكام والاستدعاء أداء الفئة الضارة. توازن F1 بينهما، وتقيس ROC-AUC جودة ترتيب العينات عبر العتبات.'],
     ['Research maturity','حالة البحث'],
-    ['Measured: exploratory feature-space attacks. Pending: M1 acceptance, frozen benchmark and transfer measurements. Planned: defenses.','المقاس: هجمات استكشافية في feature space. قيد الانتظار: قبول M1 وfrozen benchmark وقياسات transfer. المخطّط: الدفاعات.'],
+    ['Measured: exploratory feature-space attacks. Pending: M1 acceptance, frozen benchmark and transfer measurements. Planned: defenses.','المقاس: هجمات استكشافية في feature space. قيد الانتظار: قبول M1 و frozen benchmark وقياسات transfer. المخطّط: الدفاعات.'],
     ['Attack success rate (ASR)','ASR'],
     [' on ',' على '],
     [' selected validation rows and cannot satisfy the 93% freeze gate.',' صف تحقق مختارًا، ولا تستوفي freeze gate البالغة 93%.'],
@@ -438,9 +440,17 @@
     ['reviewed_feature_space','feature space خضع لمراجعة محلية'],
     ['development_candidate_not_frozen','مرشّح تطوير غير مجمّد'],['frozen_baseline','frozen baseline'],
     ['operating_validation','التحقق التشغيلي'],
+    ['operating-validation','التحقق التشغيلي'],
     ['each_step','تطبيق القيود بعد كل خطوة'],['after_generation','تطبيق القيود بعد التوليد'],
-    ['كل خوارزمية بتستخدم تدرّجات الموديل المستهدف علشان تعدّل مدخلات التصنيف.','تستخدم كل خوارزمية تدرّجات النموذج الهدف لتعديل مدخلات التصنيف.'],
-    ['بنولّد التعديل على موديل بديل مختلف، وبنختبر نفس المدخلات على الهدف من غير أي رد منه أثناء التوليد.','يُولّد التعديل باستخدام surrogate مختلف، ثم تُختبر المدخلات نفسها على الهدف دون تغذية راجعة منه أثناء التوليد.'],
+    ['Not recorded / unverified','غير مسجّل / غير مُتحقّق منه'],
+    ['Next: see the change →','التالي: عرض التعديل ←'],
+    ['Clear file','مسح الملف'],
+    ['File selection cleared. Paste feature rows or choose another file.','أُزيل تحديد الملف. الصق صفوف الخصائص أو اختر ملفًا آخر.'],
+    ['Prediction request timed out. Please retry.','انتهت مهلة طلب التصنيف. يُرجى إعادة المحاولة.'],
+    ['Expected application/json request.','يجب أن يكون الطلب بصيغة application/json.'],
+    ['Enter a prediction access token first.','أدخل رمز الوصول إلى التصنيف أولًا.'],
+    ['Subset training','تدريب على مجموعة جزئية'],
+    ['Measured development runs · Subset training','تجارب تطوير مقاسة · تدريب على مجموعة جزئية'],
   ];
   const escapeRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const converters = new Map();
@@ -498,6 +508,18 @@
   }
   const main = document.querySelector('main');
   if (main) { main.id = 'main-content'; main.tabIndex = -1; }
+  const printOpened = new Set();
+  window.addEventListener?.('beforeprint', () => {
+    if (!main) return;
+    Array.from(main.querySelectorAll?.('details:not([open])') || []).forEach(details => {
+      printOpened.add(details);
+      details.open = true;
+    });
+  });
+  window.addEventListener?.('afterprint', () => {
+    printOpened.forEach(details => { details.open = false; });
+    printOpened.clear();
+  });
   function apply() {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
@@ -574,6 +596,9 @@
     scheduled=true;
     queueMicrotask(() => { scheduled=false; apply(); });
   }).observe(document.body,{subtree:true,childList:true,characterData:true});
-  window.ARSM = Object.freeze({translate: text => translate(text,language), localize: apply});
+  window.ARSM = Object.freeze({
+    translate: (text, target = language) => translate(text, target),
+    localize: apply,
+  });
   apply();
 })();

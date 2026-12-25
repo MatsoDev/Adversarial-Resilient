@@ -20,9 +20,11 @@ async function api(path) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
-    const response = await fetch(`/v1/${path}`, {signal:controller.signal});
+    const response = await fetch(`/v1/${path}`, {signal:controller.signal, credentials:'omit', redirect:'error'});
     if (!response.ok) throw Error(`Research API returned ${response.status}`);
-    return await response.json();
+    const payload = await response.json();
+    if (payload == null || typeof payload !== 'object') throw Error('Malformed research response');
+    return payload;
   } finally { clearTimeout(timer); }
 }
 
@@ -41,7 +43,7 @@ function table(list) {
     return `<div class="empty-state">${emptyImage}<p>No completed baseline runs. Process EMBER and run the training command, then refresh.</p></div>`;
   }
   const best = Math.max(...list.map(run => run.metrics.accuracy));
-  return `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap"><table><caption>Historical model validation metrics</caption><thead><tr><th scope="col">MODEL</th><th scope="col">ACCURACY</th><th scope="col">PRECISION</th><th scope="col">RECALL</th><th scope="col">F1 SCORE</th><th scope="col">ROC-AUC</th><th scope="col">FALSE POSITIVES</th></tr></thead><tbody>${list.map((run, index) => `<tr><td><div class="model-name"><span class="model-icon">0${index + 1}</span>${escape(names[run.model] || run.model)}${run.metrics.accuracy === best ? '<span class="best">BEST ACCURACY</span>' : ''}</div></td>${['accuracy','precision','recall','f1','roc_auc','false_positive_rate'].map(key => `<td>${pct(run.metrics[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Historical model validation metrics"><table><caption>Historical model validation metrics</caption><thead><tr><th scope="col">MODEL</th><th scope="col">ACCURACY</th><th scope="col">PRECISION</th><th scope="col">RECALL</th><th scope="col">F1 SCORE</th><th scope="col">ROC-AUC</th><th scope="col">FALSE POSITIVES</th></tr></thead><tbody>${list.map((run, index) => `<tr><td><div class="model-name"><span class="model-icon">0${index + 1}</span>${escape(names[run.model] || run.model)}${run.metrics.accuracy === best ? '<span class="best">BEST ACCURACY</span>' : ''}</div></td>${['accuracy','precision','recall','f1','roc_auc','false_positive_rate'].map(key => `<td>${pct(run.metrics[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function compareChart(list) {
@@ -117,7 +119,8 @@ function chartMarkup() {
 function overview() {
   const list = currentRuns();
   const best = list.length ? list.reduce((bestRun, run) => run.metrics.accuracy > bestRun.metrics.accuracy ? run : bestRun) : null;
-  const stats = `<div class="stats">${stat('SOURCE SAMPLES', ember ? num(ember.eda.source.rows) : 'Unavailable', 'EMBER2018 · feature version 2')}${stat('BASELINE MODELS', num(list.length), 'Measured development runs')}${stat('BEST VALIDATION ACCURACY', best ? pct(best.metrics.accuracy) : 'Pending', best ? names[best.model] : 'No completed results', true)}${stat('VALIDATION SAMPLES', list[0] ? num(list[0].val_rows) : 'Pending', 'Held-out test remains untouched')}</div>`;
+  const subset = list.some(run => run.subset);
+  const stats = `<div class="stats">${stat('SOURCE SAMPLES', ember ? num(ember.eda.source.rows) : 'Unavailable', 'EMBER2018 · feature version 2')}${stat('BASELINE MODELS', num(list.length), subset ? 'Measured development runs · Subset training' : 'Measured development runs')}${stat('BEST VALIDATION ACCURACY', best ? pct(best.metrics.accuracy) : 'Pending', best ? names[best.model] : 'No completed results', true)}${stat('VALIDATION SAMPLES', list[0] ? num(list[0].val_rows) : 'Pending', 'Held-out test remains untouched')}</div>`;
   return '<p class="evidence-status">Historical validation</p>' + stats + `<div class="grid">${panel('Baseline performance', list.length ? chartMarkup() : '<p>No completed runs available.</p>', 'VALIDATION ONLY')}${panel('Dataset splits', `<div class="split-row"><div>Training split<small>Available labeled records</small></div><strong>${ember ? num(ember.manifest.splits.train.rows) : '—'}</strong></div><div class="split-row"><div>Validation split<small>Time-based split</small></div><strong>${ember ? num(ember.manifest.splits.val.rows) : '—'}</strong></div><div class="split-row"><div>Official test split<small>Reserved for gated evaluation</small></div><strong>${ember ? num(ember.manifest.splits.test.rows) : '—'}</strong></div><div class="callout">${list[0] ? `${num(list[0].train_rows)} training rows used in this comparison.` : 'No comparison run selected.'} Results are developmental.</div>` , 'EMBER2018')}</div>` + panel('Model comparison', table(list), 'LIVE ARTIFACTS') + panel('Research boundaries', '<p>Historical Sprint 3 development comparison; these uncalibrated scores do not describe the Sprint 4 candidate. Open Attack comparison for Sprint 5 results. Executable scanning and production deployment remain outside the current implementation.</p>');
 }
 
@@ -137,19 +140,20 @@ function modelPage() {
 async function datasetsPage(name = 'ember2018') {
   const data = await api(`datasets/${name}`), manifest = data.manifest;
   const source = data.eda.source, counts = source.label_counts || source.class_counts || {};
-  return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name === 'ember2018' ? 'selected' : ''}>EMBER2018</option><option value="cicids2017" ${name === 'cicids2017' ? 'selected' : ''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS', num(source.rows), 'Recorded EDA report')}${stat('FEATURE DIMENSIONS', manifest.preprocessing.feature_dim || manifest.cleaning?.feature_dim || 'Unavailable', 'Numeric feature representation')}${stat('PROCESSING SCOPE', manifest.subset ? 'Subset' : 'Full', 'Recorded manifest')}${stat('LOCAL VERIFICATION', 'Not checked', 'Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition', `<div class="table-wrap"><table><caption>Source class composition</caption><thead><tr><th scope="col">CLASS</th><th scope="col">RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([key, value]) => `<tr><td>${escape(name === 'ember2018' ? ({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[key] || key) : key)}</td><td>${num(value)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits', Object.entries(manifest.splits).filter(([key]) => ['train','val','test'].includes(key)).map(([key, value]) => `<div class="split-row"><span>${escape(key)}</span><strong>${num(value.rows)}</strong></div>`).join('') + `<div class="callout">${name === 'ember2018' ? 'Time-based validation. Official test set preserved.' : 'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>` + panel('Provenance and limitations', `<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(manifest.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary><pre>${escape(JSON.stringify(manifest, null, 2))}</pre></details>`);
+  return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name === 'ember2018' ? 'selected' : ''}>EMBER2018</option><option value="cicids2017" ${name === 'cicids2017' ? 'selected' : ''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS', num(source.rows), 'Recorded EDA report')}${stat('FEATURE DIMENSIONS', manifest.preprocessing.feature_dim || manifest.cleaning?.feature_dim || 'Unavailable', 'Numeric feature representation')}${stat('PROCESSING SCOPE', manifest.subset ? 'Subset' : 'Full', 'Recorded manifest')}${stat('LOCAL VERIFICATION', 'Not checked', 'Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition', `<div class="table-wrap" tabindex="0" role="region" aria-label="Source class composition"><table><caption>Source class composition</caption><thead><tr><th scope="col">CLASS</th><th scope="col">RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([key, value]) => `<tr><td>${escape(name === 'ember2018' ? ({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[key] || key) : key)}</td><td>${num(value)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits', Object.entries(manifest.splits).filter(([key]) => ['train','val','test'].includes(key)).map(([key, value]) => `<div class="split-row"><span>${escape(key)}</span><strong>${num(value.rows)}</strong></div>`).join('') + `<div class="callout">${name === 'ember2018' ? 'Time-based validation. Official test set preserved.' : 'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>` + panel('Provenance and limitations', `<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(manifest.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary><pre>${escape(JSON.stringify(manifest, null, 2))}</pre></details>`);
 }
 
 async function methodologyPage(doc = 'feasibility') {
   const report = await api(`reports/${doc}`);
-  return panel('Research notes', `<div class="tabs"><label for="document">Document</label><select id="document">${['feasibility','threat-model','ember-literature','cicids-literature','sprint1','sprint2','sprint4','phase1'].map(item => `<option value="${item}" ${item === doc ? 'selected' : ''}>${item}</option>`).join('')}</select></div><p>Source documents are retained in their recorded language for technical reference.</p><pre data-evidence>${escape(report.content)}</pre>`, 'EVIDENCE & LIMITATIONS');
+  const documents = ['feasibility','threat-model','ember-literature','cicids-literature','sprint1','sprint2','sprint4','phase1','ember2018','cicids2017','eda','sprint6','sprint6-mappings'];
+  return panel('Research notes', `<div class="tabs"><label for="document">Document</label><select id="document">${documents.map(item => `<option value="${item}" ${item === doc ? 'selected' : ''}>${escape(window.ARSM?.translate?.(item) || item)}</option>`).join('')}</select></div><p>Source documents are retained in their recorded language for technical reference.</p><pre data-evidence>${escape(report.content)}</pre>`, 'EVIDENCE & LIMITATIONS');
 }
 
 async function demoPage() {
   const data = (await api('demo')).result;
   const curve = Array.isArray(data.accuracy_vs_eps) ? data.accuracy_vs_eps : [];
   const rows = curve.map(row => `<tr><td dir="ltr">${escape(row.eps)}</td><td>${pct(row.fgsm_acc)}</td><td>${pct(row.pgd_acc)}</td></tr>`).join('');
-  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded Sprint 1 tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Historical Sprint 1 attack_success_rate fields are overall adversarial error rates, not the conditional ASR used in current experiments.</p><pre>${escape(JSON.stringify(data.attacks, null, 2))}</pre>`) + panel('Recorded accuracy under attack', `<p>The figure plots recorded MNIST accuracy across the listed attack strengths; exact values follow.</p><div id="demo-figure" class="loading">Loading figure…</div>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
+  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded Sprint 1 tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Historical Sprint 1 attack_success_rate fields are overall adversarial error rates, not the conditional ASR used in current experiments.</p><pre>${escape(JSON.stringify(data.attacks, null, 2))}</pre>`) + panel('Recorded accuracy under attack', `<p>The figure plots recorded MNIST accuracy across the listed attack strengths; exact values follow.</p><div id="demo-figure" class="loading">Loading figure…</div>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
 }
 
 function setNotice(payload) {
@@ -193,6 +197,7 @@ async function loadCore(force = false) {
   const results = await Promise.allSettled([api('runs'), api('datasets/ember2018')]);
   if (results[0].status === 'rejected') throw results[0].reason;
   const payload = results[0].value;
+  if (!Array.isArray(payload.runs)) throw Error('Malformed research response');
   cache = {
     runs: payload.runs,
     ember: results[1].status === 'fulfilled' ? results[1].value : null,
@@ -272,7 +277,7 @@ async function render(options = {}) {
   } catch (_) {
     if (token !== generation) return;
     const connection = $('#connection');
-    if (connection) { connection.textContent = 'API unavailable'; connection.className = 'status'; }
+    if (connection) { connection.textContent = 'API unavailable'; connection.className = 'status offline'; }
     $('#view').innerHTML = '<div class="error" role="alert">Unable to load this page. Check the research API and use Refresh data to retry. Your files have not been changed.</div>';
     window.ARSM?.localize?.();
   } finally {

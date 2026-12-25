@@ -35,7 +35,7 @@ def threat_context():
                 "atlas": ["AML.T0043.000"],
                 "owasp": ["ML01:2023"],
                 "rationale_en": "Each optimizer uses the attacked model's gradients to manipulate inference inputs.",
-                "rationale_ar": "كل خوارزمية بتستخدم تدرّجات الموديل المستهدف علشان تعدّل مدخلات التصنيف.",
+                "rationale_ar": "تستخدم كل خوارزمية تدرّجات النموذج المستهدف لتعديل مدخلات التصنيف.",
             },
             {
                 "attacks": ["FGSM", "PGD", "CW-L2"],
@@ -43,7 +43,7 @@ def threat_context():
                 "atlas": ["AML.T0043.002"],
                 "owasp": ["ML01:2023"],
                 "rationale_en": "Craft on a distinct surrogate, then replay the same inputs on a target with no target feedback during crafting.",
-                "rationale_ar": "بنولّد التعديل على موديل بديل مختلف، وبنختبر نفس المدخلات على الهدف من غير أي رد منه أثناء التوليد.",
+                "rationale_ar": "يُولّد التعديل باستخدام surrogate مختلف، ثم تُختبر المدخلات نفسها على الهدف دون تغذية راجعة منه أثناء التوليد.",
             },
         ],
         "realism": {

@@ -50,14 +50,17 @@
     let html = candidate ? `<section class="panel"><p class="evidence-status exploratory">Exploratory · feature space</p><h2>Development model — not frozen</h2>
       <p>Full operating-validation accuracy: <strong>${pct(qualification?.validation_metrics?.accuracy)}</strong> on ${number(qualification?.validation_metrics?.n_samples || 0)} rows. Charts use ${id.samples} selected validation rows and cannot satisfy the 93% freeze gate.</p>
       <details><summary>Experiment scope and readiness</summary><p>This exploratory experiment does not complete M1 or enable prediction. ${esc(experiment.candidate_reason)}</p><p>Official test evaluated for this model: ${qualification?.test_evaluated ? 'yes' : 'no'}. Attack cohort: ${esc(id.cohort)}.</p></details></section>` : '';
-    html += `<p class="scope-note">Feature-space experiment · Technical Security review: ${esc(experiment.constraint.security_review || 'Asserted by the named local reviewer')} · Problem-space validation: unavailable. A feature change does not establish a valid executable modification.</p>`;
+    html += `<p class="scope-note">Feature-space experiment · Technical Security review: ${esc(experiment.constraint.security_review || 'Not recorded / unverified')} · Problem-space validation: unavailable. A feature change does not establish a valid executable modification.</p>`;
     if (!rows.length) return html + '<section class="panel attack-empty empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No completed results match these filters. Choose another attack or norm.</p></section>' + provenance;
     const clean = rows[0].metrics;
-    const rates = rows.map(r => r.metrics.attack_success_rate).filter(r => r != null);
-    const maximumAsr = rates.length ? Math.max(...rates) : null;
-    html += `<div class="stats"><article class="stat"><div class="stat-label">CLEAN ACCURACY</div><strong>${pct(clean.clean_accuracy)}</strong><small>${clean.clean_correct} / ${clean.samples} correct</small></article><article class="stat"><div class="stat-label">EVALUATED ROWS</div><strong>${clean.samples}</strong><small>Identical rows for every displayed result</small></article><article class="stat"><div class="stat-label">ASR DENOMINATOR</div><strong>${clean.asr_denominator}</strong><small>Originally correct · both classes</small></article><article class="stat"><div class="stat-label">MAXIMUM MEASURED ASR</div><strong>${pct(maximumAsr)}</strong><small>Configurations shown: ${rows.length} · ${esc(norm)}</small></article></div>`;
+    const maxRow = rows.reduce((best, row) => {
+      const rate = row.metrics.attack_success_rate;
+      return rate != null && (!best || rate > best.metrics.attack_success_rate) ? row : best;
+    }, null);
+    const maximumAsr = maxRow ? maxRow.metrics.attack_success_rate : null;
+    html += `<div class="stats"><article class="stat"><div class="stat-label">CLEAN ACCURACY</div><strong>${pct(clean.clean_accuracy)}</strong><small>${clean.clean_correct} / ${clean.samples} correct</small></article><article class="stat"><div class="stat-label">EVALUATED ROWS</div><strong>${clean.samples}</strong><small>Identical rows for every displayed result</small></article><article class="stat"><div class="stat-label">ASR DENOMINATOR</div><strong>${clean.asr_denominator}</strong><small>Originally correct · both classes</small></article><article class="stat"><div class="stat-label">MAXIMUM MEASURED ASR</div><strong>${pct(maximumAsr)}</strong><small>${maxRow ? `${maxRow.metrics.successful_attacks}/${maxRow.metrics.asr_denominator} · ` : ''}Configurations shown: ${rows.length} · ${esc(norm)}</small></article></div>`;
     html += `<section class="panel"><h2>${norm === 'L2' ? 'CW-L2 optimization' : 'Accuracy versus epsilon'}</h2>${curve(rows)}</section>`;
-    html += '<section class="panel"><details><summary>Measured results table and provenance</summary><p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap"><table><caption>Clean versus attacked · measured results</caption><thead><tr><th scope="col">ATTACK / PARAMETERS</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">ASR / COUNTS</th><th scope="col">MEAN L0 / L2 / L∞</th><th scope="col">PROVENANCE / CROSS-CHECK</th></tr></thead><tbody>';
+    html += '<section class="panel"><details><summary>Measured results table and provenance</summary><p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Clean versus attacked · measured results"><table><caption>Clean versus attacked · measured results</caption><thead><tr><th scope="col">ATTACK / PARAMETERS</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">ASR / COUNTS</th><th scope="col">MEAN L0 / L2 / L∞</th><th scope="col">PROVENANCE / CROSS-CHECK</th></tr></thead><tbody>';
     rows.forEach(r => {
       const m = r.metrics, c = r.cross_check;
       const cross = c.status === 'completed' ? `CleverHans ${esc(c.version)} · accuracy ${pct(c.metrics.attacked_accuracy)} · ASR ${pct(c.metrics.attack_success_rate)} (${c.metrics.successful_attacks}/${c.metrics.asr_denominator}) · prediction agreement ${pct(c.prediction_agreement)} · mean candidate L2 difference ${number(c.mean_candidate_l2_difference)}` : `CleverHans: Not run · ${esc(c.reason)}`;
@@ -94,6 +97,7 @@
       if (!response.ok) throw Error('Unable to fetch results');
       const payload = await response.json();
       if (token !== request) return;
+      if (!payload || !Array.isArray(payload.experiments)) throw Error('Malformed response');
       reports = payload.experiments;
       ['attack-experiment','attack-norm','attack-method'].forEach(id => get(id).disabled = !reports.length);
       get('attack-experiment').innerHTML = reports.map((r,i) => `<option value="${i}">${esc(r.generated_at)} · ${esc(r.identity.split)} · ${r.identity.samples} rows · ${esc(r.compatibility_id.slice(0,12))}</option>`).join('');
@@ -109,7 +113,11 @@
       reports = [];
       ['attack-experiment','attack-norm','attack-method','attack-reset'].forEach(id => get(id).disabled = true);
       get('attack-content').innerHTML = '';
-      get('attack-state').textContent = 'Results unavailable. Check the API and refresh. No cached scores are being shown.';
+      const state = get('attack-state');
+      state.textContent = 'Results unavailable. Check the API and refresh. No cached scores are being shown.';
+      state.innerHTML = 'Results unavailable. Check the API and refresh. No cached scores are being shown. <button id="attack-retry" type="button">Retry</button>';
+      const retry = get('attack-retry');
+      if (retry) retry.onclick = () => { retry.disabled = true; load(); };
     } finally {
       clearTimeout(timer);
       if (token === request) {

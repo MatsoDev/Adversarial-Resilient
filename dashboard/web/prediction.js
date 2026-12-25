@@ -10,29 +10,69 @@
   }
   const failure = error => error instanceof TypeError || error.name === 'AbortError'
     ? 'Connection failed or timed out. Please retry.' : error.message;
-  const setBusy = (id, busy) => element(id).setAttribute?.('aria-busy', String(busy));
+  const setBusy = (id, busy) => element(id)?.setAttribute?.('aria-busy', String(busy));
   const maxBytes = 2 * 1024 * 1024;
+  const byteLength = text => typeof TextEncoder === 'function'
+    ? new TextEncoder().encode(text).length : text.length;
+  function clearIdentity() {
+    identity = null;
+    const submit = element('prediction-submit');
+    if (submit) submit.disabled = true;
+  }
+  function updateFileClear() {
+    const clearButton = element('prediction-file-clear');
+    const fileInput = element('prediction-file');
+    if (clearButton) clearButton.disabled = !fileInput?.files?.length;
+  }
   async function request(path, payload, read = response => response.json()) {
+    const token = element('prediction-token').value;
+    if (!token || !token.trim()) {
+      clearIdentity();
+      throw new Error('Enter a prediction access token first.');
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const headers = {'Authorization': `Bearer ${element('prediction-token').value}`};
+      const headers = {'Authorization': `Bearer ${token}`};
       if (payload) headers['Content-Type'] = 'application/json';
       const response = await fetch(path, {method: payload ? 'POST' : 'GET', headers,
         body: payload ? JSON.stringify(payload) : undefined, signal: controller.signal,
         redirect: 'error', credentials: 'omit', cache: 'no-store'});
       if (!response.ok) {
-        const messages = {401:'Access denied. Check the prediction token.', 413:'Request too large.',
-          422:'Invalid rows or schema/preprocessing identity.', 429:'Query budget exceeded. Wait one minute.',
+        if (response.status === 401) clearIdentity();
+        const messages = {401:'Access denied. Check the prediction token.',
+          408:'Prediction request timed out. Please retry.',
+          413:'Request too large.',
+          415:'Expected application/json request.',
+          422:'Invalid rows or schema/preprocessing identity.',
+          429:'Query budget exceeded. Wait one minute.',
           503:'Prediction unavailable: token not configured or M1 baseline not frozen.'};
         throw new Error(messages[response.status] || 'Prediction request failed.');
       }
       return await read(response);
     } finally { clearTimeout(timer); }
   }
+  const tokenInput = element('prediction-token');
+  if (tokenInput) {
+    tokenInput.oninput = () => {
+      if (!identity) return;
+      clearIdentity();
+      status('baseline-info', 'No frozen model loaded.');
+    };
+  }
+  const fileInput = element('prediction-file');
+  if (fileInput) fileInput.onchange = updateFileClear;
+  const clearFileButton = element('prediction-file-clear');
+  if (clearFileButton) {
+    clearFileButton.disabled = !fileInput?.files?.length;
+    clearFileButton.onclick = () => {
+      if (fileInput) fileInput.value = '';
+      clearFileButton.disabled = true;
+      status('prediction-result', 'File selection cleared. Paste feature rows or choose another file.');
+    };
+  }
   element('baseline-load').onclick = async () => {
-    identity = null;
-    element('prediction-submit').disabled = true;
+    clearIdentity();
     element('baseline-load').disabled = true;
     setBusy('baseline-load', true);
     status('baseline-info','Loading frozen model identity…');
@@ -56,7 +96,7 @@
       const file = element('prediction-file')?.files?.[0];
       if (file && file.size > maxBytes) throw new Error('Request too large.');
       const text = file ? await file.text() : element('prediction-rows').value;
-      if (text.length > maxBytes) throw new Error('Request too large.');
+      if (byteLength(text) > maxBytes) throw new Error('Request too large.');
       let rows;
       try { rows = JSON.parse(text); }
       catch (_) { throw new Error('Invalid JSON. Enter an array of numeric rows.'); }

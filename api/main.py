@@ -141,6 +141,8 @@ def create_app(
                 "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
                 "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
             )
+            if not request.url.path.endswith(("/", ".html")):
+                response.headers["Cache-Control"] = "public, max-age=3600"
         return response
 
     app.add_exception_handler(Exception, _unhandled_exception)
