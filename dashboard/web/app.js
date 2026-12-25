@@ -1,10 +1,13 @@
 'use strict';
+const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) || null;
 const $ = selector => document.querySelector(selector);
-const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const escape = shared ? shared.esc : value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const num = value => Number(value).toLocaleString('en-US');
-const pct = value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
+const pct = shared ? shared.pct : value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
 const names = {logistic_regression:'Logistic Regression',random_forest:'Random Forest',linear_svm:'Linear SVM',mlp:'Neural Network · MLP'};
-let page = 'overview', generation = 0, runs = [], ember = null, chosenBatch = '', selectedModel = '', cache = null;
+const VALID_PAGES = new Set(['overview', 'models', 'datasets', 'methodology', 'demo']);
+let page = 'overview', generation = 0, runs = [], ember = null, chosenBatch = '', selectedModel = '', selectedDataset = 'ember2018', selectedDoc = 'feasibility', cache = null;
+const datasetCache = new Map();
 const titles = {
   overview:['Models and data','Historical validation results, dataset records and research methods.'],
   models:['Model validation','Compare recorded performance on the same validation data.'],
@@ -13,10 +16,11 @@ const titles = {
   demo:['MNIST tooling demonstration','MNIST demonstrates the attack tooling; it is separate from malware results.']
 };
 const crumbNames = {overview:'Overview',models:'Model performance',datasets:'Datasets',methodology:'Methodology',demo:'Tooling demo'};
-const emptyImage = '<figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure>';
-const setBusy = (element, busy) => element?.setAttribute?.('aria-busy', String(busy));
+const emptyImage = shared ? shared.emptyImage : '<figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure>';
+const setBusy = shared ? shared.setBusy : (element, busy) => element?.setAttribute?.('aria-busy', String(busy));
 
 async function api(path) {
+  if (shared) return shared.fetchJson(`/v1/${path}`);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
@@ -116,6 +120,40 @@ function chartMarkup() {
   return '<p>Historical validation accuracy, F1 and ROC-AUC are shown for each model. Exact values appear in the model table.</p><p class="scroll-hint">Scroll the chart horizontally to view all models.</p><div class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable model comparison chart"><div class="chart-wrap"><canvas id="performance" role="img" aria-label="Grouped comparison of accuracy, F1 and AUC; exact values in the model table."></canvas></div></div><div class="legend"><span><i class="solid"></i>Accuracy</span><span><i class="hatched"></i>F1 score</span><span><i class="dotted"></i>ROC-AUC</span></div>';
 }
 
+function learningCurveSvg(history) {
+  if (!Array.isArray(history) || !history.length) return '';
+  const points = history.filter(item => item.train_loss != null || item.val_loss != null);
+  if (!points.length) return '';
+  const losses = points.flatMap(item => [item.train_loss, item.val_loss]).filter(v => typeof v === 'number' && Number.isFinite(v));
+  if (!losses.length) return '';
+  const minLoss = Math.min(...losses);
+  const maxLoss = Math.max(...losses);
+  const span = Math.max(maxLoss - minLoss, 1e-6);
+  const padLo = Math.max(0, minLoss - span * 0.1);
+  const padHi = maxLoss + span * 0.1;
+  const ySpan = Math.max(padHi - padLo, 1e-6);
+  const maxEpoch = Math.max(...points.map(item => Number(item.epoch) || 0), 1);
+  const minEpoch = Math.min(...points.map(item => Number(item.epoch) || 0), 0);
+  const xSpan = Math.max(maxEpoch - minEpoch, 1);
+  const x = epoch => 65 + 660 * ((epoch - minEpoch) / xSpan);
+  const y = loss => 210 - 170 * ((loss - padLo) / ySpan);
+  let body = '';
+  for (let i = 0; i <= 4; i++) {
+    const tv = padLo + (ySpan * i) / 4;
+    body += `<line class="gridline" x1="65" x2="725" y1="${y(tv)}" y2="${y(tv)}"/><text x="8" y="${y(tv) + 4}">${tv.toFixed(3)}</text>`;
+  }
+  const trainPts = points.filter(p => typeof p.train_loss === 'number').map(p => `${x(Number(p.epoch))},${y(p.train_loss)}`).join(' ');
+  const valPts = points.filter(p => typeof p.val_loss === 'number').map(p => `${x(Number(p.epoch))},${y(p.val_loss)}`).join(' ');
+  if (trainPts) body += `<polyline class="series c0" points="${trainPts}"/>`;
+  if (valPts) body += `<polyline class="series c1" points="${valPts}"/>`;
+  points.forEach(p => {
+    body += `<text x="${x(Number(p.epoch))}" y="232" text-anchor="middle">${escape(p.epoch)}</text>`;
+  });
+  body += '<text x="395" y="256" text-anchor="middle">Epoch</text>';
+  const tableRows = points.map(p => `<tr><td>${escape(p.epoch)}</td><td>${p.train_loss != null ? Number(p.train_loss).toFixed(4) : '—'}</td><td>${p.val_loss != null ? Number(p.val_loss).toFixed(4) : '—'}</td></tr>`).join('');
+  return `<div class="attack-chart-scroll" tabindex="0" role="region" aria-label="MLP learning curve"><svg class="attack-chart" viewBox="0 0 760 270" role="img" aria-label="Training and validation loss by epoch">${body}</svg></div><p class="attack-series-label">Solid line: training loss · Dashed line: validation loss</p><details><summary>Epoch loss table</summary><div class="table-wrap" tabindex="0" role="region" aria-label="Epoch loss table"><table><caption>MLP training and validation loss</caption><thead><tr><th scope="col">EPOCH</th><th scope="col">TRAIN LOSS</th><th scope="col">VAL LOSS</th></tr></thead><tbody>${tableRows}</tbody></table></div></details>`;
+}
+
 function overview() {
   const list = currentRuns();
   const best = list.length ? list.reduce((bestRun, run) => run.metrics.accuracy > bestRun.metrics.accuracy ? run : bestRun) : null;
@@ -130,20 +168,33 @@ function modelPage() {
   let html = `<div class="tabs"><label for="batch">Experiment batch</label><select id="batch">${batches.map(batch => `<option value="${escape(batch)}" ${batch === list[0]?.batch_id ? 'selected' : ''}>${escape(batch)}</option>`).join('')}</select><span class="kicker">Same dataset · same rows · same split</span></div>` + panel('Validation metrics by model', table(list));
   if (!list.length) return html;
   const run = list.find(item => item.model === selectedModel) || list[0];
+  selectedModel = run.model;
   html += `<div class="grid">${panel('Performance comparison', chartMarkup(), 'INDIVIDUAL METRICS')}${panel('Run details', `<div class="split-row"><span>Training rows</span><strong>${num(run.train_rows)}</strong></div><div class="split-row"><span>Validation rows</span><strong>${num(run.val_rows)}</strong></div><div class="split-row"><span>Seed</span><strong>${escape(run.config.seed)}</strong></div><div class="callout">${run.subset ? 'Training subset' : 'Full training split'} · validation only · ${run.test_evaluated ? 'test evaluated' : 'test not evaluated'}</div>`)}</div>`;
   html += `<div class="tabs"><label for="model">Inspect model</label><select id="model">${list.map(item => `<option value="${escape(item.model)}" ${item.model === run.model ? 'selected' : ''}>${escape(names[item.model] || item.model)}</option>`).join('')}</select></div>`;
   const matrix = run.metrics.confusion_matrix;
   html += `<div class="grid">${panel('Confusion matrix', `<p class="kicker">Actual class → predicted class · exact counts</p><div class="matrix"><div class="good"><strong>${num(matrix[0][0])}</strong><small>Benign → benign</small></div><div class="bad"><strong>${num(matrix[0][1])}</strong><small>Benign → malicious (false alarm)</small></div><div class="bad"><strong>${num(matrix[1][0])}</strong><small>Malicious → benign (missed)</small></div><div class="good"><strong>${num(matrix[1][1])}</strong><small>Malicious → malicious</small></div></div>`)}${panel('Interpretation', `<p>${escape(names[run.model])} · ${pct(run.metrics.accuracy)} accuracy.</p><p>Scores are model estimates, not guarantees that a file is safe. A decision margin is used for Linear SVM.</p>${run.convergence_warnings.map(warning => `<p class="warn">${escape(warning)}</p>`).join('')}<details><summary>Reproducibility & training history</summary><pre>${escape(JSON.stringify(run, null, 2))}</pre></details>`)}</div>`;
+  const curveSvg = learningCurveSvg(run.history);
+  if (curveSvg) html += panel('Learning curve', curveSvg, 'TRAINING HISTORY');
   return html;
 }
 
-async function datasetsPage(name = 'ember2018') {
-  const data = await api(`datasets/${name}`), manifest = data.manifest;
+async function datasetsPage(name = 'ember2018', force = false) {
+  selectedDataset = name;
+  let data = !force ? datasetCache.get(name) : null;
+  if (!data) {
+    data = await api(`datasets/${name}`);
+    datasetCache.set(name, data);
+  }
+  const manifest = data.manifest;
   const source = data.eda.source, counts = source.label_counts || source.class_counts || {};
-  return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name === 'ember2018' ? 'selected' : ''}>EMBER2018</option><option value="cicids2017" ${name === 'cicids2017' ? 'selected' : ''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS', num(source.rows), 'Recorded EDA report')}${stat('FEATURE DIMENSIONS', manifest.preprocessing.feature_dim || manifest.cleaning?.feature_dim || 'Unavailable', 'Numeric feature representation')}${stat('PROCESSING SCOPE', manifest.subset ? 'Subset' : 'Full', 'Recorded manifest')}${stat('LOCAL VERIFICATION', 'Not checked', 'Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition', `<div class="table-wrap" tabindex="0" role="region" aria-label="Source class composition"><table><caption>Source class composition</caption><thead><tr><th scope="col">CLASS</th><th scope="col">RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([key, value]) => `<tr><td>${escape(name === 'ember2018' ? ({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[key] || key) : key)}</td><td>${num(value)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits', Object.entries(manifest.splits).filter(([key]) => ['train','val','test'].includes(key)).map(([key, value]) => `<div class="split-row"><span>${escape(key)}</span><strong>${num(value.rows)}</strong></div>`).join('') + `<div class="callout">${name === 'ember2018' ? 'Time-based validation. Official test set preserved.' : 'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>` + panel('Provenance and limitations', `<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(manifest.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary><pre>${escape(JSON.stringify(manifest, null, 2))}</pre></details>`);
+  const figureSlot = name === 'ember2018'
+    ? '<div id="eda-figure-primary" class="loading">Loading figure…</div><div id="eda-figure-secondary" class="loading">Loading figure…</div>'
+    : '<div id="eda-figure-primary" class="loading">Loading figure…</div><div id="eda-figure-secondary" class="loading">Loading figure…</div>';
+  return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name === 'ember2018' ? 'selected' : ''}>EMBER2018</option><option value="cicids2017" ${name === 'cicids2017' ? 'selected' : ''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS', num(source.rows), 'Recorded EDA report')}${stat('FEATURE DIMENSIONS', manifest.preprocessing.feature_dim || manifest.cleaning?.feature_dim || 'Unavailable', 'Numeric feature representation')}${stat('PROCESSING SCOPE', manifest.subset ? 'Subset' : 'Full', 'Recorded manifest')}${stat('LOCAL VERIFICATION', 'Not checked', 'Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition', `<div class="table-wrap" tabindex="0" role="region" aria-label="Source class composition"><table><caption>Source class composition</caption><thead><tr><th scope="col">CLASS</th><th scope="col">RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([key, value]) => `<tr><td>${escape(name === 'ember2018' ? ({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[key] || key) : key)}</td><td>${num(value)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits', Object.entries(manifest.splits).filter(([key]) => ['train','val','test'].includes(key)).map(([key, value]) => `<div class="split-row"><span>${escape(key)}</span><strong>${num(value.rows)}</strong></div>`).join('') + `<div class="callout">${name === 'ember2018' ? 'Time-based validation. Official test set preserved.' : 'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>` + panel('Recorded EDA figures', figureSlot, 'EDA') + panel('Provenance and limitations', `<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(manifest.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary><pre>${escape(JSON.stringify(manifest, null, 2))}</pre></details>`);
 }
 
 async function methodologyPage(doc = 'feasibility') {
+  selectedDoc = doc;
   const report = await api(`reports/${doc}`);
   const documents = ['feasibility','threat-model','ember-literature','cicids-literature','sprint1','sprint2','sprint4','phase1','ember2018','cicids2017','eda','sprint6','sprint6-mappings'];
   return panel('Research notes', `<div class="tabs"><label for="document">Document</label><select id="document">${documents.map(item => `<option value="${item}" ${item === doc ? 'selected' : ''}>${escape(window.ARSM?.translate?.(item) || item)}</option>`).join('')}</select></div><p>Source documents are retained in their recorded language for technical reference.</p><pre data-evidence>${escape(report.content)}</pre>`, 'EVIDENCE & LIMITATIONS');
@@ -153,7 +204,63 @@ async function demoPage() {
   const data = (await api('demo')).result;
   const curve = Array.isArray(data.accuracy_vs_eps) ? data.accuracy_vs_eps : [];
   const rows = curve.map(row => `<tr><td dir="ltr">${escape(row.eps)}</td><td>${pct(row.fgsm_acc)}</td><td>${pct(row.pgd_acc)}</td></tr>`).join('');
-  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded Sprint 1 tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Historical Sprint 1 attack_success_rate fields are overall adversarial error rates, not the conditional ASR used in current experiments.</p><pre>${escape(JSON.stringify(data.attacks, null, 2))}</pre>`) + panel('Recorded accuracy under attack', `<p>The figure plots recorded MNIST accuracy across the listed attack strengths; exact values follow.</p><div id="demo-figure" class="loading">Loading figure…</div>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
+  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded Sprint 1 tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Historical Sprint 1 attack_success_rate fields are overall adversarial error rates, not the conditional ASR used in current experiments.</p><pre>${escape(JSON.stringify(data.attacks, null, 2))}</pre>`) + panel('Recorded accuracy under attack', `<p>The figure plots recorded MNIST accuracy across the listed attack strengths; exact values follow.</p><div id="demo-figure" class="loading">Loading figure…</div><div id="demo-samples" class="loading">Loading figure…</div>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
+}
+
+async function loadFigure(containerId, figureId, altText, token) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  try {
+    const figure = await api(`figures/${figureId}`);
+    if (token !== generation) return;
+    const image = document.createElement('img');
+    image.src = `data:image/png;base64,${figure.png_base64}`;
+    image.alt = altText;
+    image.className = 'figure';
+    container.className = 'figure-wrap';
+    container.replaceChildren(image);
+    window.ARSM?.localize?.();
+  } catch (_) {
+    if (token !== generation) return;
+    container.className = 'error';
+    container.setAttribute?.('role', 'status');
+    container.textContent = figureId === 'art_accuracy_vs_eps'
+      ? 'Recorded MNIST figure unavailable.'
+      : 'Recorded figure unavailable.';
+  }
+}
+
+function syncUrl(replace = false) {
+  if (typeof history === 'undefined' || !history.replaceState) return;
+  const params = new URLSearchParams();
+  if (page !== 'overview') params.set('view', page);
+  if (page === 'models' && chosenBatch) params.set('batch', chosenBatch);
+  if (page === 'models' && selectedModel) params.set('model', selectedModel);
+  if (page === 'datasets' && selectedDataset !== 'ember2018') params.set('dataset', selectedDataset);
+  if (page === 'methodology' && selectedDoc) params.set('report', selectedDoc);
+  const query = params.toString();
+  const next = `${location.pathname}${query ? `?${query}` : ''}`;
+  if (next === `${location.pathname}${location.search}`) return;
+  if (replace) history.replaceState(null, '', next);
+  else history.pushState(null, '', next);
+}
+
+function readUrlState() {
+  const params = new URLSearchParams(location.search);
+  const reportLink = params.get('report');
+  const viewParam = params.get('view');
+  if (reportLink && !viewParam) {
+    page = 'methodology';
+    selectedDoc = reportLink;
+  } else if (viewParam && VALID_PAGES.has(viewParam)) {
+    page = viewParam;
+  } else {
+    page = 'overview';
+  }
+  chosenBatch = params.get('batch') || '';
+  selectedModel = params.get('model') || '';
+  selectedDataset = params.get('dataset') || 'ember2018';
+  if (reportLink) selectedDoc = reportLink;
 }
 
 function setNotice(payload) {
@@ -168,18 +275,19 @@ function setNotice(payload) {
 }
 function wireViewControls() {
   const batch = $('#batch');
-  if (batch) batch.onchange = event => { chosenBatch = event.target.value; rerenderModel('batch'); };
+  if (batch) batch.onchange = event => { chosenBatch = event.target.value; syncUrl(false); rerenderModel('batch'); };
   const model = $('#model');
-  if (model) model.onchange = event => { selectedModel = event.target.value; rerenderModel('model'); };
+  if (model) model.onchange = event => { selectedModel = event.target.value; syncUrl(false); rerenderModel('model'); };
   const dataset = $('#dataset');
-  if (dataset) dataset.onchange = event => render({dataset:event.target.value});
+  if (dataset) dataset.onchange = event => { selectedDataset = event.target.value; syncUrl(false); render({dataset:event.target.value}); };
   const documentSelect = $('#document');
-  if (documentSelect) documentSelect.onchange = event => render({doc:event.target.value});
+  if (documentSelect) documentSelect.onchange = event => { selectedDoc = event.target.value; syncUrl(false); render({doc:event.target.value}); };
 }
 function rerenderModel(focusId) {
   const view = $('#view');
   view.innerHTML = page === 'overview' ? overview() : modelPage();
   compareChart(currentRuns());
+  observeCanvas();
   wireViewControls();
   window.ARSM?.localize?.();
   const focusTarget = document.getElementById(focusId);
@@ -190,6 +298,15 @@ function touchOnline() {
   if (connection) { connection.textContent = 'Research API online'; connection.className = 'status online'; }
   const updated = $('#updated');
   if (updated) updated.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+}
+
+let canvasObserver = null;
+function observeCanvas() {
+  canvasObserver?.disconnect?.();
+  const canvas = $('#performance');
+  if (!canvas || typeof ResizeObserver !== 'function') return;
+  canvasObserver = new ResizeObserver(() => compareChart(currentRuns()));
+  canvasObserver.observe(canvas.parentElement || canvas);
 }
 
 async function loadCore(force = false) {
@@ -225,6 +342,7 @@ async function render(options = {}) {
     setBusy(view, false);
     if (refresh) { refresh.disabled = false; setBusy(refresh, false); }
     compareChart(currentRuns());
+    observeCanvas();
     wireViewControls();
     window.ARSM?.localize?.();
     return;
@@ -239,40 +357,33 @@ async function render(options = {}) {
       setNotice(payload);
       html = page === 'overview' ? overview() : modelPage();
     } else if (page === 'datasets') {
-      html = await datasetsPage(options.dataset);
+      html = await datasetsPage(options.dataset || selectedDataset, options.force);
     } else if (page === 'methodology') {
-      html = await methodologyPage(options.doc);
+      html = await methodologyPage(options.doc || selectedDoc);
     } else {
       html = await demoPage();
     }
     if (token !== generation) return;
     view.innerHTML = html;
     wireViewControls();
-    if (page === 'demo' && $('#demo-figure')) {
-      try {
-        const figure = await api('figures/art_accuracy_vs_eps');
-        if (token !== generation) return;
-        const image = document.createElement('img');
-        image.src = `data:image/png;base64,${figure.png_base64}`;
-        image.alt = 'Recorded MNIST accuracy under attack';
-        image.className = 'figure';
-        const container = $('#demo-figure');
-        container.className = 'figure-wrap';
-        container.replaceChildren(image);
-        window.ARSM?.localize?.();
-      } catch (_) {
-        if (token !== generation) return;
-        const figure = $('#demo-figure');
-        if (figure) {
-          figure.className = 'error';
-          figure.setAttribute?.('role', 'status');
-          figure.textContent = 'Recorded MNIST figure unavailable.';
-        }
-      }
+    if (page === 'demo') {
+      await Promise.all([
+        loadFigure('demo-figure', 'art_accuracy_vs_eps', 'Recorded MNIST accuracy under attack', token),
+        loadFigure('demo-samples', 'art_samples', 'Recorded MNIST adversarial sample grid', token),
+      ]);
+    } else if (page === 'datasets') {
+      const figs = selectedDataset === 'ember2018'
+        ? [['data_ember_feature_groups', 'EMBER feature-group statistics'], ['data_ember_label_counts', 'EMBER label distribution']]
+        : [['data_cicids_inf_nan', 'CIC-IDS-2017 missing and nonfinite values'], ['data_cicids_class_counts', 'CIC-IDS-2017 class distribution']];
+      await Promise.all([
+        loadFigure('eda-figure-primary', figs[0][0], figs[0][1], token),
+        loadFigure('eda-figure-secondary', figs[1][0], figs[1][1], token),
+      ]);
     }
     if (token !== generation) return;
     touchOnline();
     compareChart(currentRuns());
+    observeCanvas();
     window.ARSM?.localize?.();
   } catch (_) {
     if (token !== generation) return;
@@ -291,6 +402,7 @@ async function render(options = {}) {
 document.querySelectorAll('aside nav button[data-page]').forEach(button => {
   button.onclick = () => {
     page = button.dataset.page;
+    syncUrl(false);
     render();
     try {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -301,11 +413,11 @@ document.querySelectorAll('aside nav button[data-page]').forEach(button => {
 const refreshButton = $('#refresh');
 if (refreshButton) refreshButton.onclick = () => render({force:true});
 window.addEventListener('resize', () => compareChart(currentRuns()));
-const reportLink = new URLSearchParams(location.search).get('report');
-if (reportLink === 'phase1') {
-  page = 'methodology';
-  render({doc: reportLink});
-} else {
+window.addEventListener('beforeprint', () => compareChart(currentRuns()));
+window.addEventListener('popstate', () => {
+  readUrlState();
   render();
-}
+});
 document.addEventListener('arsm-language', () => compareChart(currentRuns()));
+readUrlState();
+render();

@@ -1,0 +1,82 @@
+'use strict';
+// Shared, dependency-free browser utilities for ARSM dashboard pages.
+(() => {
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[char]));
+  const pct = value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
+  const number = (value, maxFractionDigits = 5) =>
+    Number(value).toLocaleString('en-US', {maximumFractionDigits: maxFractionDigits});
+  const setBusy = (target, busy) => {
+    const element = typeof target === 'string' && typeof document !== 'undefined'
+      ? document.getElementById(target)
+      : target;
+    element?.setAttribute?.('aria-busy', String(busy));
+  };
+  const emptyImage = '<figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure>';
+  const emptyState = (message, className = 'empty-state') =>
+    `<div class="${esc(className)}">${emptyImage}<p>${esc(message)}</p></div>`;
+  const csvCell = value => {
+    const text = String(value ?? '');
+    const safe = /^[\s\uFEFF]*[=+@-]|^[\r\n\t]/.test(text) ? "'" + text : text;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  };
+  function formatCsv(rows) {
+    return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  }
+  function downloadCsv(rows, filename) {
+    const csv = formatCsv(rows);
+    const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function fetchJson(path, {timeoutMs = 10000, headers, method = 'GET', body, cache} = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const options = {
+        method,
+        signal: controller.signal,
+        credentials: 'omit',
+        redirect: 'error',
+      };
+      if (headers) options.headers = headers;
+      if (body !== undefined) options.body = body;
+      if (cache) options.cache = cache;
+      const response = await fetch(path, options);
+      if (!response.ok) {
+        const error = new Error(`Research API returned ${response.status}`);
+        error.status = response.status;
+        throw error;
+      }
+      const payload = await response.json();
+      if (payload == null || typeof payload !== 'object') {
+        throw new Error('Malformed research response');
+      }
+      return payload;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const common = Object.freeze({
+    esc,
+    pct,
+    number,
+    setBusy,
+    emptyImage,
+    emptyState,
+    csvCell,
+    formatCsv,
+    downloadCsv,
+    fetchJson,
+  });
+  if (typeof module !== 'undefined') module.exports = common;
+  if (typeof window !== 'undefined') window.ARSM_COMMON = common;
+})();

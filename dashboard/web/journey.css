@@ -147,11 +147,12 @@
   text-align: start;
 }
 .walkthrough-tabs button:last-child { border-inline-end: 0; }
-.walkthrough-tabs button:hover:not(:disabled):not([aria-pressed="true"]) {
+.walkthrough-tabs button:hover:not(:disabled):not([aria-selected="true"]):not([aria-pressed="true"]) {
   background: var(--bg-subtle);
   border-color: var(--border-subtle);
   color: var(--text-primary);
 }
+.walkthrough-tabs button[aria-selected="true"],
 .walkthrough-tabs button[aria-pressed="true"] {
   border-block-end-color: var(--accent);
   background: transparent;

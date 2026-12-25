@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="visuals.css">
 <script src="release.js" defer></script>
+<script src="common.js" defer></script>
 <script src="locale.js" defer></script>
 <script src="attacks.js" defer></script>
 </head>
@@ -52,7 +53,7 @@
 <img src="assets/illustration-attack-comparison.webp" alt="" aria-hidden="true" width="512" height="495" loading="lazy" decoding="async">
 </figure>
 </div>
-<div id="attack-state" role="status" class="callout">Loading completed experiments…</div>
+<div id="attack-state" role="status" aria-live="polite" class="callout">Loading completed experiments…</div>
 <details class="compact-disclosure">
 <summary>Experiment and attack filters</summary>
 <fieldset class="attack-filters"><legend>Filter results</legend>
@@ -73,7 +74,7 @@
 </div>
 <p class="kicker">One exact model, dataset, split, row subset and policy per snapshot. Norms stay separate.</p>
 </details>
-<div id="attack-content" aria-live="polite"></div>
+<div id="attack-content"></div>
 <details class="compact-disclosure">
 <summary>Attack families and budgets</summary>
 <p>FGSM (Fast Gradient Sign Method) takes one gradient step. PGD (Projected Gradient Descent) repeats steps with projection. CW-L2 (Carlini–Wagner) optimizes L2 distortion; this project applies the policy after generation.</p>

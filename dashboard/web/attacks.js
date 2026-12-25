@@ -1,8 +1,11 @@
 'use strict';
 (() => {
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const pct = value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
-  const number = value => Number(value).toLocaleString('en-US', {maximumFractionDigits: 5});
+  const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) ||
+    (typeof require === 'function' ? require('./common.js') : null);
+  const esc = shared.esc;
+  const pct = shared.pct;
+  const number = value => shared.number(value, 5);
+  const setBusy = shared.setBusy;
   function selectRows(experiment, norm, attack) {
     return experiment.results.filter(r => r.norm === norm && (attack === 'all' || r.attack === attack));
   }
@@ -11,34 +14,151 @@
     delete parameters.epsilon;
     return `${row.attack} ${JSON.stringify(parameters)}`;
   }
-  function curve(rows) {
-    const eligible = rows.filter(r => r.norm === 'Linf' && r.attack !== 'CW-L2');
-    if (!eligible.length) return '<p>CW-L2 uses optimization parameters and L2 distortion. No epsilon curve applies.</p>';
-    const maxE = Math.max(...eligible.map(r => r.parameters.epsilon), 0.001);
-    const x = e => 65 + 680 * e / maxE, y = accuracy => 260 - 220 * accuracy;
-    const groups = new Map();
-    eligible.forEach(row => {const key = seriesKey(row); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(row);});
-    let body = '';
-    for (let i = 0; i <= 4; i++) body += `<line class="gridline" x1="65" x2="745" y1="${y(i/4)}" y2="${y(i/4)}"/><text x="12" y="${y(i/4)+4}">${i*25}%</text>`;
-    body += `<line class="cleanline" x1="65" x2="745" y1="${y(eligible[0].metrics.clean_accuracy)}" y2="${y(eligible[0].metrics.clean_accuracy)}"/>`;
-    let legend = '<p>Dashed black line: accuracy before attack. Series use distinct line patterns; exact values and counts are in the results table.</p>';
-    [...groups].forEach(([key, values], i) => {
-      values.sort((a,b) => a.parameters.epsilon - b.parameters.epsilon);
-      const color = `c${i%5}`;
-      body += `<polyline class="series ${color}" points="${values.map(r => `${x(r.parameters.epsilon)},${y(r.metrics.attacked_accuracy)}`).join(' ')}"/>`;
-      values.forEach(r => body += `<circle class="${color}" cx="${x(r.parameters.epsilon)}" cy="${y(r.metrics.attacked_accuracy)}" r="4"><title>${esc(r.attack)} · ε ${r.parameters.epsilon} · Accuracy: ${pct(r.metrics.attacked_accuracy)}</title></circle>`);
-      const first = values[0];
-      const label = first.attack === 'PGD' ? `PGD · step ${first.parameters.step_size} · ${first.parameters.iterations} iterations` : first.attack;
-      legend += `<p class="attack-series-label"><svg class="series-swatch" viewBox="0 0 40 8" aria-hidden="true"><line class="series ${color}" x1="0" x2="40" y1="4" y2="4"/></svg>${esc(label)}</p>`;
-    });
-    const epsilons = [...new Set(eligible.map(r => r.parameters.epsilon))].sort((a,b) => a-b);
-    epsilons.forEach(e => body += `<text x="${x(e)}" y="283" text-anchor="middle">${e}</text>`);
-    body += '<text x="400" y="312" text-anchor="middle">ε · standardized model coordinates</text>';
-    return `<p>Accuracy is measured on the same selected rows before and after attack; ε is in standardized model coordinates.</p><div class="attack-chart-scroll" tabindex="0" role="region" aria-label="Scrollable accuracy chart"><svg class="attack-chart" viewBox="0 0 800 330" role="img" aria-label="Accuracy versus epsilon; exact values in the results table">${body}</svg></div><p class="chart-scroll-hint">Scroll the chart horizontally for all epsilon values. Exact values are in the table below.</p>${legend}`;
+  function seriesLabel(row) {
+    return row.attack === 'PGD'
+      ? `PGD · step ${row.parameters.step_size} · ${row.parameters.iterations} iterations`
+      : row.attack;
   }
-  function renderReport(experiment, norm, attack) {
-    const rows = selectRows(experiment, norm, attack), id = experiment.identity;
+  function groupSeries(rows) {
+    const groups = new Map();
+    rows.forEach(row => {
+      const key = seriesKey(row);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    });
+    return [...groups.values()].map(values => values.sort((a, b) => a.parameters.epsilon - b.parameters.epsilon));
+  }
+  function stackedSummary(eligible, metricValue, formatValue) {
+    const byEps = new Map();
+    eligible.forEach(row => {
+      const eps = row.parameters.epsilon;
+      if (!byEps.has(eps)) byEps.set(eps, []);
+      byEps.get(eps).push(row);
+    });
+    return (eps, value) => {
+      const matches = (byEps.get(eps) || []).filter(row => Math.abs(metricValue(row) - value) < 1e-12);
+      return matches.map(row => `${seriesLabel(row)}: ${formatValue(row)}`).join(' | ');
+    };
+  }
+  function svgLineChart(rows, {
+    metric = 'accuracy',
+    zoomed = false,
+    yLabel = '',
+    ariaLabel = 'Accuracy versus epsilon; exact values in the results table',
+  } = {}) {
+    const eligible = rows.filter(r => r.norm === 'Linf' && r.attack !== 'CW-L2');
+    if (!eligible.length) {
+      return '<p>CW-L2 uses optimization parameters and L2 distortion. No epsilon curve applies.</p>';
+    }
+    const valueOf = row => {
+      if (metric === 'asr') return row.metrics.attack_success_rate;
+      if (metric === 'L0' || metric === 'L2' || metric === 'Linf') return row.metrics.mean_norms[metric];
+      return row.metrics.attacked_accuracy;
+    };
+    const isPct = metric === 'accuracy' || metric === 'asr';
+    const formatVal = row => {
+      const value = valueOf(row);
+      if (metric === 'asr') return `${pct(value)} (${row.metrics.successful_attacks}/${row.metrics.asr_denominator})`;
+      return isPct ? pct(value) : number(value);
+    };
+    const rawValues = eligible.map(valueOf).filter(v => v != null);
+    if (!rawValues.length) {
+      return '<p>No measured values are available for this metric.</p>';
+    }
+    const cleanAcc = eligible[0].metrics.clean_accuracy;
+    let yMin = 0;
+    let yMax = isPct ? 1 : Math.max(...rawValues, 0.001) * 1.15;
+    if (metric === 'accuracy' && zoomed) {
+      const allAcc = [...rawValues, cleanAcc];
+      const lo = Math.min(...allAcc);
+      const hi = Math.max(...allAcc);
+      const pad = Math.max((hi - lo) * 0.25, 0.005);
+      yMin = Math.max(0, lo - pad);
+      yMax = Math.min(1, hi + pad);
+      if (yMax - yMin < 0.01) {
+        yMin = Math.max(0, lo - 0.01);
+        yMax = Math.min(1, hi + 0.01);
+      }
+    } else if (metric === 'asr' && zoomed) {
+      const hi = Math.max(...rawValues, 0.005);
+      yMin = 0;
+      yMax = Math.min(1, hi * 1.25);
+    }
+    const maxE = Math.max(...eligible.map(r => r.parameters.epsilon), 0.001);
+    const x = e => 65 + 680 * e / maxE;
+    const span = Math.max(yMax - yMin, 1e-9);
+    const y = v => 260 - 220 * ((v - yMin) / span);
+    const fmtTick = v => isPct ? `${(v * 100).toFixed(zoomed ? 2 : 0)}%` : number(v);
+    const groups = groupSeries(eligible);
+    const describePoint = stackedSummary(eligible, valueOf, formatVal);
+
+    let body = '';
+    for (let i = 0; i <= 4; i++) {
+      const tv = yMin + (span * i) / 4;
+      body += `<line class="gridline" x1="65" x2="745" y1="${y(tv)}" y2="${y(tv)}"/><text x="8" y="${y(tv) + 4}">${esc(fmtTick(tv))}</text>`;
+    }
+    if (metric === 'accuracy' && cleanAcc >= yMin && cleanAcc <= yMax) {
+      body += `<line class="cleanline" x1="65" x2="745" y1="${y(cleanAcc)}" y2="${y(cleanAcc)}"/>`;
+    }
+    let legend = metric === 'accuracy'
+      ? '<p>Dashed black line: accuracy before attack. Series use distinct line patterns; exact values and counts are in the results table.</p>'
+      : '<p>Series use distinct line patterns; exact values and counts are in the results table.</p>';
+    groups.forEach((values, i) => {
+      const valid = values.filter(r => valueOf(r) != null);
+      if (!valid.length) return;
+      const color = `c${i % 5}`;
+      body += `<polyline class="series ${color}" points="${valid.map(r => `${x(r.parameters.epsilon)},${y(valueOf(r))}`).join(' ')}"/>`;
+      valid.forEach(r => {
+        const val = valueOf(r);
+        const detail = `ε ${r.parameters.epsilon} · ${describePoint(r.parameters.epsilon, val)}`;
+        body += `<circle class="attack-point ${color}" tabindex="0" data-detail="${esc(detail)}" cx="${x(r.parameters.epsilon)}" cy="${y(val)}" r="4.5"><title>${esc(detail)}</title></circle>`;
+      });
+      legend += `<p class="attack-series-label"><svg class="series-swatch" viewBox="0 0 40 8" aria-hidden="true"><line class="series ${color}" x1="0" x2="40" y1="4" y2="4"/></svg>${esc(seriesLabel(valid[0]))}</p>`;
+    });
+    const epsilons = [...new Set(eligible.map(r => r.parameters.epsilon))].sort((a, b) => a - b);
+    epsilons.forEach(e => {
+      body += `<text x="${x(e)}" y="283" text-anchor="middle">${e}</text>`;
+    });
+    const xLabel = yLabel ? `ε · standardized model coordinates (${yLabel})` : 'ε · standardized model coordinates';
+    body += `<text x="400" y="312" text-anchor="middle">${esc(xLabel)}</text>`;
+    const truncNote = zoomed && isPct
+      ? `<p class="axis-warning">Truncated Y-axis (${esc(fmtTick(yMin))}–${esc(fmtTick(yMax))}) to reveal small differences. Switch to Full 0–100% for unscaled magnitude.</p>`
+      : '';
+    return `${truncNote}<p>Accuracy is measured on the same selected rows before and after attack; ε is in standardized model coordinates.</p><div class="attack-chart-scroll" tabindex="0" role="region" aria-label="Scrollable accuracy chart"><svg class="attack-chart" viewBox="0 0 800 330" role="img" aria-label="${esc(ariaLabel)}">${body}</svg></div><p class="point-detail" data-point-detail role="status">Hover or focus a plotted point to inspect all series at that ε.</p><p class="chart-scroll-hint">Scroll the chart horizontally for all epsilon values. Exact values are in the table below.</p>${legend}`;
+  }
+  function curve(rows, options = {}) {
+    return svgLineChart(rows, {...options, metric: options.metric || 'accuracy'});
+  }
+  function qualificationPanel(experiment) {
     const qualification = experiment.baseline_qualification;
+    const id = experiment.identity;
+    const metrics = qualification?.validation_metrics;
+    const cm = metrics?.confusion_matrix;
+    const matrixHtml = Array.isArray(cm) && cm.length === 2
+      ? `<div class="matrix"><div class="good"><strong>${number(cm[0][0])}</strong><small>Benign → benign</small></div><div class="bad"><strong>${number(cm[0][1])}</strong><small>Benign → malicious (false alarm)</small></div><div class="bad"><strong>${number(cm[1][0])}</strong><small>Malicious → benign (missed)</small></div><div class="good"><strong>${number(cm[1][1])}</strong><small>Malicious → malicious</small></div></div>`
+      : '';
+    const extraMetrics = metrics
+      ? `<div class="norm-grid">
+          <div class="split-row"><span>Precision</span><strong>${pct(metrics.precision)}</strong></div>
+          <div class="split-row"><span>Recall</span><strong>${pct(metrics.recall)}</strong></div>
+          <div class="split-row"><span>F1 score</span><strong>${pct(metrics.f1)}</strong></div>
+          <div class="split-row"><span>False-positive rate</span><strong>${pct(metrics.false_positive_rate)}</strong></div>
+          <div class="split-row"><span>ROC-AUC</span><strong>${pct(metrics.roc_auc)}</strong></div>
+          <div class="split-row"><span>Brier / log loss</span><strong>${metrics.brier_score != null ? number(metrics.brier_score) : '—'} / ${metrics.log_loss != null ? number(metrics.log_loss) : '—'}</strong></div>
+        </div>${matrixHtml}`
+      : '';
+    return `<section class="panel"><p class="evidence-status exploratory">Exploratory · feature space</p><h2>Development model — not frozen</h2>
+      <p>Full operating-validation accuracy: <strong>${pct(metrics?.accuracy)}</strong> on ${number(metrics?.n_samples || 0)} rows. Charts use ${id.samples} selected validation rows and cannot satisfy the 93% freeze gate.</p>
+      <details><summary>Experiment scope and readiness</summary><p>This exploratory experiment does not complete M1 or enable prediction. ${esc(experiment.candidate_reason)}</p><p>Official test evaluated for this model: ${qualification?.test_evaluated ? 'yes' : 'no'}. Attack cohort: ${esc(id.cohort)}.</p>${extraMetrics}</details></section>`;
+  }
+  function cwSummary(rows) {
+    return `<div class="stats">${rows.map(r => {
+      const m = r.metrics;
+      return `<article class="stat"><div class="stat-label">${esc(r.attack)} · L2 DISTORTION</div><strong>${number(m.mean_norms.L2)}</strong><small>L0: ${number(m.mean_norms.L0)} · L∞: ${number(m.mean_norms.Linf)} · ASR: ${pct(m.attack_success_rate)} (${m.successful_attacks}/${m.asr_denominator})</small></article>`;
+    }).join('')}</div>`;
+  }
+  function renderReport(experiment, norm, attack, viewMode = 'accuracy-full') {
+    const rows = selectRows(experiment, norm, attack), id = experiment.identity;
     const candidate = experiment.experiment_stage === 'development_candidate_not_frozen';
     const provenance = `<section class="panel"><h2>Comparison identity</h2>
       <p><bdi data-evidence>${esc(id.dataset)}</bdi> · <bdi data-evidence>${esc(id.model_version)}</bdi> · ${esc(id.split)}<br>${number(id.samples)} rows · seed ${esc(id.seed)} · threshold ${id.threshold}</p>
@@ -47,11 +167,11 @@
       <p>Exact row indices SHA-256<br><code>${esc(id.indices_sha256)}</code></p>
       <p>Constraint policy SHA-256<br><code>${esc(id.constraint_sha256)}</code></p></div>
       <p>Constraint status: ${esc(experiment.constraint.status)} · reviewer: ${esc(experiment.constraint.reviewer)} · problem-space validation: unavailable.</p></details></section>`;
-    let html = candidate ? `<section class="panel"><p class="evidence-status exploratory">Exploratory · feature space</p><h2>Development model — not frozen</h2>
-      <p>Full operating-validation accuracy: <strong>${pct(qualification?.validation_metrics?.accuracy)}</strong> on ${number(qualification?.validation_metrics?.n_samples || 0)} rows. Charts use ${id.samples} selected validation rows and cannot satisfy the 93% freeze gate.</p>
-      <details><summary>Experiment scope and readiness</summary><p>This exploratory experiment does not complete M1 or enable prediction. ${esc(experiment.candidate_reason)}</p><p>Official test evaluated for this model: ${qualification?.test_evaluated ? 'yes' : 'no'}. Attack cohort: ${esc(id.cohort)}.</p></details></section>` : '';
+    let html = candidate ? qualificationPanel(experiment) : '';
     html += `<p class="scope-note">Feature-space experiment · Technical Security review: ${esc(experiment.constraint.security_review || 'Not recorded / unverified')} · Problem-space validation: unavailable. A feature change does not establish a valid executable modification.</p>`;
-    if (!rows.length) return html + '<section class="panel attack-empty empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No completed results match these filters. Choose another attack or norm.</p></section>' + provenance;
+    if (!rows.length) {
+      return html + shared.emptyState('No completed results match these filters. Choose another attack or norm.', 'panel attack-empty empty-state') + provenance;
+    }
     const clean = rows[0].metrics;
     const maxRow = rows.reduce((best, row) => {
       const rate = row.metrics.attack_success_rate;
@@ -59,48 +179,88 @@
     }, null);
     const maximumAsr = maxRow ? maxRow.metrics.attack_success_rate : null;
     html += `<div class="stats"><article class="stat"><div class="stat-label">CLEAN ACCURACY</div><strong>${pct(clean.clean_accuracy)}</strong><small>${clean.clean_correct} / ${clean.samples} correct</small></article><article class="stat"><div class="stat-label">EVALUATED ROWS</div><strong>${clean.samples}</strong><small>Identical rows for every displayed result</small></article><article class="stat"><div class="stat-label">ASR DENOMINATOR</div><strong>${clean.asr_denominator}</strong><small>Originally correct · both classes</small></article><article class="stat"><div class="stat-label">MAXIMUM MEASURED ASR</div><strong>${pct(maximumAsr)}</strong><small>${maxRow ? `${maxRow.metrics.successful_attacks}/${maxRow.metrics.asr_denominator} · ` : ''}Configurations shown: ${rows.length} · ${esc(norm)}</small></article></div>`;
-    html += `<section class="panel"><h2>${norm === 'L2' ? 'CW-L2 optimization' : 'Accuracy versus epsilon'}</h2>${curve(rows)}</section>`;
-    html += '<section class="panel"><details><summary>Measured results table and provenance</summary><p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Clean versus attacked · measured results"><table><caption>Clean versus attacked · measured results</caption><thead><tr><th scope="col">ATTACK / PARAMETERS</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">ASR / COUNTS</th><th scope="col">MEAN L0 / L2 / L∞</th><th scope="col">PROVENANCE / CROSS-CHECK</th></tr></thead><tbody>';
+    if (norm === 'L2') {
+      html += `<section class="panel"><h2>CW-L2 optimization</h2>${cwSummary(rows)}${curve(rows)}</section>`;
+    } else {
+      const modeButtons = [
+        ['accuracy-full', 'Accuracy (0–100%)'],
+        ['accuracy-zoom', 'Accuracy (zoomed)'],
+        ['asr', 'ASR vs. ε'],
+        ['L2', 'Mean L2 norm'],
+        ['L0', 'Mean L0 norm'],
+      ].map(([mode, title]) => `<button type="button" data-chart-mode="${mode}" aria-pressed="${String(viewMode === mode)}">${title}</button>`).join('');
+      const chartHtml = viewMode === 'accuracy-zoom'
+        ? curve(rows, {zoomed: true})
+        : viewMode === 'asr'
+          ? svgLineChart(rows, {metric: 'asr', zoomed: true, yLabel: 'ASR', ariaLabel: 'ASR versus epsilon; exact counts in the results table'})
+          : viewMode === 'L2' || viewMode === 'L0'
+            ? svgLineChart(rows, {metric: viewMode, yLabel: `mean ${viewMode}`, ariaLabel: `Mean ${viewMode} perturbation versus epsilon; exact values in the results table`})
+            : curve(rows);
+      html += `<section class="panel"><h2>Accuracy versus epsilon</h2><div class="chart-controls" role="group" aria-label="Chart metric and scale">${modeButtons}</div>${chartHtml}</section>`;
+    }
+    html += '<section class="panel"><details open><summary>Measured results table and provenance</summary><p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap attack-summary-table" tabindex="0" role="region" aria-label="Clean versus attacked · measured results"><table><caption>Clean versus attacked · measured results</caption><thead><tr><th scope="col">ATTACK / PARAMETERS</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">ASR / COUNTS</th><th scope="col">MEAN L0 / L2 / L∞</th><th scope="col">PROVENANCE / CROSS-CHECK</th></tr></thead><tbody>';
     rows.forEach(r => {
       const m = r.metrics, c = r.cross_check;
-      const cross = c.status === 'completed' ? `CleverHans ${esc(c.version)} · accuracy ${pct(c.metrics.attacked_accuracy)} · ASR ${pct(c.metrics.attack_success_rate)} (${c.metrics.successful_attacks}/${c.metrics.asr_denominator}) · prediction agreement ${pct(c.prediction_agreement)} · mean candidate L2 difference ${number(c.mean_candidate_l2_difference)}` : `CleverHans: Not run · ${esc(c.reason)}`;
-      html += `<tr><td><strong>${esc(r.attack)}</strong><br><code>${esc(JSON.stringify(r.parameters))}</code><br>${esc(r.projection)}</td><td>${pct(m.clean_accuracy)}<br>${m.clean_correct}/${m.samples}</td><td>${pct(m.attacked_accuracy)}<br>${m.attacked_correct}/${m.samples}</td><td>${pct(m.attack_success_rate)}<br>${m.successful_attacks}/${m.asr_denominator}</td><td>${['L0','L2','Linf'].map(k => number(m.mean_norms[k])).join(' / ')}</td><td>ART ${esc(r.library_version)}<br>${cross}</td></tr>`;
+      const paramText = r.attack === 'CW-L2'
+        ? `iter ${esc(r.parameters.iterations)} · search ${esc(r.parameters.binary_search_steps)}`
+        : r.attack === 'PGD'
+          ? `ε ${esc(r.parameters.epsilon)} · step ${esc(r.parameters.step_size)} · ${esc(r.parameters.iterations)} iters`
+          : `ε ${esc(r.parameters.epsilon)}`;
+      const cross = c.status === 'completed'
+        ? `CleverHans ${esc(c.version)} · agreement ${pct(c.prediction_agreement)} · ASR ${pct(c.metrics.attack_success_rate)} (${c.metrics.successful_attacks}/${c.metrics.asr_denominator})`
+        : `CleverHans: Not run · ${esc(c.reason)}`;
+      html += `<tr><td><strong>${esc(r.attack)}</strong><br><code>${paramText}</code><br>${esc(r.projection)}</td><td>${pct(m.clean_accuracy)}<br>${m.clean_correct}/${m.samples}</td><td>${pct(m.attacked_accuracy)}<br>${m.attacked_correct}/${m.samples}</td><td>${pct(m.attack_success_rate)}<br>${m.successful_attacks}/${m.asr_denominator}</td><td>${['L0', 'L2', 'Linf'].map(k => number(m.mean_norms[k])).join(' / ')}</td><td>ART ${esc(r.library_version)}<br>${cross}</td></tr>`;
     });
-    return html + `</tbody></table></div><details><summary>Full stored experiment and reproducibility data</summary><pre class="attack-detail">${esc(JSON.stringify(experiment,null,2))}</pre></details></details></section>` + provenance;
+    return html + `</tbody></table></div><details><summary>Full stored experiment and reproducibility data</summary><pre class="attack-detail">${esc(JSON.stringify(experiment, null, 2))}</pre></details></details></section>` + provenance;
   }
   // Pure rendering helpers are also exercised by the optional Node test.
-  if (typeof module !== 'undefined') module.exports = {selectRows, seriesKey, curve, renderReport};
+  if (typeof module !== 'undefined') module.exports = {selectRows, seriesKey, curve, svgLineChart, renderReport};
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
-  const setBusy = (id, busy) => get(id)?.setAttribute?.('aria-busy', String(busy));
-  let reports = [], request = 0;
+  let reports = [], request = 0, viewMode = 'accuracy-full';
   function updateReset() {
     const reset = get('attack-reset');
     if (!reset) return;
     reset.disabled = !reports.length ||
-      (get('attack-experiment').value === '0' && get('attack-norm').value === 'Linf' && get('attack-method').value === 'all');
+      (get('attack-experiment').value === '0' && get('attack-norm').value === 'Linf' && get('attack-method').value === 'all' && viewMode === 'accuracy-full');
+  }
+  function wireChartControls() {
+    const container = get('attack-content');
+    if (!container?.querySelectorAll) return;
+    container.querySelectorAll('[data-chart-mode]').forEach(button => {
+      button.onclick = () => {
+        viewMode = button.dataset.chartMode;
+        render();
+      };
+    });
+    const detail = container.querySelector('[data-point-detail]');
+    if (!detail) return;
+    container.querySelectorAll('.attack-point').forEach(point => {
+      const show = () => { detail.textContent = point.dataset.detail || ''; };
+      point.onmouseenter = show;
+      point.onfocus = show;
+      point.onclick = show;
+    });
   }
   function render() {
     const report = reports[Number(get('attack-experiment').value)];
-    get('attack-content').innerHTML = report ? renderReport(report, get('attack-norm').value, get('attack-method').value) : '';
+    get('attack-content').innerHTML = report ? renderReport(report, get('attack-norm').value, get('attack-method').value, viewMode) : '';
+    wireChartControls();
     updateReset();
   }
   async function load() {
     const token = ++request;
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
     get('attack-refresh').disabled = true;
     setBusy('attack-refresh', true);
     setBusy('attack-content', true);
     get('attack-state').textContent = 'Loading completed experiments…';
     try {
-      const response = await fetch('/v1/attacks', {signal:controller.signal, credentials:'omit', redirect:'error'});
-      if (!response.ok) throw Error('Unable to fetch results');
-      const payload = await response.json();
+      const payload = await shared.fetchJson('/v1/attacks');
       if (token !== request) return;
-      if (!payload || !Array.isArray(payload.experiments)) throw Error('Malformed response');
+      if (!Array.isArray(payload.experiments)) throw Error('Malformed response');
       reports = payload.experiments;
-      ['attack-experiment','attack-norm','attack-method'].forEach(id => get(id).disabled = !reports.length);
-      get('attack-experiment').innerHTML = reports.map((r,i) => `<option value="${i}">${esc(r.generated_at)} · ${esc(r.identity.split)} · ${r.identity.samples} rows · ${esc(r.compatibility_id.slice(0,12))}</option>`).join('');
+      ['attack-experiment', 'attack-norm', 'attack-method'].forEach(id => get(id).disabled = !reports.length);
+      get('attack-experiment').innerHTML = reports.map((r, i) => `<option value="${i}">${esc(r.generated_at)} · ${esc(r.identity.split)} · ${r.identity.samples} rows · ${esc(r.compatibility_id.slice(0, 12))}</option>`).join('');
       if (reports.length) {
         get('attack-state').textContent = `Completed experiment snapshots: ${reports.length}. Invalid reports excluded: ${payload.unavailable_reports || 0}.${payload.truncated ? ' Result listing limited; some reports are omitted.' : ''}`;
       } else {
@@ -108,10 +268,10 @@
         get('attack-state').textContent = `Results pending: ${reason}. No measured EMBER attack scores are available.${payload.unavailable_reports ? ` Invalid reports excluded: ${payload.unavailable_reports}.` : ''}`;
       }
       render();
-    } catch (error) {
+    } catch (_) {
       if (token !== request) return;
       reports = [];
-      ['attack-experiment','attack-norm','attack-method','attack-reset'].forEach(id => get(id).disabled = true);
+      ['attack-experiment', 'attack-norm', 'attack-method', 'attack-reset'].forEach(id => get(id).disabled = true);
       get('attack-content').innerHTML = '';
       const state = get('attack-state');
       state.textContent = 'Results unavailable. Check the API and refresh. No cached scores are being shown.';
@@ -119,7 +279,6 @@
       const retry = get('attack-retry');
       if (retry) retry.onclick = () => { retry.disabled = true; load(); };
     } finally {
-      clearTimeout(timer);
       if (token === request) {
         get('attack-refresh').disabled = false;
         setBusy('attack-refresh', false);
@@ -127,12 +286,13 @@
       }
     }
   }
-  ['attack-experiment','attack-norm','attack-method'].forEach(id => get(id).onchange = () => render());
+  ['attack-experiment', 'attack-norm', 'attack-method'].forEach(id => get(id).onchange = () => render());
   get('attack-reset').onclick = () => {
     if (!reports.length) return;
     get('attack-experiment').value = '0';
     get('attack-norm').value = 'Linf';
     get('attack-method').value = 'all';
+    viewMode = 'accuracy-full';
     render();
   };
   get('attack-refresh').onclick = load;

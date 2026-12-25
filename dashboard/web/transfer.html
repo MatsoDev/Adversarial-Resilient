@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="transfer.css">
 <link rel="stylesheet" href="visuals.css">
 <script src="release.js" defer></script>
+<script src="common.js" defer></script>
 <script src="locale.js" defer></script>
 <script src="transfer.js" defer></script>
 </head>
@@ -52,13 +53,13 @@
 <img src="assets/illustration-threat-context-transfer.webp" alt="" aria-hidden="true" width="512" height="451" loading="lazy" decoding="async">
 </figure>
 </div>
-<div id="transfer-state" role="status" class="callout">Loading measured results…</div>
+<div id="transfer-state" role="status" aria-live="polite" class="callout">Loading measured results…</div>
 <section class="panel">
 <label for="transfer-experiment">Experiment snapshot</label>
 <select id="transfer-experiment" disabled></select>
 <p>One exact model, dataset, split, row subset and policy per snapshot. Norms stay separate.</p>
 </section>
-<div id="transfer-content" aria-live="polite"></div>
+<div id="transfer-content"></div>
 <section class="panel">
 <h2>Four realism requirements</h2>
 <dl class="requirements-list">

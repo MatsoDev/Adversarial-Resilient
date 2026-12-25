@@ -1,8 +1,10 @@
 'use strict';
 (() => {
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) ||
+    (typeof require === 'function' ? require('./common.js') : null);
+  const esc = shared.esc;
   const ratio = value => value == null ? 'Pending / unavailable' : `${value.numerator}/${value.denominator} · ${value.rate == null ? 'Pending / unavailable' : (100*value.rate).toFixed(2)+'%'}`;
-  const emptyVisual = '<figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure>';
+  const emptyVisual = shared.emptyImage;
   const asr = m => ratio({numerator:m.successful_attacks,denominator:m.asr_denominator,rate:m.attack_success_rate});
   function renderReport(report) {
     const identity = report.identity, source = identity.transfer_source;

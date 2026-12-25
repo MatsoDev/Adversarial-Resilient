@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="visuals.css">
 <script src="release.js" defer></script>
+<script src="common.js" defer></script>
 <script src="locale.js" defer></script>
 <script src="app.js" defer></script>
 <script src="prediction.js" defer></script>
@@ -60,8 +61,8 @@
 <img src="assets/illustration-models-data-provenance.webp" alt="" aria-hidden="true" width="467" height="512" loading="lazy" decoding="async">
 </figure>
 </div>
-<div id="notice" role="status" hidden></div>
-<div id="view" aria-live="polite">
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<div id="view">
 <div class="loading">Loading research results…</div>
 </div>
 <section class="panel">
@@ -92,6 +93,7 @@
 <button id="baseline-load" type="button">Load frozen model identity</button>
 </div>
 <pre id="baseline-info" data-ui-copy role="status">No frozen model loaded.</pre>
+<div id="baseline-summary" hidden></div>
 <div class="field">
 <label for="prediction-representation">Feature representation</label>
 <select id="prediction-representation">
@@ -115,11 +117,13 @@
 <button id="prediction-submit" type="button" class="primary-action" disabled>Predict features</button>
 </div>
 <pre id="prediction-result" data-ui-copy role="status">Load a verified frozen baseline first.</pre>
+<div id="prediction-summary" hidden></div>
 <div class="button-row history-actions">
 <button id="history-load" type="button">Load batch history</button>
 <button id="history-export" type="button">Export history CSV</button>
 </div>
 <pre id="history-result" data-ui-copy role="status"></pre>
+<div id="history-summary" hidden></div>
 </details>
 </section>
 <footer>

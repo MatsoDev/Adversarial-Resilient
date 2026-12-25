@@ -2,11 +2,43 @@
 // Submit ordered feature rows as JSON. History stores only batch results.
 (() => {
   const element = id => document.getElementById(id);
+  const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) || null;
+  const esc = shared ? shared.esc : value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char]));
+  const pct = shared ? shared.pct : value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
   let identity = null;
   function status(id, message, evidence=false) {
     const target = element(id);
+    if (!target) return;
     target.toggleAttribute('data-ui-copy', !evidence);
     target.textContent = message;
+  }
+  function setSummary(id, html) {
+    const target = element(id);
+    if (!target) return;
+    if (!html) {
+      target.innerHTML = '';
+      target.hidden = true;
+      return;
+    }
+    target.innerHTML = html;
+    target.hidden = false;
+  }
+  function renderIdentitySummary(data) {
+    return `<div class="stats"><article class="stat"><div class="stat-label">MODEL VERSION</div><strong>${esc(data.model_version)}</strong><small>${esc(data.status || 'frozen')}</small></article><article class="stat"><div class="stat-label">DATASET</div><strong>${esc(data.dataset || 'ember2018')}</strong><small>${esc(data.feature_count ?? 2381)} features</small></article><article class="stat"><div class="stat-label">TEST ACCURACY</div><strong>${pct(data.test_metrics?.accuracy)}</strong><small>Threshold ${esc(data.test_operating_point?.threshold ?? 0.5)}</small></article></div><details><summary>Model identity metadata (JSON)</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
+  }
+  function renderPredictionSummary(data) {
+    const preds = Array.isArray(data.predictions) ? data.predictions : [];
+    if (!preds.length) return '';
+    const rows = preds.map((p, i) => `<tr><td>${i + 1}</td><td>${p.label === 1 ? 'Malicious' : 'Benign'}</td><td dir="ltr">${pct(p.score)}</td></tr>`).join('');
+    return `<div class="table-wrap" tabindex="0" role="region" aria-label="Prediction results"><table><caption>Prediction results</caption><thead><tr><th scope="col">ROW</th><th scope="col">LABEL</th><th scope="col">SCORE</th></tr></thead><tbody>${rows}</tbody></table></div><details><summary>Raw prediction response (JSON)</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
+  }
+  function renderHistorySummary(data) {
+    const batches = Array.isArray(data.batches) ? data.batches : [];
+    if (!batches.length) return '<p class="kicker">No saved prediction batches yet.</p>';
+    const rows = batches.map(b => `<tr><td>${esc(b.batch_id)}</td><td dir="ltr">${esc(b.recorded_at)}</td><td>${esc(b.representation)}</td><td>${esc(b.predictions?.length ?? 0)}</td></tr>`).join('');
+    return `<div class="table-wrap" tabindex="0" role="region" aria-label="Saved prediction batch history"><table><caption>Saved prediction batch history</caption><thead><tr><th scope="col">BATCH</th><th scope="col">RECORDED AT</th><th scope="col">REPRESENTATION</th><th scope="col">ROWS</th></tr></thead><tbody>${rows}</tbody></table></div><details><summary>Raw batch history (JSON)</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
   }
   const failure = error => error instanceof TypeError || error.name === 'AbortError'
     ? 'Connection failed or timed out. Please retry.' : error.message;
@@ -73,12 +105,14 @@
   }
   element('baseline-load').onclick = async () => {
     clearIdentity();
+    setSummary('baseline-summary', '');
     element('baseline-load').disabled = true;
     setBusy('baseline-load', true);
     status('baseline-info','Loading frozen model identity…');
     try {
       identity = await request('/v1/baseline');
       status('baseline-info',JSON.stringify(identity, null, 2),true);
+      setSummary('baseline-summary', renderIdentitySummary(identity));
       element('prediction-submit').disabled = false;
     } catch (error) { status('baseline-info',failure(error)); }
     finally {
@@ -110,7 +144,11 @@
         preprocessing_id: identity.preprocessing_sha256,
         feature_schema_sha256: identity.feature_schema_sha256, rows});
       status('prediction-result',JSON.stringify(result, null, 2),true);
-    } catch (error) { status('prediction-result',failure(error)); }
+      setSummary('prediction-summary', renderPredictionSummary(result));
+    } catch (error) {
+      setSummary('prediction-summary', '');
+      status('prediction-result',failure(error));
+    }
     finally {
       element('prediction-submit').disabled = !identity;
       element('baseline-load').disabled = false;
@@ -125,7 +163,11 @@
     try {
       const result = await request('/history');
       status('history-result', JSON.stringify(result, null, 2), true);
-    } catch (error) { status('history-result', failure(error)); }
+      setSummary('history-summary', renderHistorySummary(result));
+    } catch (error) {
+      setSummary('history-summary', '');
+      status('history-result', failure(error));
+    }
     finally { load.disabled = false; exportButton.disabled = false; setBusy('history-load', false); }
   };
   element('history-export').onclick = async () => {

@@ -46,7 +46,7 @@ def test_light_palette_tokens_and_contrast():
         ("--info-fg", "--info-bg", 7),
         ("--focus", "--bg-surface", 3),
         ("--border-strong", "--bg-surface", 3),
-        *((f"--chart-{index}", "--bg-surface", 3) for index in range(1, 7)),
+        *((f"--chart-{index}", "--bg-surface", 3) for index in range(1, 6)),
     ]
     for foreground, background, minimum in pairs:
         assert _contrast(colors[foreground], colors[background]) >= minimum, (
@@ -353,10 +353,19 @@ def test_illustration_assets_are_local_decorative_sized_and_print_hidden():
             "pattern-feature-grid-faint",
         ):
             assert omitted not in html
-    for script in ("attacks.js", "transfer.js", "journey.js", "app.js"):
+    common_source = (WEB / "common.js").read_text()
+    assert "assets/illustration-empty-pending-evidence-tray.webp" in common_source
+    assert 'alt=""' in common_source and 'loading="lazy"' in common_source
+    for script in ("common.js", "attacks.js", "transfer.js", "journey.js", "app.js"):
         source = (WEB / script).read_text()
-        assert "assets/illustration-empty-pending-evidence-tray.webp" in source
-        assert 'alt=""' in source and 'loading="lazy"' in source
+        if script in {"journey.js", "app.js"}:
+            assert "assets/illustration-empty-pending-evidence-tray.webp" in source
+            assert 'alt=""' in source and 'loading="lazy"' in source
+        else:
+            assert (
+                "shared.empty" in source
+                or "illustration-empty-pending-evidence-tray.webp" in source
+            )
         assert "<img" not in source.replace(
             '<img src="assets/illustration-empty-pending-evidence-tray.webp"', ""
         )

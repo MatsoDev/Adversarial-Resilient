@@ -1,0 +1,130 @@
+"""Security regression checks for the primary HTML/CSS/JS dashboard."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+
+import pytest
+from api.main import create_app
+from api.prediction import _csv_safe
+from fastapi.testclient import TestClient
+from src.config import ROOT
+
+WEB = ROOT / "dashboard/web"
+
+
+def _run_node(script: str) -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Optional Node runtime unavailable")
+    result = subprocess.run(
+        [node, "-e", script],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("=CMD()", "'=CMD()"),
+        ("+1+1", "'+1+1"),
+        ("@SUM(A1)", "'@SUM(A1)"),
+        ("-10", "'-10"),
+        ("\tcell", "'\tcell"),
+        ("\ncell", "'\ncell"),
+        ("safe_value", "safe_value"),
+        ("0.92", "0.92"),
+        (None, ""),
+    ],
+)
+def test_prediction_report_csv_formula_neutralization(raw, expected):
+    assert _csv_safe(raw) == expected
+
+
+def test_common_escaping_and_csv_sanitization():
+    _run_node(
+        r"""
+const assert = require('node:assert/strict');
+const common = require('./dashboard/web/common.js');
+assert.equal(common.esc(`<img src=x onerror="alert('1')">`), '&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;');
+assert.equal(common.csvCell('=1+1'), `"'=1+1"`);
+assert.equal(common.csvCell('  +cmd'), `"'  +cmd"`);
+assert.equal(common.csvCell('@SUM(A1)'), `"'@SUM(A1)"`);
+assert.equal(common.csvCell('\rbad'), `"'\rbad"`);
+assert.equal(common.csvCell('a"b'), '"a""b"');
+assert.equal(common.pct(0.5), '50.00%');
+assert.equal(common.pct(null), 'Unavailable');
+"""
+    )
+
+
+def test_transfer_url_allowlist_rejects_untrusted_links():
+    _run_node(
+        r"""
+const assert = require('node:assert/strict');
+const transfer = require('./dashboard/web/transfer.js');
+const context = {
+  mappings: [],
+  references: [
+    {name: 'Valid', version: '1', revision: 'abc', url: 'https://github.com/mitre-atlas/atlas-data'},
+    {name: 'Http', version: '1', revision: 'abc', url: 'http://github.com/mitre-atlas/atlas-data'},
+    {name: 'OtherHost', version: '1', revision: 'abc', url: 'https://evil.example/payload'},
+    {name: 'Creds', version: '1', revision: 'abc', url: 'https://user:pass@github.com/org/repo'},
+    {name: 'JsUri', version: '1', revision: 'abc', url: 'javascript:alert(1)'},
+  ],
+};
+const html = transfer.renderMappings(context, 'en');
+assert.ok(html.includes('https://github.com/mitre-atlas/atlas-data'));
+assert.ok(!html.includes('http://github.com'));
+assert.ok(!html.includes('evil.example'));
+assert.ok(!html.includes('user:pass@'));
+assert.ok(!html.includes('javascript:'));
+"""
+    )
+
+
+def test_attacks_chart_modes_handle_zoom_asr_and_norms():
+    _run_node(
+        r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ui = require('./dashboard/web/attacks.js');
+const report = JSON.parse(fs.readFileSync('docs/results/attack_reference.json', 'utf8'));
+const full = ui.renderReport(report, 'Linf', 'all', 'accuracy-full');
+assert.ok(full.includes('<details open>'));
+assert.ok(full.includes('aria-pressed="true">Accuracy (0–100%)'));
+const zoomed = ui.renderReport(report, 'Linf', 'all', 'accuracy-zoom');
+assert.ok(zoomed.includes('Truncated Y-axis'));
+const asr = ui.renderReport(report, 'Linf', 'all', 'asr');
+assert.ok(asr.includes('1/122'));
+const l2 = ui.renderReport(report, 'Linf', 'all', 'L2');
+assert.ok(l2.includes('mean L2'));
+const cw = ui.renderReport(report, 'L2', 'all');
+assert.ok(cw.includes('CW-L2 · L2 DISTORTION'));
+"""
+    )
+
+
+def test_all_pages_load_common_js_with_strict_csp():
+    with TestClient(create_app()) as client:
+        for route in (
+            "/dashboard/",
+            "/dashboard/attacks.html",
+            "/dashboard/transfer.html",
+            "/dashboard/research.html",
+        ):
+            response = client.get(route)
+            assert response.status_code == 200
+            assert 'src="common.js"' in response.text
+            assert "script-src 'self'" in response.headers["content-security-policy"]
+            assert "unsafe-inline" not in response.headers["content-security-policy"]
+            assert response.headers["cache-control"] == "no-store"
+        common = client.get("/dashboard/common.js")
+        assert common.status_code == 200
+        assert common.headers["cache-control"] == "public, max-age=3600"

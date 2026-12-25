@@ -87,10 +87,10 @@
     const context = `<section class="panel"><p class="evidence-status ${candidate ? 'exploratory' : ''}">${candidate ? 'Exploratory · feature space' : 'Frozen evaluation model'}</p><h2>${transfer ? 'Black-box transfer' : 'White-box'} · Feature-space only</h2><p>Scalar constraints only. Coupled consistency, executable realizability and preserved behavior are not established.</p><p>Constraint review: ${esc(report.constraint.security_review || 'Not recorded / unverified')}</p>${transfer ? `<p>Source gradients only; no target feedback during crafting. Public true labels. All rows retained, with no target-based filtering.</p><details><summary>Source and target decisions</summary><p dir="ltr">Source ${esc(report.identity.transfer_source.model_sha256)} · ${example.source_clean_prediction} → ${example.source_attacked_prediction}</p><p dir="ltr">Target ${esc(report.identity.model_sha256)} · ${example.clean_prediction} → ${example.attacked_prediction}</p><p>Known label: ${example.true_label}. Scores are not file-safety guarantees.</p></details>` : '<p>White-box target gradients. Transfer has not been measured for this case.</p>'}<a href="transfer.html">Threat context and transfer</a></section>`;
     return `${context}<section class="readiness"><strong>${candidate ? 'Experimental detector — research only' : 'Frozen evaluation model'}</strong><p>This is a research prototype, not an assurance that a file is safe.</p><details><summary>Model readiness details</summary><p>${candidate ? `Full operating-validation accuracy: ${pct(qualification?.validation_metrics?.accuracy)}, below the 93% freeze gate. Small-cohort results below do not replace full validation.` : 'A frozen model does not establish that a feature edit is a valid executable modification.'}</p></details></section>
     <section class="panel guided-story" aria-label="Recorded example walkthrough"><div class="story-heading"><div><span class="eyebrow">ONE MEASURED CASE</span><h2>Recorded classification case</h2></div><span class="sample-id" dir="ltr">EMBER · ${esc(report.identity.split)} row ${example.split_row_index}</span></div>
-    <div class="walkthrough-tabs" role="group" aria-label="Walkthrough steps"><button type="button" data-step="0" aria-pressed="true">1 · Original sample</button><button type="button" data-step="1" aria-pressed="false">2 · The change</button><button type="button" data-step="2" aria-pressed="false">3 · The result</button></div>
-    <section data-stage="0"><span class="step-counter">STEP 1 OF 3</span><h3>Original classification</h3><p>The model prediction is compared with the reference label to establish whether the initial decision was correct.</p><p class="label-glossary">Benign means non-malicious. Malicious means labelled as malware. A model prediction is not a file-safety guarantee.</p>${sample}<div class="single-decision">${decision('Before attack',example.clean_prediction,example.clean_malicious_score,example.true_label)}</div><p class="step-caption">${example.clean_prediction === example.true_label ? 'The initial decision matched the reference label.' : 'The initial decision was incorrect; this is not an attack-induced error.'}</p></section>
-    <section data-stage="1" hidden><span class="step-counter">STEP 2 OF 3</span><h3>Feature-space modification</h3><p>The attack searches for an allowed feature change that produces an incorrect decision. The values below were recorded previously; no experiment runs in the browser.</p>${changes ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Recorded feature changes"><table><caption>Recorded feature changes</caption><thead><tr><th scope="col">Feature</th><th scope="col">Before</th><th scope="col">After ≈</th></tr></thead><tbody>${changes}</tbody></table></div>` : '<p>No coordinates changed above the 10⁻⁶ measurement tolerance.</p>'}<div class="feature-context"><strong>Interpretation of the recorded change</strong><p>${example.changes.length ? (report.constraint.policy?.features?.length === 1 && report.constraint.policy.features[0].index === 616 ? 'Only the listed numeric features changed. For this size-only probe, all other 2,380 coordinates stayed fixed. The raw size values above are approximate bytes, reconstructed from the measured model inputs.' : 'Only the listed numeric features changed above the measurement tolerance. Raw values are approximate inverse transforms of the measured model inputs.') : 'This recorded attempt produced no feature change above the measurement tolerance. That is a real outcome too.'}</p><p>No bytes in an actual file were changed. We are testing the model on feature descriptions.</p></div><details><summary>Technical attack settings</summary><p dir="ltr">${esc(configLabel(row))}</p><pre dir="ltr">${esc(JSON.stringify(row.parameters,null,2))}</pre><p>Raw values after the change are approximate inverse transforms, rounded for integer features. These are feature edits, not edits to an actual file.</p><p dir="ltr">L0: ${number(example.norms.L0)} · L2: ${number(example.norms.L2)} · L∞: ${number(example.norms.Linf)}</p><p>Norms use standardized model coordinates; ε is not a percentage.</p></details></section>
-    <section data-stage="2" hidden><span class="step-counter">STEP 3 OF 3</span><h3>${outcomes[example.outcome]}</h3>${sample}${comparison}<details class="score-explanation"><summary>Interpretation of model scores</summary><p class="score-note">The score is not file safety or attack success rate. The classification threshold is 50%.</p></details><section class="takeaway"><h2>Case interpretation</h2><p>${explain(example)}</p></section><div class="feature-context"><h3>Interpretation limits</h3><p>A selected case illustrates one outcome. The evaluated cohort measures its frequency under the specified model, sampling and constraints.</p></div><details class="cohort-summary"><summary>Results for the evaluated cohort</summary><p>The first available case of each outcome is deliberately selected for explanation, not as an independent statistical sample.</p><div class="summary-numbers"><div><strong>${metrics.samples}</strong><span>evaluated samples</span></div><div><strong dir="ltr">${metrics.clean_correct} → ${metrics.attacked_correct}</strong><span>correct decisions: before → after</span></div><div><strong dir="ltr">${metrics.successful_attacks}/${metrics.asr_denominator}</strong><span>induced errors / initially correct · <bdi>${pct(metrics.attack_success_rate)}</bdi></span></div></div><p>ASR includes errors induced in either class, not only missed malicious samples.</p></details><section class="next-defense"><span class="evidence-status planned">Planned · not yet evaluated</span><h3>Defense evaluation</h3><p>We will add measured hardened-model comparisons and re-attack that model. Defense results are not available yet; no improvement is assumed.</p></section></section>
+    <div class="walkthrough-tabs" role="tablist" aria-label="Walkthrough steps"><button type="button" id="journey-tab-0" role="tab" aria-controls="journey-stage-0" aria-selected="true" tabindex="0" data-step="0">1 · Original sample</button><button type="button" id="journey-tab-1" role="tab" aria-controls="journey-stage-1" aria-selected="false" tabindex="-1" data-step="1">2 · The change</button><button type="button" id="journey-tab-2" role="tab" aria-controls="journey-stage-2" aria-selected="false" tabindex="-1" data-step="2">3 · The result</button></div>
+    <section id="journey-stage-0" role="tabpanel" aria-labelledby="journey-tab-0" data-stage="0"><span class="step-counter">STEP 1 OF 3</span><h3>Original classification</h3><p>The model prediction is compared with the reference label to establish whether the initial decision was correct.</p><p class="label-glossary">Benign means non-malicious. Malicious means labelled as malware. A model prediction is not a file-safety guarantee.</p>${sample}<div class="single-decision">${decision('Before attack',example.clean_prediction,example.clean_malicious_score,example.true_label)}</div><p class="step-caption">${example.clean_prediction === example.true_label ? 'The initial decision matched the reference label.' : 'The initial decision was incorrect; this is not an attack-induced error.'}</p></section>
+    <section id="journey-stage-1" role="tabpanel" aria-labelledby="journey-tab-1" data-stage="1" hidden><span class="step-counter">STEP 2 OF 3</span><h3>Feature-space modification</h3><p>The attack searches for an allowed feature change that produces an incorrect decision. The values below were recorded previously; no experiment runs in the browser.</p>${changes ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Recorded feature changes"><table><caption>Recorded feature changes</caption><thead><tr><th scope="col">Feature</th><th scope="col">Before</th><th scope="col">After ≈</th></tr></thead><tbody>${changes}</tbody></table></div>` : '<p>No coordinates changed above the 10⁻⁶ measurement tolerance.</p>'}<div class="feature-context"><strong>Interpretation of the recorded change</strong><p>${example.changes.length ? (report.constraint.policy?.features?.length === 1 && report.constraint.policy.features[0].index === 616 ? 'Only the listed numeric features changed. For this size-only probe, all other 2,380 coordinates stayed fixed. The raw size values above are approximate bytes, reconstructed from the measured model inputs.' : 'Only the listed numeric features changed above the measurement tolerance. Raw values are approximate inverse transforms of the measured model inputs.') : 'This recorded attempt produced no feature change above the measurement tolerance. That is a real outcome too.'}</p><p>No bytes in an actual file were changed. We are testing the model on feature descriptions.</p></div><details><summary>Technical attack settings</summary><p dir="ltr">${esc(configLabel(row))}</p><pre dir="ltr">${esc(JSON.stringify(row.parameters,null,2))}</pre><p>Raw values after the change are approximate inverse transforms, rounded for integer features. These are feature edits, not edits to an actual file.</p><p dir="ltr">L0: ${number(example.norms.L0)} · L2: ${number(example.norms.L2)} · L∞: ${number(example.norms.Linf)}</p><p>Norms use standardized model coordinates; ε is not a percentage.</p></details></section>
+    <section id="journey-stage-2" role="tabpanel" aria-labelledby="journey-tab-2" data-stage="2" hidden><span class="step-counter">STEP 3 OF 3</span><h3>${outcomes[example.outcome]}</h3>${sample}${comparison}<details class="score-explanation"><summary>Interpretation of model scores</summary><p class="score-note">The score is not file safety or attack success rate. The classification threshold is 50%.</p></details><section class="takeaway"><h2>Case interpretation</h2><p>${explain(example)}</p></section><div class="feature-context"><h3>Interpretation limits</h3><p>A selected case illustrates one outcome. The evaluated cohort measures its frequency under the specified model, sampling and constraints.</p></div><details class="cohort-summary"><summary>Results for the evaluated cohort</summary><p>The first available case of each outcome is deliberately selected for explanation, not as an independent statistical sample.</p><div class="summary-numbers"><div><strong>${metrics.samples}</strong><span>evaluated samples</span></div><div><strong dir="ltr">${metrics.clean_correct} → ${metrics.attacked_correct}</strong><span>correct decisions: before → after</span></div><div><strong dir="ltr">${metrics.successful_attacks}/${metrics.asr_denominator}</strong><span>induced errors / initially correct · <bdi>${pct(metrics.attack_success_rate)}</bdi></span></div></div><p>ASR includes errors induced in either class, not only missed malicious samples.</p></details><section class="next-defense"><span class="evidence-status planned">Planned · not yet evaluated</span><h3>Defense evaluation</h3><p>We will add measured hardened-model comparisons and re-attack that model. Defense results are not available yet; no improvement is assumed.</p></section></section>
     <div class="walkthrough-actions"><button type="button" id="journey-previous" disabled>Previous step</button><span id="journey-progress" role="status">1 / 3</span><button type="button" id="journey-next" class="primary-action">Next: see the change →</button></div></section>
     <section class="panel"><details><summary>Case provenance and comparison limits</summary><p dir="ltr">${esc(report.generated_at)} · ART ${esc(row.library_version)} · CleverHans: ${esc(row.cross_check.status)}</p><p>Constraint review: ${esc(report.constraint.security_review || 'Not recorded / unverified')}. Problem-space validity: not established.</p><p>Same recorded model, cohort and policy. The row is a dataset split reference, not an uploaded filename. No executables or complete feature arrays reach the browser.</p><dl class="provenance" dir="ltr"><dt>Model SHA-256</dt><dd data-evidence>${esc(report.identity.model_sha256)}</dd><dt>Cohort SHA-256</dt><dd data-evidence>${esc(report.identity.indices_sha256)}</dd><dt>Policy SHA-256</dt><dd data-evidence>${esc(report.identity.constraint_sha256)}</dd></dl><p>Larger evaluations and an accepted baseline are needed before generalizing. Aggregate-only historical reports remain available in Attack comparison.</p></details></section>`;
 
@@ -138,9 +138,17 @@
     for (const {row, example, title} of entries) {
       const item = document.createElement('li');
       const link = document.createElement('a');
-      const params = new URLSearchParams({case: caseReference(report, row, example)});
+      const reference = caseReference(report, row, example);
+      const params = new URLSearchParams({case: reference});
       link.href = `?${params}#journey-content`;
       link.textContent = title;
+      if (reference === requestedCase) link.setAttribute?.('aria-current', 'true');
+      link.onclick = event => {
+        if (event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey) return;
+        if (typeof history === 'undefined' || !history.pushState) return;
+        event?.preventDefault?.();
+        openCaseReference(reference);
+      };
       item.append(link);
       items.append(item);
     }
@@ -183,10 +191,30 @@
     return report ? {...report,results:journeyRows(report)} : undefined;
   }
   let step = 0;
+  function openCaseReference(reference) {
+    let match;
+    const index = reports.findIndex(report => {
+      match = cases(report).find(({row, example}) =>
+        caseReference(report, row, example) === reference);
+      return Boolean(match);
+    });
+    if (index < 0) return;
+    get('journey-experiment').value = String(index);
+    const params = new URLSearchParams({case: reference});
+    if (typeof history !== 'undefined' && history.pushState) {
+      history.pushState(null, '', `?${params}#journey-content`);
+    }
+    updateAttacks(match);
+    document.querySelector?.('.guided-story')?.scrollIntoView?.({block: 'start'});
+  }
   function showStep(value, moveToStory=false) {
     step = Math.max(0,Math.min(2,value));
     document.querySelectorAll('[data-stage]').forEach(el => el.hidden = Number(el.dataset.stage) !== step);
-    document.querySelectorAll('[data-step]').forEach(el => el.setAttribute('aria-pressed',String(Number(el.dataset.step) === step)));
+    document.querySelectorAll('[data-step]').forEach(el => {
+      const selected = Number(el.dataset.step) === step;
+      el.setAttribute('aria-selected', String(selected));
+      el.setAttribute('tabindex', selected ? '0' : '-1');
+    });
     get('journey-previous').disabled = step === 0;
     get('journey-next').textContent = ['Next: feature change →','Next: classification result →','Restart case replay ↻'][step];
     get('journey-progress').textContent = `${step+1} / 3`;
@@ -202,7 +230,20 @@
     const example = row?.examples?.[Number(get('journey-case').value)];
     get('journey-content').innerHTML = example ? renderCase(report,row,example) : '<section class="panel empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No individual case is recorded for this configuration. Open Attack comparison for aggregate results.</p></section>';
     if (example) {
-      document.querySelectorAll('[data-step]').forEach(button => button.onclick = () => showStep(Number(button.dataset.step),true));
+      const tabs = [...document.querySelectorAll('[data-step]')];
+      tabs.forEach(button => {
+        button.onclick = () => showStep(Number(button.dataset.step),true);
+        button.onkeydown = event => {
+          const isRtl = document.documentElement?.dir === 'rtl';
+          const delta = event.key === 'ArrowRight' ? (isRtl ? -1 : 1)
+            : event.key === 'ArrowLeft' ? (isRtl ? 1 : -1) : 0;
+          if (!delta) return;
+          event.preventDefault();
+          const next = (Number(button.dataset.step) + delta + 3) % 3;
+          showStep(next, false);
+          tabs[next]?.focus?.();
+        };
+      });
       get('journey-previous').onclick = () => showStep(step-1,true);
       get('journey-next').onclick = () => showStep(step === 2 ? 0 : step+1,true);
       showStep(0);

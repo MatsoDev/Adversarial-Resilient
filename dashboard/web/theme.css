@@ -39,7 +39,6 @@
   --chart-3: #1f5f45;
   --chart-4: #6d3558;
   --chart-5: #5a4d00;
-  --chart-6: #4c5664;
   --chart-mark: #fffdf8;
 
   /* Spacing scale */
@@ -53,11 +52,9 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
-  --space-20: 5rem;
 
   /* Layout measures */
   --rail-width: 16.5rem;
-  --content-max: 1200px;
   --measure: 68ch;
   --measure-narrow: 58ch;
 
@@ -71,9 +68,7 @@
   --text-xl: 1.4rem;
   --text-2xl: 1.75rem;
   --text-3xl: clamp(2.15rem, 4.2vw, 3.05rem);
-  --leading-body: 1.65;
   --leading-ui: 1.45;
-  --leading-arabic: 1.75;
 
   /* Type families — installed system fonts only, no downloads */
   --font-serif: "Charter", "Bitstream Charter", "Iowan Old Style", "Palatino Linotype", Palatino,
@@ -88,20 +83,11 @@
 
   /* Corners are near-square; elevation is replaced by rules */
   --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --shadow-sm: none;
-  --shadow-md: none;
 
   /* Backwards-compatible aliases used by chart selectors and existing JS */
   --bg: var(--bg-page);
-  --panel: var(--bg-surface);
-  --surface: var(--bg-subtle);
-  --line: var(--border-subtle);
   --text: var(--text-primary);
-  --muted: var(--text-secondary);
   --accent: var(--link);
-  --rule: 1px solid var(--border-subtle);
 }
 
 ::selection {
