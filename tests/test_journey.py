@@ -298,6 +298,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(process.argv[1], 'utf8');
 const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const commonSource = fs.readFileSync(process.argv[3], 'utf8');
 
 function element() {
   return {
@@ -326,13 +327,15 @@ async function loadJourney(experiments, search = '') {
     querySelectorAll: () => []
   };
   const requests = [];
-  vm.runInNewContext(source, {
-    document, location: {search}, URLSearchParams, AbortController, setTimeout, clearTimeout,
+  const context = {
+    document, window: {}, location: {search}, URLSearchParams, AbortController, setTimeout, clearTimeout,
     fetch: async path => {
       requests.push(path);
       return {ok: true, json: async () => ({experiments})};
     }
-  });
+  };
+  vm.runInNewContext(commonSource, context);
+  vm.runInNewContext(source, context);
   await new Promise(setImmediate);
   assert.deepEqual(requests, ['/v1/attacks']);
   assert.equal(get('case-catalogue').hidden, false);
@@ -391,6 +394,7 @@ async function loadJourney(experiments, search = '') {
             script,
             str(ROOT / "dashboard/web/journey.js"),
             str(ROOT / "docs/results/attack_reference.json"),
+            str(ROOT / "dashboard/web/common.js"),
         ],
         capture_output=True,
         text=True,

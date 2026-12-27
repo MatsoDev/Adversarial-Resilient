@@ -1,8 +1,8 @@
 'use strict';
 (() => {
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const pct = value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
-  const number = value => Number(value).toLocaleString('en-US', {maximumFractionDigits: 5});
+  const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) ||
+    (typeof require === 'function' ? require('./common.js') : null);
+  const {esc, pct, number, emptyState, downloadCsv, fetchJson, setBusy} = shared;
   const label = value => value === 1 ? 'Malicious' : 'Benign';
   const outcomes = {successful_attack:'Successful attack', remained_correct:'Remained correct', preexisting_error:'Preexisting error'};
   function configLabel(row) {
@@ -99,7 +99,6 @@
   if (typeof module !== 'undefined') module.exports = {cases, explain, renderCase, journeyRows, caseReference, phaseOneSnapshot, phaseOneRows};
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
-  const setBusy = (id, busy) => get(id)?.setAttribute?.('aria-busy', String(busy));
   let reports = [], request = 0;
   const phaseState = get('phase1-state');
   function showPhaseOne(experiments) {
@@ -132,7 +131,7 @@
       get('phase1-cases').append(item);
     }
     get('phase1-export').disabled = false;
-    get('phase1-export').onclick = () => downloadRows(phaseOneRows(report), 'phase1-cohort.csv');
+    get('phase1-export').onclick = () => downloadCsv(phaseOneRows(report), 'phase1-cohort.csv');
   }
   const requestedCase = new URLSearchParams(location.search).get('case');
   function catalogueSelection() {
@@ -196,21 +195,7 @@
         row.attack, row.norm, mode, outcomes[example.outcome], example.true_label,
         example.clean_prediction, example.attacked_prediction]);
     }
-    downloadRows(rows, 'recorded-cases.csv');
-  }
-  function downloadRows(rows, filename) {
-    const quote = value => {
-      const text = String(value);
-      const safe = /^[\s\uFEFF]*[=+@-]|^[\r\n\t]/.test(text) ? "'" + text : text;
-      return '"' + safe.replaceAll('"', '""') + '"';
-    };
-    const csv = rows.map(row => row.map(quote).join(',')).join('\r\n') + '\r\n';
-    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadCsv(rows, 'recorded-cases.csv');
   }
   function selectedReport() {
     const report = reports[Number(get('journey-experiment').value)];
@@ -254,7 +239,7 @@
   function render() {
     const report = selectedReport(), row = report?.results[Number(get('journey-attack').value)];
     const example = row?.examples?.[Number(get('journey-case').value)];
-    get('journey-content').innerHTML = example ? renderCase(report,row,example) : '<section class="panel empty-state"><figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure><p>No individual case is recorded for this configuration. Open Attack comparison for aggregate results.</p></section>';
+    get('journey-content').innerHTML = example ? renderCase(report,row,example) : emptyState('No individual case is recorded for this configuration. Open Attack comparison for aggregate results.', 'panel empty-state');
     if (example) {
       const tabs = [...document.querySelectorAll('[data-step]')];
       tabs.forEach(button => {
@@ -281,25 +266,6 @@
     option.textContent = text;
     return option;
   }
-  function buildEmptyState(message) {
-    const section = document.createElement('section');
-    section.className = 'panel empty-state';
-    const figure = document.createElement('figure');
-    figure.className = 'illustration empty-visual';
-    const img = document.createElement('img');
-    img.src = 'assets/illustration-empty-pending-evidence-tray.webp';
-    img.setAttribute?.('alt', '');
-    img.setAttribute?.('aria-hidden', 'true');
-    img.setAttribute?.('width', '864');
-    img.setAttribute?.('height', '607');
-    img.setAttribute?.('loading', 'lazy');
-    img.setAttribute?.('decoding', 'async');
-    figure.append(img);
-    const copy = document.createElement('p');
-    copy.textContent = message;
-    section.append(figure, copy);
-    return section;
-  }
   function updateCases(exampleIndex = 0) {
     const row = selectedReport()?.results[Number(get('journey-attack').value)];
     const options = (row?.examples || []).map((e, i) => makeOption(i, `${outcomes[e.outcome]} · row ${e.split_row_index}`));
@@ -322,22 +288,18 @@
   }
   async function load() {
     const token = ++request;
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(),10000);
     setBusy('journey-content', true);
     setBusy('phase1-state', true);
     try {
-      const response = await fetch('/v1/attacks', {signal:controller.signal,credentials:'omit',redirect:'error'});
-      if (!response.ok) throw Error('API unavailable');
-      const attackResults = await response.json();
+      const attackResults = await fetchJson('/v1/attacks', {timeoutMs: 10000});
       if (token !== request) return;
-      if (!attackResults || !Array.isArray(attackResults.experiments)) throw Error('Malformed response');
+      if (!Array.isArray(attackResults.experiments)) throw Error('Malformed response');
       showPhaseOne(attackResults.experiments);
       reports = attackResults.experiments.filter(r => cases(r).length);
       if (!reports.length) {
-        get('journey-state').textContent = 'No recorded individual cases are available. Aggregate results may be available in Attack comparison.';
-        get('journey-content').replaceChildren(
-          buildEmptyState('No recorded individual cases are available. Aggregate results may be available in Attack comparison.')
-        );
+        const message = 'No recorded individual cases are available. Aggregate results may be available in Attack comparison.';
+        get('journey-state').textContent = message;
+        get('journey-content').innerHTML = emptyState(message, 'panel empty-state');
         return;
       }
       const expOptions = reports.map((r, i) =>
@@ -374,7 +336,6 @@
       const suffix = document.createTextNode ? document.createTextNode('.') : '.';
       get('journey-state').replaceChildren(prefix, retry, suffix);
     } finally {
-      clearTimeout(timer);
       if (token === request) {
         setBusy('journey-content', false);
         setBusy('phase1-state', false);

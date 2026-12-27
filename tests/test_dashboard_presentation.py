@@ -255,12 +255,14 @@ const element=id=>{
   return elements.get(id);
 };
 let status=401,calls=[];
-const context={document:{getElementById:element},AbortController,setTimeout,clearTimeout,
+const context={document:{getElementById:element},window:{},AbortController,setTimeout,clearTimeout,
   fetch:async (path,options)=>{
     calls.push({path,options});
     return {ok:status===200,status,json:async()=>({model_version:'fixture',
       preprocessing_sha256:'fixture-preprocessing',feature_schema_sha256:'fixture-schema'})};
   }};
+const path=require('node:path');
+vm.runInNewContext(fs.readFileSync(path.join(path.dirname(process.argv[1]),'common.js'),'utf8'),context);
 vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),context);
 (async()=>{
   element('prediction-token').value='synthetic-test-token';
@@ -357,19 +359,11 @@ def test_illustration_assets_are_local_decorative_sized_and_print_hidden():
     common_source = (WEB / "common.js").read_text()
     assert "assets/illustration-empty-pending-evidence-tray.webp" in common_source
     assert 'alt=""' in common_source and 'loading="lazy"' in common_source
-    for script in ("common.js", "attacks.js", "transfer.js", "journey.js", "app.js"):
+    assert common_source.count("<img") == 1
+    for script in ("attacks.js", "transfer.js", "journey.js", "app.js"):
         source = (WEB / script).read_text()
-        if script in {"journey.js", "app.js"}:
-            assert "assets/illustration-empty-pending-evidence-tray.webp" in source
-            assert 'alt=""' in source and 'loading="lazy"' in source
-        else:
-            assert (
-                "shared.empty" in source
-                or "illustration-empty-pending-evidence-tray.webp" in source
-            )
-        assert "<img" not in source.replace(
-            '<img src="assets/illustration-empty-pending-evidence-tray.webp"', ""
-        )
+        assert "shared.empty" in source or "emptyState" in source
+        assert "<img" not in source
     visuals = (WEB / "visuals.css").read_text()
     assert "display: block" in visuals
     assert "max-width: 100%" in visuals

@@ -28,7 +28,6 @@
   if (typeof module !== 'undefined') module.exports = {renderReport,renderMappings,ratio};
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
-  const setBusy = (id, busy) => get(id)?.setAttribute?.('aria-busy', String(busy));
   let reports = [], context = null, request = 0;
   function render() {
     const report = reports[Number(get('transfer-experiment').value)];
@@ -40,17 +39,15 @@
     const refresh = get('transfer-refresh'), select = get('transfer-experiment');
     refresh.disabled = true;
     select.disabled = true;
-    setBusy('transfer-refresh', true);
-    setBusy('transfer-content', true);
+    shared.setBusy('transfer-refresh', true);
+    shared.setBusy('transfer-content', true);
     reports = []; context = null; render();
     get('transfer-state').textContent = 'Loading measured results…';
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(),10000);
     try {
-      const results = await Promise.allSettled(['/v1/attacks','/v1/threat-context'].map(async url => {
-        const response = await fetch(url,{signal:controller.signal,credentials:'omit',redirect:'error'});
-        if (!response.ok) throw Error('API unavailable');
-        return response.json();
-      }));
+      const results = await Promise.allSettled([
+        shared.fetchJson('/v1/attacks'),
+        shared.fetchJson('/v1/threat-context'),
+      ]);
       if (token !== request) return;
       const attacks = results[0].status === 'fulfilled' ? results[0].value : null;
       if (attacks && !Array.isArray(attacks.experiments)) throw Error('Malformed response');
@@ -81,11 +78,10 @@
         retry
       );
     } finally {
-      clearTimeout(timer);
       if (token === request) {
         refresh.disabled = false;
-        setBusy('transfer-refresh', false);
-        setBusy('transfer-content', false);
+        shared.setBusy('transfer-refresh', false);
+        shared.setBusy('transfer-content', false);
       }
     }
   }

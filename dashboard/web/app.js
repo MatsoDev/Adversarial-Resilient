@@ -1,9 +1,9 @@
 'use strict';
-const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) || null;
+const shared = window.ARSM_COMMON;
 const $ = selector => document.querySelector(selector);
-const escape = shared ? shared.esc : value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const num = value => Number(value).toLocaleString('en-US');
-const pct = shared ? shared.pct : value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
+const escape = shared.esc;
+const num = value => shared.number(value, 3);
+const pct = shared.pct;
 const names = {logistic_regression:'Logistic Regression',random_forest:'Random Forest',linear_svm:'Linear SVM',mlp:'Neural Network · MLP'};
 const VALID_PAGES = new Set(['overview', 'models', 'datasets', 'methodology', 'demo']);
 let page = 'overview', generation = 0, runs = [], ember = null, chosenBatch = '', selectedModel = '', selectedDataset = 'ember2018', selectedDoc = 'feasibility', cache = null;
@@ -16,20 +16,11 @@ const titles = {
   demo:['MNIST tooling demonstration','MNIST demonstrates the attack tooling; it is separate from malware results.']
 };
 const crumbNames = {overview:'Overview',models:'Model performance',datasets:'Datasets',methodology:'Methodology',demo:'Tooling demo'};
-const emptyImage = shared ? shared.emptyImage : '<figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure>';
-const setBusy = shared ? shared.setBusy : (element, busy) => element?.setAttribute?.('aria-busy', String(busy));
+const emptyState = shared.emptyState;
+const setBusy = shared.setBusy;
 
 async function api(path) {
-  if (shared) return shared.fetchJson(`/v1/${path}`);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
-  try {
-    const response = await fetch(`/v1/${path}`, {signal:controller.signal, credentials:'omit', redirect:'error'});
-    if (!response.ok) throw Error(`Research API returned ${response.status}`);
-    const payload = await response.json();
-    if (payload == null || typeof payload !== 'object') throw Error('Malformed research response');
-    return payload;
-  } finally { clearTimeout(timer); }
+  return shared.fetchJson(`/v1/${path}`);
 }
 
 function stat(label, value, note, accent = false) {
@@ -44,7 +35,7 @@ function currentRuns() {
 }
 function table(list) {
   if (!list.length) {
-    return `<div class="empty-state">${emptyImage}<p>No completed baseline runs. Process EMBER and run the training command, then refresh.</p></div>`;
+    return emptyState('No completed baseline runs. Process EMBER and run the training command, then refresh.');
   }
   const best = Math.max(...list.map(run => run.metrics.accuracy));
   return `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Historical model validation metrics"><table><caption>Historical model validation metrics</caption><thead><tr><th scope="col">MODEL</th><th scope="col">ACCURACY</th><th scope="col">PRECISION</th><th scope="col">RECALL</th><th scope="col">F1 SCORE</th><th scope="col">ROC-AUC</th><th scope="col">FALSE POSITIVES</th></tr></thead><tbody>${list.map((run, index) => `<tr><td><div class="model-name"><span class="model-icon">0${index + 1}</span>${escape(names[run.model] || run.model)}${run.metrics.accuracy === best ? '<span class="best">BEST ACCURACY</span>' : ''}</div></td>${['accuracy','precision','recall','f1','roc_auc','false_positive_rate'].map(key => `<td>${pct(run.metrics[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;

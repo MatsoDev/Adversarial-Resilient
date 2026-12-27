@@ -2,11 +2,9 @@
 // Submit ordered feature rows as JSON. History stores only batch results.
 (() => {
   const element = id => document.getElementById(id);
-  const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) || null;
-  const esc = shared ? shared.esc : value => String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[char]));
-  const pct = shared ? shared.pct : value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
+  const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) ||
+    (typeof require === 'function' ? require('./common.js') : null);
+  const {esc, pct, setBusy} = shared;
   let identity = null;
   function status(id, message, evidence=false) {
     const target = element(id);
@@ -42,7 +40,6 @@
   }
   const failure = error => error instanceof TypeError || error.name === 'AbortError'
     ? 'Connection failed or timed out. Please retry.' : error.message;
-  const setBusy = (id, busy) => element(id)?.setAttribute?.('aria-busy', String(busy));
   const maxBytes = 2 * 1024 * 1024;
   const byteLength = text => typeof TextEncoder === 'function'
     ? new TextEncoder().encode(text).length : text.length;
