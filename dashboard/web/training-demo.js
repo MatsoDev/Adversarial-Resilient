@@ -39,8 +39,9 @@
   };
 
   const setBarWidths = root => {
-    root?.querySelectorAll('[data-bar-pct]').forEach(el => {
-      const value = Number(el.getAttribute('data-bar-pct'));
+    root?.querySelectorAll('[data-bar-pct],[data-attr-width]').forEach(el => {
+      const attr = el.hasAttribute('data-attr-width') ? 'data-attr-width' : 'data-bar-pct';
+      const value = Number(el.getAttribute(attr));
       const clamped = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
       el.style.width = `${clamped.toFixed(2)}%`;
     });
@@ -124,6 +125,7 @@
     const innerW = w - padL - padR;
     const innerH = h - padT - padB;
     const maxEpochs = trace.training.history.length;
+    const cursorEpoch = Math.max(1, Math.min(activeEpoch ?? maxEpochs, maxEpochs));
     const xPos = ep => padL + ((ep - 1) / Math.max(1, maxEpochs - 1)) * innerW;
     const yPos = val => padT + innerH - ((val - yMin) / Math.max(1e-6, yMax - yMin)) * innerH;
 
@@ -139,15 +141,20 @@
       return `<text class="td-tick" x="${x.toFixed(1)}" y="${h - 8}" text-anchor="middle">${ep}</text>`;
     }).join('');
 
+    const fullPaths = series.map(s => {
+      const pts = s.values.map((val, idx) => `${xPos(idx + 1).toFixed(1)},${yPos(val).toFixed(1)}`).join(' ');
+      return `<polyline class="${s.lineClass} td-series-ghost" points="${pts}"/>`;
+    }).join('');
     const paths = series.map(s => {
-      const visible = s.values.slice(0, activeEpoch);
+      const visible = s.values.slice(0, cursorEpoch);
       const pts = visible.map((val, idx) => `${xPos(idx + 1).toFixed(1)},${yPos(val).toFixed(1)}`).join(' ');
       const lastVal = visible[visible.length - 1];
       const cx = xPos(visible.length).toFixed(1);
       const cy = yPos(lastVal).toFixed(1);
       return `<polyline class="${s.lineClass}" points="${pts}"/>
-        <circle class="${s.dotClass}" cx="${cx}" cy="${cy}" r="3.5"/>`;
+        <circle class="${s.dotClass} td-dot-active" cx="${cx}" cy="${cy}" r="4"/>`;
     }).join('');
+    const cursorX = xPos(cursorEpoch).toFixed(1);
 
     const legendHtml = legend.map(item =>
       `<span class="td-legend-item"><span class="td-swatch ${item.swatchClass}"></span>${esc(item.label)}</span>`
@@ -160,8 +167,11 @@
         <line class="td-axis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}"/>
         <line class="td-axis" x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}"/>
         ${xTicks}
+        <line class="td-epoch-cursor" x1="${cursorX}" y1="${padT}" x2="${cursorX}" y2="${h - padB}"/>
+        ${fullPaths}
         ${paths}
-      </svg>`;
+      </svg>
+      <p class="td-chart-note">${esc(t('Faint lines show the full recorded run; the highlighted points mark the playback epoch.'))}</p>`;
   };
 
   const renderStage2 = () => {
@@ -286,14 +296,26 @@
     byId('td-group-attrib').innerHTML = `<h3>${esc(t('Group attribution share (input × gradient)'))}</h3><div class="td-bar-list">${groupBars}</div>`;
     setBarWidths(byId('td-group-attrib'));
 
+    const maxAbsAttr = Math.max(1e-9, ...trace.attribution.top_features.map(f => Math.abs(f.attribution)));
     const featRows = trace.attribution.top_features.map(f => {
       const dirClass = f.direction === 'malicious' ? 'td-dir-malicious' : 'td-dir-benign';
+      const width = (Math.abs(f.attribution) / maxAbsAttr) * 100;
+      const negWidth = f.attribution < 0 ? width.toFixed(2) : '0';
+      const posWidth = f.attribution >= 0 ? width.toFixed(2) : '0';
       return `<tr>
         <td>${f.index}</td>
         <td dir="ltr">${esc(f.label)}</td>
         <td>${number(f.raw_value, 4)}</td>
         <td>${number(f.standardized_value, 3)}</td>
-        <td class="${dirClass}">${f.attribution >= 0 ? '+' : ''}${number(f.attribution, 4)}</td>
+        <td>
+          <div class="td-attr-wrap">
+            <span class="td-attr-value ${dirClass}" dir="ltr">${f.attribution >= 0 ? '+' : ''}${number(f.attribution, 4)}</span>
+            <span class="td-attr-track" dir="ltr" aria-hidden="true">
+              <span class="td-attr-half td-attr-half-neg"><span class="td-attr-fill is-benign" data-attr-width="${negWidth}"></span></span>
+              <span class="td-attr-half td-attr-half-pos"><span class="td-attr-fill is-malicious" data-attr-width="${posWidth}"></span></span>
+            </span>
+          </div>
+        </td>
       </tr>`;
     }).join('');
     byId('td-feature-attrib').innerHTML = `<h3>${esc(t('Top 10 features by |input × gradient|'))}</h3>
@@ -307,7 +329,9 @@
           <th>${esc(t('Attribution'))}</th>
         </tr></thead>
         <tbody>${featRows}</tbody>
-      </table></div>`;
+      </table></div>
+      <p class="td-chart-note">${esc(t('Bars diverge from zero: negative values push toward benign, positive values toward malicious; scale is relative to the largest |attribution| shown.'))}</p>`;
+    setBarWidths(byId('td-feature-attrib'));
   };
 
   const renderProvenance = () => {

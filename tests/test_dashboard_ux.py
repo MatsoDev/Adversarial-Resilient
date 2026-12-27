@@ -269,7 +269,9 @@ require('./dashboard/web/attacks.js');
   assert.equal(norm.value,'Linf');
   assert.equal(method.value,'all');
   assert.equal(reset.disabled,true);
-  assert.ok(content.innerHTML.includes('Accuracy versus epsilon'));
+  assert.ok(content.innerHTML.includes('Accuracy change versus epsilon'));
+  assert.ok(content.innerHTML.includes('aria-pressed="true">Accuracy change (pp)'));
+  assert.ok(!content.innerHTML.includes('Accuracy (0–100%)'));
 })().catch(error=>{console.error(error);process.exitCode=1;});
 """
     result = subprocess.run(

@@ -37,8 +37,10 @@ and columns are predictions.
 The [cohort analysis](results/sprint7_cohort_analysis.md) documents how these
 counts were recovered. It includes the [confusion matrix and L0 figure](results/sprint7-cohort/cohort_example.png)
 and [all 21 aggregate results](results/sprint7-cohort/cohort_summary.json).
-The Attack comparison page plots accuracy versus ε for recorded FGSM and PGD.
-Positive L2 and L∞ distributions are unavailable in the saved evidence.
+The Attack comparison defaults to accuracy change from clean (percentage points)
+versus ε for recorded FGSM and PGD, with optional zoomed accuracy, ASR and
+perturbation-norm views. Positive L2 and L∞ distributions are unavailable in
+the saved evidence.
 
 The model used above reached **92.1778%** on all 22,500 operating-validation
 rows. The later GPU candidate reached **92.5778%** on that validation

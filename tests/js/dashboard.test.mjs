@@ -199,6 +199,8 @@ test('locale CLDR Arabic plurals, isolate, translate, and Western-numeral time',
   assert.equal(locale.isolate('feature space'), '\u2066feature space\u2069');
   assert.equal(locale.translate('phase1', 'ar'), 'المرحلة الأولى');
   assert.equal(locale.translate('Next: see the change →', 'ar'), 'التالي: عرض التعديل ←');
+  assert.equal(locale.translate('ASR DENOMINATOR', 'en'), 'ASR DENOMINATOR');
+  assert.equal(locale.translate('Attack success rate (ASR)', 'ar'), 'معدّل نجاح الهجوم (ASR)');
   const collisions = locale.copy.filter(([en]) =>
     locale.translate(locale.translate(en, 'ar'), 'en') !== en
   );
@@ -211,7 +213,8 @@ test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
   assert.equal(attacks.selectRows(report, 'L2', 'all').length, 1);
   assert.ok(attacks.seriesKey(report.results[0]).includes('FGSM'));
 
-  const full = attacks.renderReport(report, 'Linf', 'all', 'accuracy-full');
+  const effect = attacks.renderReport(report, 'Linf', 'all');
+  const legacyFull = attacks.renderReport(report, 'Linf', 'all', 'accuracy-full');
   const zoomed = attacks.renderReport(report, 'Linf', 'all', 'accuracy-zoom');
   const asr = attacks.renderReport(report, 'Linf', 'all', 'asr');
   const l2 = attacks.renderReport(report, 'Linf', 'all', 'L2');
@@ -220,8 +223,15 @@ test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
   const cw = attacks.renderReport(report, 'L2', 'all');
   const empty = attacks.renderReport(report, 'Linf', 'CW-L2');
 
-  assert.match(full, /Accuracy versus epsilon/);
+  assert.match(effect, /Accuracy change versus epsilon/);
+  assert.match(effect, /aria-pressed="true">Accuracy change \(pp\)/);
+  assert.match(effect, /0\.78 pp/);
+  assert.match(effect, /ASR 0\.82% \(1\/122\)/);
+  assert.ok(!effect.includes('accuracy-full'));
+  assert.ok(!effect.includes('Accuracy (0–100%)'));
+  assert.match(legacyFull, /aria-pressed="true">Accuracy change \(pp\)/);
   assert.match(zoomed, /Truncated Y-axis/);
+  assert.ok(!zoomed.includes('Full 0–100%'));
   assert.match(asr, /1\/122/);
   assert.match(l2, /mean L2/);
   assert.match(l0, /mean L0/);

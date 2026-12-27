@@ -45,11 +45,49 @@
 </figure>
 </section>
 <nav class="page-toc" aria-label="On this page">
+<a href="#research-flow">Research flow</a>
 <a href="#phase1-demo">Phase 1 demonstration</a>
 <a href="#recorded-case">Recorded case study</a>
 <a href="#dataset-interpretation">Dataset and interpretation</a>
 <a href="#evaluation-objective">Evaluation objective</a>
 </nav>
+<section class="panel research-flow" id="research-flow" aria-labelledby="research-flow-title">
+<h2 id="research-flow-title">Research flow</h2>
+<p>From public EMBER feature records to planned defenses: each stage shows whether evidence is measured, pending or planned.</p>
+<ol class="research-flow-steps" aria-label="Research workflow from EMBER features to planned defenses">
+<li class="research-flow-step">
+<span class="research-flow-index" dir="ltr">01</span>
+<h3>EMBER feature records</h3>
+<p class="evidence-status measured">Measured · dataset</p>
+<p>2,381 numeric features extracted from labeled Windows programs; files are not executed.</p>
+</li>
+<li class="research-flow-step">
+<span class="research-flow-index" dir="ltr">02</span>
+<h3>Detectors</h3>
+<p class="evidence-status measured">Measured · validation</p>
+<p>Classical models and TabularMLP classifiers are trained on feature records and scored on held-out rows.</p>
+</li>
+<li class="research-flow-step">
+<span class="research-flow-index" dir="ltr">03</span>
+<h3>Feature-space attacks</h3>
+<p class="evidence-status exploratory">Measured · exploratory</p>
+<p>FGSM, PGD and CW-L2 modify allowed numeric features to measure induced errors.</p>
+</li>
+<li class="research-flow-step">
+<span class="research-flow-index" dir="ltr">04</span>
+<h3>Transfer and realism</h3>
+<p class="evidence-status pending">Pending</p>
+<p>Real black-box transfer and executable realizability are not yet measured or established.</p>
+</li>
+<li class="research-flow-step">
+<span class="research-flow-index" dir="ltr">05</span>
+<h3>Planned defenses</h3>
+<p class="evidence-status planned">Planned</p>
+<p>Hardened models and comparative defense evaluations will be recorded in later sprints.</p>
+</li>
+</ol>
+<p class="scope-note">The flow shows research scope, not a deployed antivirus pipeline: feature-space changes do not establish a valid executable modification.</p>
+</section>
 <section class="panel phase-panel" id="phase1-demo" aria-labelledby="phase1-title">
 <h2 id="phase1-title">Phase 1 demonstration</h2>
 <p>Review the EMBER dataset and baseline, replay two recorded cases, then compare the cohort results. Feature uploads and history are on Models and data.</p>

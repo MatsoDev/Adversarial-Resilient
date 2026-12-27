@@ -50,7 +50,13 @@
     if (!eligible.length) {
       return '<p>CW-L2 uses optimization parameters and L2 distortion. No epsilon curve applies.</p>';
     }
+    const isDelta = metric === 'accuracy-change';
     const valueOf = row => {
+      if (isDelta) {
+        const clean = row.metrics.clean_accuracy;
+        const attacked = row.metrics.attacked_accuracy;
+        return clean == null || attacked == null ? null : (clean - attacked) * 100;
+      }
       if (metric === 'asr') return row.metrics.attack_success_rate;
       if (metric === 'L0' || metric === 'L2' || metric === 'Linf') return row.metrics.mean_norms[metric];
       return row.metrics.attacked_accuracy;
@@ -58,6 +64,12 @@
     const isPct = metric === 'accuracy' || metric === 'asr';
     const formatVal = row => {
       const value = valueOf(row);
+      if (isDelta) {
+        const asr = row.metrics.attack_success_rate == null
+          ? ''
+          : ` · ASR ${pct(row.metrics.attack_success_rate)} (${row.metrics.successful_attacks}/${row.metrics.asr_denominator})`;
+        return `${value.toFixed(2)} pp${asr}`;
+      }
       if (metric === 'asr') return `${pct(value)} (${row.metrics.successful_attacks}/${row.metrics.asr_denominator})`;
       return isPct ? pct(value) : number(value);
     };
@@ -68,7 +80,9 @@
     const cleanAcc = eligible[0].metrics.clean_accuracy;
     let yMin = 0;
     let yMax = isPct ? 1 : Math.max(...rawValues, 0.001) * 1.15;
-    if (metric === 'accuracy' && zoomed) {
+    if (isDelta) {
+      yMax = Math.max(0.1, Math.ceil(Math.max(...rawValues, 0) * 1.25 * 10) / 10);
+    } else if (metric === 'accuracy' && zoomed) {
       const allAcc = [...rawValues, cleanAcc];
       const lo = Math.min(...allAcc);
       const hi = Math.max(...allAcc);
@@ -88,7 +102,9 @@
     const x = e => 65 + 680 * e / maxE;
     const span = Math.max(yMax - yMin, 1e-9);
     const y = v => 260 - 220 * ((v - yMin) / span);
-    const fmtTick = v => isPct ? `${(v * 100).toFixed(zoomed ? 2 : 0)}%` : number(v);
+    const fmtTick = v => isDelta
+      ? `${v.toFixed(2)} pp`
+      : isPct ? `${(v * 100).toFixed(zoomed ? 2 : 0)}%` : number(v);
     const groups = groupSeries(eligible);
     const describePoint = stackedSummary(eligible, valueOf, formatVal);
 
@@ -102,7 +118,9 @@
     }
     let legend = metric === 'accuracy'
       ? '<p>Dashed black line: accuracy before attack. Series use distinct line patterns; exact values and counts are in the results table.</p>'
-      : '<p>Series use distinct line patterns; exact values and counts are in the results table.</p>';
+      : isDelta
+        ? '<p>Positive values are accuracy lost from clean (clean − attacked), in percentage points (pp). Series use distinct line patterns; exact values and counts are in the results table.</p>'
+        : '<p>Series use distinct line patterns; exact values and counts are in the results table.</p>';
     groups.forEach((values, i) => {
       const valid = values.filter(r => valueOf(r) != null);
       if (!valid.length) return;
@@ -122,9 +140,12 @@
     const xLabel = yLabel ? `ε · standardized model coordinates (${yLabel})` : 'ε · standardized model coordinates';
     body += `<text x="400" y="312" text-anchor="middle">${esc(xLabel)}</text>`;
     const truncNote = zoomed && isPct
-      ? `<p class="axis-warning">Truncated Y-axis (${esc(fmtTick(yMin))}–${esc(fmtTick(yMax))}) to reveal small differences. Switch to Full 0–100% for unscaled magnitude.</p>`
+      ? `<p class="axis-warning">Truncated Y-axis (${esc(fmtTick(yMin))}–${esc(fmtTick(yMax))}) to reveal small differences; exact values are in the results table.</p>`
       : '';
-    return `${truncNote}<p>Accuracy is measured on the same selected rows before and after attack; ε is in standardized model coordinates.</p><div class="attack-chart-scroll" tabindex="0" role="region" aria-label="Scrollable accuracy chart"><svg class="attack-chart" viewBox="0 0 800 330" role="img" aria-label="${esc(ariaLabel)}">${body}</svg></div><p class="point-detail" data-point-detail role="status">Hover or focus a plotted point to inspect all series at that ε.</p><p class="chart-scroll-hint">Scroll the chart horizontally for all epsilon values. Exact values are in the table below.</p>${legend}`;
+    const note = isDelta
+      ? 'Accuracy change is computed on the same selected rows before and after attack (clean − attacked, in percentage points); ε is in standardized model coordinates.'
+      : 'Accuracy is measured on the same selected rows before and after attack; ε is in standardized model coordinates.';
+    return `${truncNote}<p>${note}</p><div class="attack-chart-scroll" tabindex="0" role="region" aria-label="Scrollable chart"><svg class="attack-chart" viewBox="0 0 800 330" role="img" aria-label="${esc(ariaLabel)}">${body}</svg></div><p class="point-detail" data-point-detail role="status" dir="auto">Hover or focus a plotted point to inspect all series at that ε.</p><p class="chart-scroll-hint">Scroll the chart horizontally for all epsilon values. Exact values are in the table below.</p>${legend}`;
   }
   function curve(rows, options = {}) {
     return svgLineChart(rows, {...options, metric: options.metric || 'accuracy'});
@@ -171,7 +192,7 @@
       return `<article class="stat"><div class="stat-label">${esc(r.attack)} · L2 DISTORTION</div><strong>${number(m.mean_norms.L2)}</strong><small>L0: ${number(m.mean_norms.L0)} · L∞: ${number(m.mean_norms.Linf)} · ASR: ${pct(m.attack_success_rate)} (${m.successful_attacks}/${m.asr_denominator})</small></article>`;
     }).join('')}</div>`;
   }
-  function renderReport(experiment, norm, attack, viewMode = 'accuracy-full') {
+  function renderReport(experiment, norm, attack, viewMode = 'accuracy-change') {
     const rows = selectRows(experiment, norm, attack), id = experiment.identity;
     const candidate = experiment.experiment_stage === 'development_candidate_not_frozen';
     const provenance = `<section class="panel"><h2>Comparison identity</h2>
@@ -197,21 +218,25 @@
       html += `<section class="panel"><h2>CW-L2 optimization</h2>${cwSummary(rows)}${curve(rows)}</section>`;
     } else {
       const modeButtons = [
-        ['accuracy-full', 'Accuracy (0–100%)'],
+        ['accuracy-change', 'Accuracy change (pp)'],
         ['accuracy-zoom', 'Accuracy (zoomed)'],
         ['asr', 'ASR vs. ε'],
         ['L2', 'Mean L2 norm'],
         ['L0', 'Mean L0 norm'],
         ['Linf', 'Mean L∞ norm'],
-      ].map(([mode, title]) => `<button type="button" data-chart-mode="${mode}" aria-pressed="${String(viewMode === mode)}">${title}</button>`).join('');
-      const chartHtml = viewMode === 'accuracy-zoom'
-        ? curve(rows, {zoomed: true})
-        : viewMode === 'asr'
-          ? svgLineChart(rows, {metric: 'asr', zoomed: true, yLabel: 'ASR', ariaLabel: 'ASR versus epsilon; exact counts in the results table'})
-          : viewMode === 'L2' || viewMode === 'L0' || viewMode === 'Linf'
-            ? svgLineChart(rows, {metric: viewMode, yLabel: `mean ${viewMode === 'Linf' ? 'L∞' : viewMode}`, ariaLabel: `Mean ${viewMode === 'Linf' ? 'L∞' : viewMode} perturbation versus epsilon; exact values in the results table`})
-            : curve(rows);
-      html += `<section class="panel"><h2>Accuracy versus epsilon</h2><div class="chart-controls" role="group" aria-label="Chart metric and scale">${modeButtons}</div>${chartHtml}</section>`;
+      ];
+      const mode = modeButtons.some(([key]) => key === viewMode) ? viewMode : 'accuracy-change';
+      const buttonsHtml = modeButtons
+        .map(([key, title]) => `<button type="button" data-chart-mode="${key}" aria-pressed="${String(mode === key)}">${title}</button>`)
+        .join('');
+      const chartHtml = mode === 'accuracy-change'
+        ? svgLineChart(rows, {metric: 'accuracy-change', ariaLabel: 'Accuracy change from clean versus epsilon; exact values and counts in the results table'})
+        : mode === 'accuracy-zoom'
+          ? curve(rows, {zoomed: true})
+          : mode === 'asr'
+            ? svgLineChart(rows, {metric: 'asr', zoomed: true, yLabel: 'ASR', ariaLabel: 'ASR versus epsilon; exact counts in the results table'})
+            : svgLineChart(rows, {metric: mode, yLabel: `mean ${mode === 'Linf' ? 'L∞' : mode}`, ariaLabel: `Mean ${mode === 'Linf' ? 'L∞' : mode} perturbation versus epsilon; exact values in the results table`});
+      html += `<section class="panel"><h2>Accuracy change versus epsilon</h2><div class="chart-controls" role="group" aria-label="Chart metric and scale">${buttonsHtml}</div>${chartHtml}</section>`;
     }
     html += '<section class="panel"><details open><summary>Measured results table and provenance</summary><p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap attack-summary-table" tabindex="0" role="region" aria-label="Clean versus attacked · measured results"><table><caption>Clean versus attacked · measured results</caption><thead><tr><th scope="col">ATTACK / PARAMETERS</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">ASR / COUNTS</th><th scope="col">MEAN L0 / L2 / L∞</th><th scope="col">PROVENANCE / CROSS-CHECK</th></tr></thead><tbody>';
     rows.forEach(r => {
@@ -232,12 +257,12 @@
   if (typeof module !== 'undefined') module.exports = {selectRows, seriesKey, curve, svgLineChart, renderDefenseComparison, renderReport};
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
-  let reports = [], request = 0, viewMode = 'accuracy-full';
+  let reports = [], request = 0, viewMode = 'accuracy-change';
   function updateReset() {
     const reset = get('attack-reset');
     if (!reset) return;
     reset.disabled = !reports.length ||
-      (get('attack-experiment').value === '0' && get('attack-norm').value === 'Linf' && get('attack-method').value === 'all' && viewMode === 'accuracy-full');
+      (get('attack-experiment').value === '0' && get('attack-norm').value === 'Linf' && get('attack-method').value === 'all' && viewMode === 'accuracy-change');
   }
   function wireChartControls() {
     const container = get('attack-content');
@@ -319,7 +344,7 @@
     get('attack-experiment').value = '0';
     get('attack-norm').value = 'Linf';
     get('attack-method').value = 'all';
-    viewMode = 'accuracy-full';
+    viewMode = 'accuracy-change';
     render();
   };
   get('attack-refresh').onclick = load;

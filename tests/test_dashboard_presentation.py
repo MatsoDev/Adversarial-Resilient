@@ -232,6 +232,9 @@ const html=renderReport(report,'Linf','all');
 assert.ok(html.includes('<caption>Clean versus attacked'));
 assert.ok(html.includes('<th scope="col">'));
 assert.ok(html.includes('does not establish a valid executable modification'));
+assert.ok(html.includes('aria-pressed="true">Accuracy change (pp)'));
+assert.ok(html.includes('10.00 pp'));
+assert.ok(!html.includes('Accuracy (0–100%)'));
 """
     result = subprocess.run(
         [shutil.which("node"), "-e", script, str(WEB / "attacks.js")],
@@ -372,6 +375,29 @@ def test_illustration_assets_are_local_decorative_sized_and_print_hidden():
     mobile = re.search(r"@media \(max-width: 760px\)\s*\{(.*?)\n\}", visuals, re.DOTALL)
     assert mobile and ".page-heading > div { flex: 0 1 auto; }" in mobile.group(1)
     assert "scaleX" not in visuals and "rotate" not in visuals
+
+
+def test_overview_research_flow_marks_measured_pending_and_planned_stages():
+    html = (WEB / "index.html").read_text()
+    assert 'id="research-flow"' in html
+    assert 'href="#research-flow"' in html
+    ordered = [
+        "EMBER feature records",
+        "Detectors",
+        "Feature-space attacks",
+        "Transfer and realism",
+        "Planned defenses",
+    ]
+    positions = [html.index(label) for label in ordered]
+    assert positions == sorted(positions)
+    for status in (
+        "Measured · dataset",
+        "Measured · validation",
+        "Measured · exploratory",
+        'evidence-status pending">Pending',
+        'evidence-status planned">Planned',
+    ):
+        assert status in html
 
 
 def test_threat_context_uses_formal_arabic_and_static_assets_cache():

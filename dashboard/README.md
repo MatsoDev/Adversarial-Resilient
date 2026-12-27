@@ -1,18 +1,22 @@
 # dashboard/ — HTML research dashboard
 
 Sprint 5 adds `/dashboard/attacks.html`: a read-only completed-experiment
-explorer with exact cohort selection, norm/attack filters, accuracy curves,
-ASR counts and ART/CleverHans provenance. Missing measured reports stay pending.
-See [Sprint 5](../docs/sprint5.md) for prerequisites and commands.
+explorer with exact cohort selection, norm/attack filters, accuracy-change and
+attack-effect curves, ASR counts and ART/CleverHans provenance. Missing measured
+reports stay pending. See [Sprint 5](../docs/sprint5.md) for prerequisites and
+commands.
 
 ## Current UI: HTML / CSS / JavaScript
 
 FastAPI serves the primary dashboard at **/dashboard/**. Research overview
-(`index.html`, `journey.js`) shows a guided replay and a searchable catalogue.
-`attacks.html` shows attack comparisons, `transfer.html` shows threat context and
+(`index.html`, `journey.js`) shows a research-flow diagram, a guided replay and
+a searchable catalogue. `attacks.html` shows attack comparisons with an
+accuracy-change effect chart by default, `transfer.html` shows threat context and
 transfer evidence, and `research.html` shows models, data and gated prediction.
 The overview also links a separate `training-demo.html` before/after training
-walkthrough (`training-demo.js`, `training-demo.css`). The four navigation pages
+walkthrough (`training-demo.js`, `training-demo.css`): stage two keeps the full
+recorded curves visible while highlighting the playback epoch, and stage three
+pairs top-feature attributions with diverging bars. The four navigation pages
 and the training demo use the shared English/Arabic controls (injected by
 `locale.js`), light theme and release label from `release.js`. The UI reads
 `/v1/*` on the same origin:

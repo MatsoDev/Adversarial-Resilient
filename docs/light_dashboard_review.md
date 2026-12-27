@@ -46,7 +46,10 @@ scroll hints at narrow widths and exact-data tables beside charts.
 
 The overview defines adversarial examples and distinguishes a recorded
 feature-space case from a live experiment, with an **On this page** table of
-contents linking its major sections. A project-reference status strip states
+contents linking its major sections. A five-stage research-flow diagram shows
+the path from EMBER feature records through detectors, feature-space attacks,
+transfer/realism and planned defenses, marking each stage as measured,
+pending or planned. A project-reference status strip states
 that results are exploratory and limited to feature space, real transfer is
 pending, the frozen benchmark is not yet accepted, and defenses are planned.
 It describes the **current reference evidence**, not a live approval or the
@@ -58,8 +61,11 @@ underlying research documentation together.
 Attack filters and the detailed results table use native disclosures. The
 filter group has a visible legend, associated labels and an explicit reset
 action whose enabled state follows the selected filters; result updates
-announce through the existing live region. Chart series have line patterns or
-bar hatching in addition to color. The MNIST figure has an accompanying table,
+announce through the existing live region. The attack comparison defaults to an
+accuracy-change effect-size chart (clean minus attacked, in percentage points),
+with optional zoomed-accuracy, ASR and perturbation-norm views; the full-scale
+0–100% accuracy view has been removed. Chart series have line patterns or bar
+hatching in addition to color. The MNIST figure has an accompanying table,
 an unavailable-figure fallback and a warning that historical Sprint 1
 `attack_success_rate` fields represent overall adversarial error, not the
 conditional ASR used in current experiments. This clarification comes from

@@ -25,10 +25,13 @@ historical.
 The label identifies the dashboard release. Use the handoff commands to
 update `main` and the [progress tracker](progress.md) to check model acceptance.
 
-- Landing page: project introduction and a three-step interactive recorded
-  walkthrough (original sample → change → result), with next/back/restart.
-  Scores, attack settings and cohort statistics are optional details. An FAQ
-  explains EMBER, company use and limits without requiring ML knowledge.
+- Landing page: project introduction, a five-stage research-flow diagram
+  (EMBER feature records → detectors → feature-space attacks → transfer and
+  realism → planned defenses) with measured, pending and planned evidence
+  labels, and a three-step interactive recorded walkthrough (original sample →
+  change → result), with next/back/restart. Scores, attack settings and cohort
+  statistics are optional details. An FAQ explains EMBER, company use and limits
+  without requiring ML knowledge.
 - `attacks.html`: Detailed attack comparison and provenance.
 - `transfer.html`: Threat context, matched white-box/transfer table, proposed
   mappings and four separate realism statuses. Missing transfer evidence is pending.

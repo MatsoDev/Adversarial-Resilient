@@ -209,9 +209,13 @@ try {
   await saveShot('desktop-index-ar');
   console.log(`OK Arabic catalogue search 'ناجح' => ${arCheck.itemCount} items (${arCheck.countText})`);
 
-  // Verify attacks.html print beforeprint/afterprint opens details + zoom toggle works
+  // Verify attacks.html defaults to effect size, keeps zoom + print behavior
   await goto(`${BASE}/dashboard/attacks.html`);
   const attacksCheck = await cdp.eval(`(() => {
+    const defaultMode = document.querySelector('[data-chart-mode][aria-pressed="true"]')?.dataset.chartMode;
+    const legacyFull = Boolean(document.querySelector('[data-chart-mode="accuracy-full"]'));
+    const asrButton = document.querySelector('[data-chart-mode="asr"]')?.textContent || '';
+    const effectText = document.querySelector('.attack-chart')?.textContent || '';
     document.querySelector('[data-chart-mode="accuracy-zoom"]')?.click();
     const hasTrunc = Boolean(document.querySelector('.axis-warning'));
     const allDetails = [...document.querySelectorAll('main details')];
@@ -220,13 +224,34 @@ try {
     const openedCount = allDetails.filter(d => d.open).length;
     window.dispatchEvent(new Event('afterprint'));
     const closedCount = allDetails.filter(d => !d.open).length;
-    return {hasTrunc, total: allDetails.length, openedCount, closedCount};
+    return {defaultMode, legacyFull, asrButton, effectText, hasTrunc, total: allDetails.length, openedCount, closedCount};
   })()`);
+  assert.equal(attacksCheck.defaultMode, 'accuracy-change', 'effect-size chart should be default');
+  assert.equal(attacksCheck.legacyFull, false, 'full-scale accuracy mode should be removed');
+  assert.ok(!/Attack success rate/.test(attacksCheck.asrButton), 'English ASR label should not be expanded in place');
+  assert.match(attacksCheck.effectText, /pp/, 'default chart should use percentage-point effect values');
   assert.equal(attacksCheck.hasTrunc, true, 'zoom toggle should show truncated axis warning');
   assert.equal(attacksCheck.openedCount, attacksCheck.total, 'beforeprint must open all details');
   assert.equal(attacksCheck.closedCount, attacksCheck.total, 'afterprint must restore closed details');
   await saveShot('desktop-attacks-zoom-ar');
-  console.log(`OK attacks.html zoom + beforeprint/afterprint (${attacksCheck.openedCount}/${attacksCheck.total} details)`);
+  console.log(`OK attacks.html effect default + zoom + beforeprint/afterprint (${attacksCheck.openedCount}/${attacksCheck.total} details)`);
+
+  // Verify training-demo full-run chart context and diverging attribution bars
+  await goto(`${BASE}/dashboard/training-demo.html`);
+  const trainingCheck = await cdp.eval(`(() => {
+    document.getElementById('td-tab-2')?.click();
+    const ghostLines = document.querySelectorAll('#td-loss-chart .td-series-ghost, #td-prob-chart .td-series-ghost').length;
+    const activeDots = document.querySelectorAll('#td-loss-chart .td-dot-active, #td-prob-chart .td-dot-active').length;
+    document.getElementById('td-tab-3')?.click();
+    const attrBars = document.querySelectorAll('#td-feature-attrib .td-attr-track').length;
+    const widths = [...document.querySelectorAll('#td-feature-attrib [data-attr-width]')].map(el => parseFloat(el.style.width));
+    return {ghostLines, activeDots, attrBars, hasWidth: widths.some(w => w > 0)};
+  })()`);
+  assert.equal(trainingCheck.ghostLines, 4, 'both stage 2 charts should show faint full-run curves');
+  assert.equal(trainingCheck.activeDots, 4, 'both stage 2 charts should highlight the active epoch');
+  assert.ok(trainingCheck.attrBars >= 10, 'stage 3 should render diverging attribution bars');
+  assert.equal(trainingCheck.hasWidth, true, 'attribution bars should have non-zero widths');
+  console.log(`OK training-demo full curves + diverging attribution bars (${trainingCheck.attrBars} rows)`);
 
   // Verify research.html Methodology rendered Markdown view + Raw toggle + URL sync
   await cdp.eval(`localStorage.removeItem('arsm-language')`);

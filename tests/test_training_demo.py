@@ -134,7 +134,15 @@ def test_training_demo_page_and_assets_served_with_csp_and_theme_tokens():
     assert not re.search(r"<style\b", html)
 
     # All colours in training-demo.css must come from theme.css tokens.
-    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", css_path.read_text(encoding="utf-8"))
+    css = css_path.read_text(encoding="utf-8")
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", css)
+    js = js_path.read_text(encoding="utf-8")
+    # Stage 2 keeps the full recorded curve visible and highlights the playback epoch.
+    assert "td-series-ghost" in js and "td-epoch-cursor" in js and "td-dot-active" in js
+    assert ".td-series-ghost" in css and ".td-epoch-cursor" in css
+    # Stage 3 attribution rows pair signed values with diverging bars.
+    assert "data-attr-width" in js and "td-attr-track" in js and "td-attr-half-neg" in js
+    assert ".td-attr-track" in css and ".td-attr-half-neg" in css
 
     # Linked from index.html overview page.
     assert 'href="training-demo.html"' in (WEB / "index.html").read_text(encoding="utf-8")

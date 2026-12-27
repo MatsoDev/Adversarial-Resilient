@@ -168,7 +168,7 @@ html[lang="ar"] .research-status strong { font-family: var(--font-arabic-sans); 
   :is(.evidence-status, nav :is(a, button), .panel, .stat, .callout, .scope-note,
     .readiness, .tabs, .walkthrough-tabs, .table-wrap, .decision, .truth,
     .feature-context, .takeaway, .next-defense, .matrix div, .empty-state,
-    .project-primer article, .page-toc a, .plain-faq details,
+    .project-primer article, .research-flow-step, .page-toc a, .plain-faq details,
     .requirements-list .requirement, #transfer-mappings article, .compact-disclosure) {
     border: 1px solid CanvasText;
   }
@@ -194,14 +194,14 @@ html[lang="ar"] .research-status strong { font-family: var(--font-arabic-sans); 
   }
   .guided-story [data-stage][hidden], .td-stage[hidden] { display: block !important; }
   .panel, .stat, .callout, .scope-note, .readiness, .table-wrap, .chart-scroll,
-  .attack-chart-scroll, .project-primer article, .requirements-list .requirement,
+  .attack-chart-scroll, .project-primer article, .research-flow-step, .requirements-list .requirement,
   #transfer-mappings article, .decision, .truth, .feature-context, .takeaway,
   .next-defense, .plain-faq details, figure {
     box-shadow: none;
     break-inside: avoid;
   }
   .panel, .stat, .callout, .scope-note, .readiness, .project-primer article,
-  .requirements-list .requirement, #transfer-mappings article {
+  .research-flow-step, .requirements-list .requirement, #transfer-mappings article {
     border: 1px solid var(--border-strong);
   }
   a { color: var(--text-primary); }

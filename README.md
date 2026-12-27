@@ -26,16 +26,19 @@ see the [development guide](docs/development.md).
 
 ## Dashboard
 
-![Research overview showing the Phase 1 demonstration and recorded case links](docs/figures/dashboard/research-overview.png)
+![Research overview showing the research flow from EMBER feature records to planned defenses](docs/figures/dashboard/research-overview.png)
 
-![Attack comparison showing cohort statistics and the recorded accuracy-versus-epsilon chart](docs/figures/dashboard/attack-comparison.png)
+![Attack comparison showing cohort statistics and the default accuracy-change-versus-epsilon effect chart](docs/figures/dashboard/attack-comparison.png)
+
+The attack comparison defaults to accuracy change from clean in percentage points,
+with optional zoomed-accuracy, ASR and perturbation-norm views.
 
 Follow the [Phase 1 walkthrough](docs/sprint8_demo.md) to replay cases and export the cohort CSV.
 The overview also links a **Before & after training demo**
 (`/dashboard/training-demo.html`) that replays a recorded CPU `TabularMLP` trace
 and the same held-out input before and after training.
 
-![Before and after training demo showing the same held-out EMBER probe predicted malicious before training and benign after training, with input × gradient attribution](docs/figures/dashboard/training-demo-after.png)
+![Before and after training demo showing the same held-out EMBER probe predicted malicious before training and benign after training, with input × gradient attribution bars](docs/figures/dashboard/training-demo-after.png)
 
 Run `make check` and, for browser UI changes, `make js-check js-test` before
 contributing. See the [contribution guide](CONTRIBUTING.md)

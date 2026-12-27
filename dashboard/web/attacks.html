@@ -76,6 +76,7 @@
 <section class="panel">
 <h2>Metric definitions</h2>
 <p><strong>Accuracy:</strong> correct decisions ÷ all evaluated rows. Clean and attacked scores use the same rows.</p>
+<p><strong>Accuracy change:</strong> clean accuracy minus attacked accuracy, in percentage points (pp). Positive values show accuracy lost to the attack; ε is in standardized model coordinates.</p>
 <p><strong>ASR:</strong> originally correct decisions made incorrect ÷ originally correct decisions. Both benign and malicious rows are included; this is untargeted error induction, not a malware-only evasion rate. An empty denominator is unavailable.</p>
 <p><strong>Perturbations:</strong> mean L0 (changed coordinates above 10⁻⁶), L2 and L∞ across all evaluated rows, in signed-log1p standardized model coordinates. Epsilon is not a percentage or a raw byte budget.</p>
 <p><strong>Constraints:</strong> bounds, immutable masks and integer counts are feature-space approximations. They do not establish a valid executable. CW-L2 is projected after generation and is not a constrained optimum.</p>
