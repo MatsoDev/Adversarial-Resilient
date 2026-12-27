@@ -7,7 +7,10 @@ read-only FastAPI artifact routes, classical/MLP training and recorded EMBER
 validation runs, CPU MLP/CNN tuning/calibration and gated feature prediction.
 FastAPI serves the HTML/CSS/JS dashboard at `/dashboard/`. The Sprint 8 release
 on `main` includes a Phase 1 walkthrough, a recorded case catalogue and case
-links. `dashboard/app.py` remains the legacy Streamlit reference.
+links; the overview also links a separate before/after training demo
+(`/dashboard/training-demo.html`) backed by `/v1/training-demo` and the
+committed `docs/results/training_demo_trace.json`. `dashboard/app.py` remains
+the legacy Streamlit reference.
 See [team handoff](docs/team_handoff.md).
 Sprint 2 supplies cleaned/versioned datasets, loaders, EDA and manifests.
 See docs/progress.md and docs/sprint4_report.md for M1 status; implemented
@@ -59,11 +62,15 @@ make test               # pytest (synthetic fixtures; no datasets needed)
 make coverage           # pytest + line/branch coverage (CI runs this)
 make check              # lint + test
 make security           # pip-audit + bandit (also a CI job)
+make js-check           # node --check over dashboard/web/*.js
+make js-test            # Node helper tests with coverage (Node optional locally)
 make docker-build docker-scan  # build + Trivy scan of fixed HIGH/CRITICAL
 make format             # rewrite files with ruff format
 make demo               # scripts/art_quickstart.py --fast (real MNIST, minutes)
 python -m pytest tests/test_art_quickstart_smoke.py  # isolated synthetic demo check
 python -m pytest tests/test_architecture.py tests/test_docs_links.py tests/test_repository_hygiene.py -q
+python -m scripts.generate_training_demo  # regenerate committed training demo trace
+node tests/e2e/verify_dashboard.mjs http://127.0.0.1:8000  # headless Chromium CDP (Node 22+)
 make data               # full EMBER + CICIDS preprocessing (needs local raw data)
 make data-smoke         # deterministic 2000-row subset into /tmp
 make eda                # regenerate docs/results/data_eda.json + figures/report
@@ -73,9 +80,10 @@ make dashboard                                # same app on 8501; alternative, n
 docker compose up --build                      # api + dashboard + mlflow (.env first)
 ```
 
-CI (`.github/workflows/ci.yml`) runs `make lint`, `make coverage`, `make security`
-on Python 3.11, plus `docker build`; keep all green. `make lint` includes
-formatting, so run it before every commit.
+CI (`.github/workflows/ci.yml`) runs `make lint`, `make js-check`, `make js-test`
+and `make coverage` on Python 3.11/Node 20, `make security`, `docker build` with
+a Trivy scan, and a separate Node 22 headless Chromium E2E job; keep all green.
+`make lint` includes formatting, so run it before every commit.
 
 ## Architectural rules (do not violate)
 
@@ -111,8 +119,10 @@ formatting, so run it before every commit.
   and `docs/figures/art_*.png` are produced by `scripts/art_quickstart.py`
   (`make demo`). `docs/results/data_eda.json`, `docs/figures/data_*.png`,
   `docs/data/eda_report.md`, and `docs/data/manifests/*.json` are produced by
-  `scripts/eda_datasets.py` / full `scripts/preprocess.py` runs. All are
-  intentionally committed; regenerate, don't edit.
+  `scripts/eda_datasets.py` / full `scripts/preprocess.py` runs.
+  `docs/results/training_demo_trace.json` is produced by
+  `scripts/generate_training_demo.py` (offline educational demo, not the frozen
+  baseline). All are intentionally committed; regenerate, don't edit.
 - `docs/results/baseline_reference.json` is committed measured evidence, not a
   scratch output. Preserve its scores/provenance; local comparison JSON belongs
   in ignored `docs/results/baselines/`.

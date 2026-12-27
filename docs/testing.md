@@ -13,6 +13,8 @@ From the repository root, with the virtual environment active (or use
 make test                 # full suite; synthetic fixtures, no datasets needed
 make coverage             # same suite + line/branch coverage report
 make lint                 # ruff check + ruff format --check
+make js-check             # node --check over dashboard/web/*.js
+make js-test              # Node helper tests with coverage (Node optional)
 make security             # dependency audit + static security scan
 make check                # lint + test (run before pushing)
 
@@ -28,14 +30,15 @@ The default suite does not download MNIST or read the raw EMBER/CICIDS
 datasets. Three optional real-data checks are skipped unless
 `RUN_REAL_DATA_TESTS=1` is set (see below).
 Three CleverHans cross-check cases also skip without its optional torch backend.
-Nine component tests skip without Node.js. They cover prediction, the attack
-explorer, the journey, presentation copy and transfer rendering. Filesystem
-checks can also skip on unsupported platforms. Use `-rs` to see skip reasons.
+Node-backed component cases skip without Node.js; they cover prediction, the
+attack explorer, the journey, transfer rendering, presentation/UX copy and web
+security helpers. Filesystem checks can also skip on unsupported platforms. Use
+`-rs` to see skip reasons.
 
-Success means no failures and no unexpected skips. The 2026-11-17 Linux baseline
-was **468 passed, 6 skipped**, with Node available, CleverHans absent and real-data
-opt-ins unset; coverage rounded to **88%**. Current verification is recorded in
-[the documentation audit](documentation_audit.md), not inferred from older sprint counts.
+Success means no failures and no unexpected skips. The 2026-12-27 Linux baseline
+was **682 passed, 6 skipped**, with Node v22 available, CleverHans absent and
+real-data opt-ins unset; combined Python line/branch coverage was **87%**
+(`make coverage`). Node helper tests are separate (`make js-test`).
 
 ## Test layout
 
@@ -57,6 +60,10 @@ opt-ins unset; coverage rounded to **88%**. Current verification is recorded in
 | `tests/test_dashboard_app.py` | Legacy Streamlit behavior with a fake `st` module and AppTest navigation/error checks |
 | `tests/test_dashboard_entrypoint.py` | Real legacy Streamlit process and script-health check |
 | `tests/test_html_dashboard.py` | Primary HTML/assets delivery and separate CSP |
+| `tests/test_training_demo.py` | Training demo feature labels, deterministic synthetic trace, `/v1/training-demo` validation/missing/nonfinite routes, page assets/CSP/tokens and committed trace |
+| `tests/test_dashboard_presentation.py` | Static navigation/CSP/assets, light palette contrast, bilingual copy round-trips and prediction states; Node checks skip without Node |
+| `tests/test_dashboard_ux.py` | Static accessibility/responsive/print/loading/offline states plus Node-backed language, transfer, attack and prediction checks |
+| `tests/test_web_security.py` | HTML escaping, CSV formula neutralization, URL allowlist and dashboard security regressions; Node checks skip without Node |
 | `tests/test_sprint4_ui.py` | Prediction JavaScript component with a minimal DOM; skips if Node is absent |
 | `tests/test_attacks.py` | Synthetic configuration, policy projection, paired metrics, report validation, frozen/candidate harness and artifact listing; three optional CleverHans cases |
 | `tests/test_run_attacks_cli.py` | CLI defaults, ordered attack grids, candidate/backend flag forwarding, parser and failure exits; experiment execution is stubbed, not a real attack run |
@@ -179,11 +186,15 @@ is needed to view the committed cross-check results.
 
 ## CI and expected results
 
-[`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs `make lint`,
-`make coverage`, and `make security` on Python 3.11, plus `docker build` and a
-Trivy scan (`make docker-scan`). The local equivalents are `make check`,
-`make coverage`, `make security`, `make docker-build`, and `make docker-scan`.
-Coverage is reported as a diagnostic; there is no arbitrary global threshold.
+[`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs a lint/test job
+(`make lint`, `make js-check`, `make js-test`, and `make coverage` on Python 3.11
+with Node 20), a security job (`make security`), a Docker job (`docker build` and
+`make docker-scan`), and a separate E2E job (Python 3.11, Node 22) that starts a
+local uvicorn server and runs `node tests/e2e/verify_dashboard.mjs`. The local
+equivalents are `make check`, `make js-check js-test`, `make coverage`,
+`make security`, `make docker-build`, and `make docker-scan`; the browser
+verifier is optional locally. Coverage is reported as a diagnostic; there is no
+arbitrary global threshold.
 
 The security job installs the pinned tools in `requirements-security.txt`.
 `make security` still audits `requirements-dev.txt` and its included
@@ -225,19 +236,14 @@ unit/integration markers. From the repository root:
 ```
 
 All groups must have no failures, with only the documented optional skips.
-Check the seven shipped JavaScript files directly:
+Check every shipped JavaScript file with:
 
 ```bash
-node --check dashboard/web/app.js
-node --check dashboard/web/prediction.js
-node --check dashboard/web/attacks.js
-node --check dashboard/web/journey.js
-node --check dashboard/web/locale.js
-node --check dashboard/web/release.js
-node --check dashboard/web/transfer.js
+make js-check
 ```
 
-Success means all seven commands exit 0 without output.
+Success means `node --check` exits 0 for each `dashboard/web/*.js` file without
+output.
 
 The prediction integration tests load actual CPU torch checkpoints, assert known
 temperature-calibrated probabilities and labels (including equality at 0.5), and
@@ -246,9 +252,16 @@ so one failure cannot hide later cases behind an exhausted query budget.
 Manifest tests distinguish the general optional-hash contract from mandatory
 SHA-256 verification at Sprint 4 training, held-out test and inference boundaries.
 
-The Node cases use pure helpers or minimal DOMs, not a real browser; there is no
-browser end-to-end runner. No separate type checker is configured. Ruff, pytest coverage,
-Bandit, dependency auditing and the Docker build remain the existing quality gates.
+The Node component cases use pure helpers or minimal DOMs; `make js-test` runs
+the helper tests under `tests/js/`. Browser-level coverage is a separate,
+zero-dependency headless Chromium CDP verifier: `tests/e2e/verify_dashboard.mjs`
+(Node 22+; requires a Chromium/Chrome binary or `CHROME_PATH`) checks the four
+navigation routes at desktop/tablet/mobile widths, Arabic catalogue search and
+CLDR plurals, attacks print/zoom handling, rendered Methodology Markdown and
+runtime exceptions. Pass `--screenshots=<dir>` to save captures; CI runs it in
+the E2E job against a local uvicorn server. No separate type checker is
+configured. Ruff, pytest coverage, Bandit, dependency auditing and the Docker
+build remain the existing quality gates.
 
 The architecture check inspects static absolute imports, including deferred and
 type-checking imports; it does not police dynamic imports or filesystem access.

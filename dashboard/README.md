@@ -11,8 +11,11 @@ FastAPI serves the primary dashboard at **/dashboard/**. Research overview
 (`index.html`, `journey.js`) shows a guided replay and a searchable catalogue.
 `attacks.html` shows attack comparisons, `transfer.html` shows threat context and
 transfer evidence, and `research.html` shows models, data and gated prediction.
-All four pages use the shared English/Arabic controls, light theme and release
-label from `release.js`. The UI reads `/v1/*` on the same origin:
+The overview also links a separate `training-demo.html` before/after training
+walkthrough (`training-demo.js`, `training-demo.css`). The four navigation pages
+and the training demo use the shared English/Arabic controls (injected by
+`locale.js`), light theme and release label from `release.js`. The UI reads
+`/v1/*` on the same origin:
 
 - `common.js` — shared HTML escaping (`esc`), CSV formula neutralization
   (`csvCell` / `formatCsv` / `downloadCsv`), timeout/abort-aware `fetchJson`
@@ -22,8 +25,13 @@ label from `release.js`. The UI reads `/v1/*` on the same origin:
   `innerHTML`, no raw HTML passthrough, HTTPS allowlisted GitHub links only)
   powering the **Formatted view** / **Raw Markdown** toggle on Methodology.
 - `GET /v1/status` — artifact-driven research maturity endpoint feeding the
-  shared status strip on all four pages (falling back to the static SSR strip
-  if unavailable).
+  shared status strip on all pages (falling back to the static SSR strip if
+  unavailable).
+- `GET /v1/training-demo` — validated offline educational trace from
+  `docs/results/training_demo_trace.json`, powering the three-stage before,
+  during and after training demo. It is not the frozen baseline; see
+  [development](../docs/development.md#training-demo-trace) to regenerate it.
+
 From the repository root with the environment active:
 
 ```bash
@@ -47,10 +55,10 @@ labels. Readable cards, grouped charts, dataset pages and model error matrices
 present summary metrics, while detailed metadata, methodology source documents
 and authenticated prediction payloads remain in expandable `<pre>` blocks.
 
-The shared light-only design system uses tokens in `theme.css` (warm paper/ink palette, spacing, serif/sans type, near-square radius and evidence-status styles) and layout/components in `styles.css`.
+The shared light-only design system uses tokens in `theme.css` (neutral paper/pale-gray palette, deep-blue interaction accent, hairline rules, one local system sans stack with mono identifiers and a separate Arabic sans stack, near-square radius, no shadows, spacing and evidence-status styles) and layout/components in `styles.css`; page sheets contain route-specific rules only.
 Every page starts with a static skip link and a focusable `main#main-content`;
-the sidebar collapses into a stacked top navigation below `960px`, with a
-two-column view menu at `760px` and below. The overview includes an **On this page** table of contents.
+the sidebar becomes a stacked top navigation at `960px` and narrower, with
+two-column navigation and Models/data view menus at `760px` and below. The overview includes an **On this page** table of contents.
 Loading, empty, offline and prediction-gate states announce through live regions
 with `aria-busy`; buttons are disabled only while their request is in flight, and
 wide tables/charts remain keyboard-scrollable regions with exact-data tables and
@@ -118,7 +126,7 @@ absolute same-origin `/v1/*` and `/predict` paths. `API_URL` does not change the
 Serve at `/dashboard/` (including the trailing slash for relative assets).
 
 ```bash
-python -m pytest tests/test_html_dashboard.py tests/test_sprint4_ui.py tests/test_attacks_ui.py tests/test_journey.py tests/test_transfer_ui.py tests/test_dashboard_presentation.py tests/test_dashboard_ux.py tests/test_dashboard_security.py tests/test_web_security.py -q
+python -m pytest tests/test_html_dashboard.py tests/test_sprint4_ui.py tests/test_attacks_ui.py tests/test_journey.py tests/test_transfer_ui.py tests/test_training_demo.py tests/test_dashboard_presentation.py tests/test_dashboard_ux.py tests/test_dashboard_security.py tests/test_web_security.py -q
 make js-check
 make js-test
 node tests/e2e/verify_dashboard.mjs http://127.0.0.1:8000
@@ -154,7 +162,7 @@ Automated checks (pytest, Node unit/coverage tests, and headless Chromium CDP)
 do not replace the following manual reviews. Keep items unchecked until a human
 actually verifies them:
 
-- [ ] **Native Arabic supervisor review:** terminology accuracy, formal tone, bidi ordering, and technical English term isolation on all four pages.
+- [ ] **Native Arabic supervisor review:** terminology accuracy, formal tone, bidi ordering, and technical English term isolation on all dashboard pages, including the training demo.
 - [ ] **Screen-reader walkthrough (NVDA / VoiceOver):** skip link, navigation landmarks, walkthrough `tablist`/`tabpanel` announcements, live regions, and chart table fallbacks.
 - [ ] **Physical mobile & cross-browser check (Safari iOS / Firefox Android):** touch target sizing, horizontal scroll regions, language toggle contrast, and RTL table scrolling.
 - [ ] **Printed PDF pagination:** print preview of `index.html` and `attacks.html` confirming auto-expanded `<details>`, hidden decorative illustrations, and wrapped wide tables.

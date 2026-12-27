@@ -42,7 +42,7 @@ arrays or checkpoints. Legacy Streamlit runs separately and uses the bounded
 | Attacks | `src/attacks/runner.py`: ART/CleverHans adapters; `constraints.py`: raw-feature policies and projection; `experiment.py`: offline experiment gates; `examples.py`: measured case selection |
 | Evaluation | `src/evaluation/binary.py`: binary metrics and operating thresholds; `attacks.py`: paired attack metrics; `attack_results.py`: report validation; `artifacts.py`: bounded, allowlisted research artifact readers |
 | HTTP | `api/main.py`: app factory, middleware and static mount; `api/artifacts.py`: read-only routes; `api/prediction.py`: token, body validation and query budget |
-| Operator tools | `scripts/setup_environment.py`, `preprocess.py`, `eda_datasets.py`, `train_baselines.py`, `tune_baseline.py`, `run_attacks.py`, `art_quickstart.py` |
+| Operator tools | `scripts/setup_environment.py`, `preprocess.py`, `eda_datasets.py`, `train_baselines.py`, `tune_baseline.py`, `run_attacks.py`, `generate_training_demo.py`, `art_quickstart.py` |
 
 `src/attacks/` implements offline FGSM/PGD/CW-L2 against verified EMBER model
 bundles. `src/defenses/` remains a placeholder. Feature-space attack results do
@@ -67,6 +67,10 @@ and [evaluation README](../src/evaluation/README.md); the
    `docs/data/manifests/`; subsets/custom outputs do not.
 4. `scripts/eda_datasets.py` scans raw sources and optionally enriches its report
    with processed manifests. It generates JSON, figures and the EDA Markdown.
+5. `scripts/generate_training_demo.py` runs a small fixed-seed CPU `TabularMLP`
+   training trace and writes the committed `docs/results/training_demo_trace.json`.
+   `/v1/training-demo` serves it to `/dashboard/training-demo.html`; it is an
+   educational walkthrough only and does not affect M1 or model bundles.
 
 Loaders validate shapes and schema, but do not implicitly re-hash every file.
 Training/tuning explicitly verify canonical input filenames and required SHA-256
@@ -193,11 +197,13 @@ For a new endpoint, keep transport/auth/validation in `api/`, reusable behavior
 in `src/`, and add synthetic HTTP/security tests. Update [the API reference](../api/README.md)
 and [configuration reference](configuration.md) if the contract/settings change.
 For a UI change edit `dashboard/web/` and run HTML/CSP and Node-backed component
-tests; there is no build step. See [testing](testing.md) and
+tests (`make js-check js-test`, and optionally the headless Chromium verifier);
+there is no build step. See [testing](testing.md) and
 [project structure](project-structure.md) for placement and checks.
 
-CI runs lint/format, coverage, dependency/static security checks, Docker build
-and a filtered vulnerability scan; it does not deploy. Non-obvious choices are
+CI runs lint/format, JavaScript syntax and helper tests, coverage,
+dependency/static security checks, Docker build with a filtered vulnerability
+scan, and a headless Chromium E2E job; it does not deploy. Non-obvious choices are
 recorded in [DECISIONS.md](DECISIONS.md), not inferred from future plans.
 
 Static dependency directions are guarded by `tests/test_architecture.py`;

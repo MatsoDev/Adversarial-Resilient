@@ -39,6 +39,9 @@ conventions and the optional real-data checks.
 ## Verification checklist (direct pushes and PRs)
 - `make check` passes (`make lint` + `make test`); paste output if touching
   demo/models.
+- For browser UI changes, `make js-check js-test` passes and the relevant
+  HTML/UI pytest files pass; `node tests/e2e/verify_dashboard.mjs` is optional
+  locally (Node 22+ and Chromium) and runs in CI.
 - `make security` passes when dependencies, HTTP behavior, containers, or CI
   changed.
 - No datasets, weights, `.env`, or `mlruns/` committed.

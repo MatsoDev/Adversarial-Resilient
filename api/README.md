@@ -35,6 +35,7 @@ Artifact IDs are literal identifiers, not filesystem paths.
 | `GET` | `/v1/transfers` | Same bounded envelope, filtered to validated transfer-bearing reports; pending without measurements |
 | `GET` | `/v1/threat-context` | Version-pinned proposed mappings, four realism statuses and optional/domain/lab status; not SS approval |
 | `GET` | `/v1/demo` | MNIST report, `dataset: "MNIST"`, `purpose: "tooling_demo"` |
+| `GET` | `/v1/training-demo` | Offline educational TabularMLP before/during/after trace; 503 when missing/invalid |
 | `GET` | `/v1/reports/{id}` | `schema_version`, `id`, UTF-8 Markdown `content` (not rendered HTML) |
 | `GET` | `/v1/figures/{id}` | `schema_version`, `id`, `png_base64` (JSON, not an image response) |
 | `GET` | `/v1/baseline` | Token-protected frozen identity and test metrics; 503 until provisioned |
@@ -154,6 +155,18 @@ documentation HTTP smoke; local reports can increase the count.
 current demo's clean-correct conditional ASR. The evidence has not been
 regenerated. See [the demo guide](../docs/development.md#run-the-art-demo);
 do not compare these fields directly with Sprint 5 conditional ASR.
+
+#### Training demo trace
+
+`GET /v1/training-demo` serves the validated, committed
+`docs/results/training_demo_trace.json` used by `/dashboard/training-demo.html`.
+The schema v1 trace records one held-out probe before training, a short CPU
+`TabularMLP` training loop, the same probe after training and input × gradient
+attribution, plus provenance (real EMBER2018 records or clearly marked
+synthetic vectors). It is an offline educational walkthrough only, not the
+frozen M1 baseline; see [the training demo guide](../docs/development.md#training-demo-trace)
+to regenerate it. Missing or nonfinite/invalid traces return 503. The route is
+read-only and unauthenticated like the other artifact routes.
 
 Reads accept contained regular files only, up to 2 MiB each; malformed or
 nonfinite JSON (including numeric overflow) is unavailable. Do not give
@@ -304,5 +317,5 @@ execution and dropped capabilities. See [Docker operations](../docs/development.
 
 Regression suites: `tests/test_api_security.py`,
 `test_artifact_security.py`, `test_sprint3.py`, `test_sprint4.py`,
-`test_prediction_streaming.py` and `test_html_dashboard.py`.
+`test_prediction_streaming.py`, `test_training_demo.py` and `test_html_dashboard.py`.
 See [testing](../docs/testing.md) and [architecture](../docs/architecture.md).

@@ -53,10 +53,13 @@ Adversarial-Resilient/
 │   ├── train_baselines.py       # Sprint 3 comparison CLI
 │   ├── tune_baseline.py         # Sprint 4 tune/calibrate/evaluate/freeze CLI
 │   ├── tune_with_existing_torch.py # opt-in trusted existing torch launcher; no installer
-│   └── run_attacks.py           # gated frozen/candidate feature-space experiments
+│   ├── run_attacks.py           # gated frozen/candidate feature-space experiments
+│   └── generate_training_demo.py # offline CPU TabularMLP teaching trace generator
 ├── tests/                       # flat pytest suite; see docs/testing.md
 │   ├── conftest.py              # Windows torch import-order workaround
-│   └── data_fixtures.py         # reusable synthetic inputs
+│   ├── data_fixtures.py         # reusable synthetic inputs
+│   ├── js/                      # Node helper tests + coverage (tests/js/*.test.mjs)
+│   └── e2e/                     # optional headless Chromium CDP verifier
 ├── docs/                        # indexed guides, contracts and dated evidence
 │   ├── data/                   # guide, feature layout, generated EDA/manifests
 │   ├── data_cards/             # dataset composition, license and limitations
@@ -115,7 +118,7 @@ uses only the standard library so it can run before dependencies are installed.
 
 | File | Purpose |
 |---|---|
-| `Makefile` | Canonical commands; CI calls `lint`, `coverage`, `security`, `docker-scan` |
+| `Makefile` | Canonical commands; CI calls `lint`, `js-check`, `js-test`, `coverage`, `security`, `docker-scan`, and runs the headless browser verifier |
 | `pyproject.toml` | Ruff lint/format, pytest discovery and line/branch coverage; no separate type checker |
 | `requirements.txt` | Pinned non-torch runtime requirements; not a transitive lockfile |
 | `requirements-dev.txt` | Runtime plus tests, formatting, hooks and security tooling |
@@ -142,6 +145,7 @@ do not assume automatic version-update PRs are currently enabled.
 | `docs/data/eda_report.md`, `docs/results/data_eda.json`, `docs/figures/data_*.png` | `scripts/eda_datasets.py` / `make eda`; intentionally committed |
 | `docs/results/baseline_reference.json` | Compact measured Sprint 3 snapshot; preserve scores/provenance, see [handoff](team_handoff.md) |
 | `docs/results/attack_reference.json` | Measured Sprint 5 candidate/case snapshot from the offline runner; preserve identities/scores, see [Sprint 5](sprint5.md) |
+| `docs/results/training_demo_trace.json` | Offline educational before/after training trace from `scripts/generate_training_demo.py` / `python -m scripts.generate_training_demo`; intentionally committed, never hand-edit and not a frozen baseline |
 | `docs/results/sprint4_search_3epochs.json`, `docs/results/sprint4_extended_10epochs.json`, `docs/results/sprint4_regularized_gpu10.json` | Measured tuning reports; regenerate through authorized experiments, never hand-edit results |
 | `docs/results/sprint4_regularized_search_config.json`, `docs/sprint5_*policy*.json` | Maintained declared configuration/policy inputs, not measured outputs |
 | `docs/results/baselines/` | Ignored local Sprint 3 comparison JSON |
@@ -153,7 +157,10 @@ do not assume automatic version-update PRs are currently enabled.
 Everything else is maintained by developers, including the generator scripts.
 The demo CLI has no output-redirection flag: use its isolated pytest smoke test
 or Python `run_demo(output_dir=...)` for checks that must not replace evidence.
-`make clean` removes caches **and `mlruns/`**; it is not a harmless validation step.
+The training demo generator defaults to the committed trace path; pass
+`--synthetic` and `--output <tmp_path>` for isolated runs that must not replace
+evidence. `make clean` removes caches **and `mlruns/`**; it is not a harmless
+validation step.
 
 ## Dependency and naming conventions
 

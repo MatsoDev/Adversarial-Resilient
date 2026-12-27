@@ -9,8 +9,8 @@ not a new antivirus product. Research pages remain available with the shared lan
 ## Open and identify the version
 
 Run the usual FastAPI command from [team handoff](team_handoff.md), then open
-<http://localhost:8000/dashboard/>. Every page displays
-**v0.8.0 · Sprint 08**, sourced from one `release.js` constant.
+<http://localhost:8000/dashboard/>. Every page, including the separate training
+demo, displays **v0.8.0 · Sprint 08**, sourced from one `release.js` constant.
 Use the header’s **English / العربية** buttons. English is the default; the choice
 is saved in browser local storage and applies across pages, with LTR/RTL layout.
 If storage is blocked, switching still works for the open page. `locale.js`
@@ -34,10 +34,17 @@ update `main` and the [progress tracker](progress.md) to check model acceptance.
   mappings and four separate realism statuses. Missing transfer evidence is pending.
 - `research.html`: existing model/data/methodology/tooling views and gated
   feature prediction. Existing prediction protection is unchanged.
+- `training-demo.html`: separate before/during/after training walkthrough linked
+  from the overview. It replays the committed CPU `TabularMLP` trace served by
+  `/v1/training-demo`: one held-out EMBER probe before training, a short
+  recorded training loop, and the same input after training with input ×
+  gradient attribution. It is an offline educational trace, not the frozen
+  baseline; see [development](development.md#training-demo-trace).
 
 Hard-refresh after switching versions. A teammate should verify the visible
-release on all four pages and check the branch and commit. Use the handoff
-bootstrap to synchronize dependencies after pulling.
+release on the four navigation pages and the training demo and check the
+branch and commit. Use the handoff bootstrap to synchronize dependencies after
+pulling.
 
 ## Replay a case from the catalogue
 

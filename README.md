@@ -31,6 +31,13 @@ see the [development guide](docs/development.md).
 ![Attack comparison showing cohort statistics and the recorded accuracy-versus-epsilon chart](docs/figures/dashboard/attack-comparison.png)
 
 Follow the [Phase 1 walkthrough](docs/sprint8_demo.md) to replay cases and export the cohort CSV.
+The overview also links a **Before & after training demo**
+(`/dashboard/training-demo.html`) that replays a recorded CPU `TabularMLP` trace
+and the same held-out input before and after training.
+
+Run `make check` and, for browser UI changes, `make js-check js-test` before
+contributing. See the [contribution guide](CONTRIBUTING.md)
+and [threat model](docs/threat_model_v0.1.md) for the project workflow and scope.
 
 ## Research status
 
@@ -40,6 +47,3 @@ baseline achieved **92.5778%** operating-validation accuracy, below the
 requires a verified frozen model and a token. Real transfer measurements,
 technical Security review, and defense evaluation are pending.
 See the [Phase 1 report](docs/sprint8_phase1_report.md).
-
-Run `make check` before contributing. See the [contribution guide](CONTRIBUTING.md)
-and [threat model](docs/threat_model_v0.1.md) for the project workflow and scope.

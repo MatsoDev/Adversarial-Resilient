@@ -40,8 +40,11 @@ Activate with `source .venv/bin/activate` on Linux or
 |---|---|
 | `make check` | Run Ruff lint and format checks, then pytest |
 | `make coverage` | Run the suite with line and branch coverage |
+| `make js-check` | Syntax-check every `dashboard/web/*.js` file with Node |
+| `make js-test` | Run Node helper tests with coverage (Node optional locally) |
 | `make security` | Run pip-audit and Bandit |
 | `make docker-build docker-scan` | Build the local image and scan for fixed high and critical findings |
+| `node tests/e2e/verify_dashboard.mjs http://127.0.0.1:8000` | Optional headless Chromium CDP checks against a running local server (Node 22+) |
 
 Without Make, use these commands with the virtual environment active:
 
@@ -92,13 +95,33 @@ python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
 Open <http://localhost:8000/dashboard/>, confirm **v0.8.0 · Sprint 08**, and
-expand **Recorded case catalogue**. The legacy Streamlit entry point is
-documented in the [dashboard reference](../dashboard/README.md#legacy-streamlit-interface).
+expand **Recorded case catalogue**. The overview also links
+`/dashboard/training-demo.html`, a three-stage before/during/after training
+walkthrough. The legacy Streamlit entry point is documented in the
+[dashboard reference](../dashboard/README.md#legacy-streamlit-interface).
 
 `/health` checks process liveness. Use `/v1/runs` to verify recorded comparisons
 and the authenticated `/v1/baseline` route to check prediction readiness.
 Check local processed data with `python scripts/preprocess.py --dataset all --verify-only`.
 See the [API reference](../api/README.md) and [freeze protocol](sprint4.md).
+
+## Training demo trace
+
+The before/after training demo (`/dashboard/training-demo.html`) reads
+`GET /v1/training-demo`, backed by the committed
+`docs/results/training_demo_trace.json`. Regenerate that trace offline with the
+pinned CPU environment and fixed seed:
+
+```bash
+python -m scripts.generate_training_demo
+```
+
+By default the generator samples real local EMBER2018 raw records (using the
+same source resolution as preprocessing) and writes the committed path above.
+Pass `--synthetic` for clearly labeled generated vectors, `--output <path>` to
+keep an isolated run out of `docs/`, and `--help` for epoch, batch, seed, sample
+count and source options. The trace is an educational walkthrough only, not the
+frozen M1 baseline; do not hand-edit the committed JSON.
 
 ## Run the Docker stack
 
