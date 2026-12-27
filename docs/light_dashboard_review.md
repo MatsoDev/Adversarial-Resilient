@@ -78,6 +78,13 @@ wrap inside the page.
 
 ## Arabic terminology
 
+The Arabic overview below shows the shared language switch, right-to-left
+navigation and the documented mix of Arabic prose with untranslated technical
+terms. It is an automated headless Chromium capture, not a substitute for
+native review.
+
+![Arabic overview in right-to-left layout showing the language switch, mirrored sidebar and untranslated technical terms](figures/dashboard/overview-arabic-rtl.png)
+
 The UI uses Western numerals and keeps identifiers, JSON and hashes in their
 source form. Scientific and security terms whose Arabic coinages are unfamiliar
 or ambiguous stay in English, without inline Arabic glosses: `white-box`,

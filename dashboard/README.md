@@ -118,6 +118,8 @@ provisioned; recorded Sprint 3 results do not provision a model. See
 [Sprint 4 setup](../docs/sprint4.md#feature-inference) and the
 [API contract](../api/README.md#feature-prediction) for limits and interpretation.
 
+![Feature prediction panel with requirements expanded, showing the gated status, token field, frozen model identity control, no frozen model loaded and feature-row input](../docs/figures/dashboard/prediction-gate.png)
+
 ## Development and checks
 
 Edit the HTML/CSS/JS files under `web/` directly; there is no build step.
@@ -148,6 +150,9 @@ realism layers and proposed versioned mappings. Unmeasured transfer is pending,
 never relabelled white-box evidence. The same language switch applies; recorded
 transfer cases join the journey only when they contain actual individual evidence.
 Run `tests/test_transfer_ui.py` and `node --check dashboard/web/transfer.js`.
+
+![Threat context and transfer page showing pending transfer results, the four realism requirements and proposed threat mappings](../docs/figures/dashboard/transfer-realism.png)
+
 See [Sprint 6 research evidence](../docs/sprint6_report.md) and the earlier
 [academic presentation review](../docs/dashboard_presentation.md) for historical
 context, and the [light-mode review](../docs/light_dashboard_review.md)

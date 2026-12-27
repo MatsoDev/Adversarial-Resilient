@@ -35,6 +35,8 @@ The overview also links a **Before & after training demo**
 (`/dashboard/training-demo.html`) that replays a recorded CPU `TabularMLP` trace
 and the same held-out input before and after training.
 
+![Before and after training demo showing the same held-out EMBER probe predicted malicious before training and benign after training, with input × gradient attribution](docs/figures/dashboard/training-demo-after.png)
+
 Run `make check` and, for browser UI changes, `make js-check js-test` before
 contributing. See the [contribution guide](CONTRIBUTING.md)
 and [threat model](docs/threat_model_v0.1.md) for the project workflow and scope.
