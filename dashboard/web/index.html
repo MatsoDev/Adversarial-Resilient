@@ -21,17 +21,12 @@
 <a class="brand official-brand" href="index.html" aria-label="ARSM dashboard">
 <img class="official-logo" src="arsm-logo.png" alt="ARSM — Adversarial-Resilient Security Models" width="256" height="256">
 </a>
-<div class="nav-label">RESEARCH PROJECT</div>
 <nav class="primary-nav" aria-label="Main navigation">
 <a href="index.html" aria-current="page">Research overview</a>
 <a href="attacks.html">Attack comparison</a>
 <a href="transfer.html">Threat context and transfer</a>
 <a href="research.html">Models and data</a>
 </nav>
-<div class="sidebar-bottom">
-<span class="lab-badge">Recorded research evidence</span>
-<p data-release></p>
-</div>
 </aside>
 <main id="main-content" tabindex="-1">
 <header>
@@ -42,7 +37,6 @@
 <div class="content">
 <section class="journey-hero" aria-labelledby="overview-title">
 <div>
-<div class="eyebrow">GRADUATION RESEARCH / ADVERSARIAL MACHINE LEARNING</div>
 <h1 id="overview-title">Adversarial resilience in malware detection</h1>
 <p>This project studies machine-learning malware detectors using numeric features extracted from files. Adversarial examples are deliberately modified inputs used to test whether a model's decision changes. The recorded experiments evaluate these changes in feature space, not on executable files.</p>
 </div>
@@ -56,39 +50,8 @@
 <a href="#dataset-interpretation">Dataset and interpretation</a>
 <a href="#evaluation-objective">Evaluation objective</a>
 </nav>
-<section class="project-primer" aria-label="Research method">
-<article>
-<figure class="illustration primer-visual">
-<img src="assets/illustration-train-detector.webp" alt="" aria-hidden="true" width="512" height="304" loading="lazy" decoding="async">
-</figure>
-<span>01 / MODEL</span>
-<h2>Train a detector</h2>
-<p>Learn from feature records with known benign or malicious labels.</p>
-</article>
-<article>
-<figure class="illustration primer-visual">
-<img src="assets/illustration-test-model-decisions.webp" alt="" aria-hidden="true" width="512" height="512" loading="lazy" decoding="async">
-</figure>
-<span>02 / EVALUATE</span>
-<h2>Test model decisions</h2>
-<p>Measure whether allowed feature changes turn correct decisions into errors.</p>
-</article>
-<article>
-<figure class="illustration primer-visual">
-<img src="assets/illustration-planned-defense-lattice.webp" alt="" aria-hidden="true" width="512" height="512" loading="lazy" decoding="async">
-</figure>
-<span>03 / FUTURE WORK</span>
-<h2>Evaluate defenses</h2>
-<p>Defense methods and comparative evaluations are planned; results are not yet available.</p>
-</article>
-</section>
 <section class="panel phase-panel" id="phase1-demo" aria-labelledby="phase1-title">
-<div class="panel-title">
-<div>
-<span class="kicker">Recorded research evidence</span>
 <h2 id="phase1-title">Phase 1 demonstration</h2>
-</div>
-</div>
 <p>Review the EMBER dataset and baseline, replay two recorded cases, then compare the cohort results. Feature uploads and history are on Models and data.</p>
 <p class="link-row">
 <a href="training-demo.html">Before &amp; after training demo</a> · <a href="research.html">Models and data</a> · <a href="attacks.html">Attack comparison</a> · <a href="research.html?report=phase1">Phase 1 performance report</a>
@@ -105,7 +68,7 @@
 <a class="primary-action" href="#journey-content">View the recorded case</a>
 </div>
 <div class="scope-note">We test <strong>features extracted from files</strong>, without executing them. This is not an antivirus scan or proof of a valid file modification.</div>
-<section class="panel journey-controls">
+<section class="journey-controls">
 <details>
 <summary>Choose a different experiment, attack or case</summary>
 <p>The first recorded successful case is selected when available. No attacks or training are executed from this page.</p>
@@ -131,6 +94,29 @@
 </details>
 </section>
 <div id="journey-content"></div>
+<section class="project-primer" aria-label="Research method">
+<article>
+<figure class="illustration primer-visual">
+<img src="assets/illustration-train-detector.webp" alt="" aria-hidden="true" width="512" height="304" loading="lazy" decoding="async">
+</figure>
+<h2>Train a detector</h2>
+<p>Learn from feature records with known benign or malicious labels.</p>
+</article>
+<article>
+<figure class="illustration primer-visual">
+<img src="assets/illustration-test-model-decisions.webp" alt="" aria-hidden="true" width="512" height="512" loading="lazy" decoding="async">
+</figure>
+<h2>Test model decisions</h2>
+<p>Measure whether allowed feature changes turn correct decisions into errors.</p>
+</article>
+<article>
+<figure class="illustration primer-visual">
+<img src="assets/illustration-planned-defense-lattice.webp" alt="" aria-hidden="true" width="512" height="512" loading="lazy" decoding="async">
+</figure>
+<h2>Evaluate defenses</h2>
+<p>Defense methods and comparative evaluations are planned; results are not yet available.</p>
+</article>
+</section>
 <section class="panel plain-faq" id="dataset-interpretation" aria-labelledby="dataset-title">
 <h2 id="dataset-title">Dataset and interpretation</h2>
 <details>
@@ -158,7 +144,6 @@
 </section>
 <footer>
 <span>ARSM / Research overview</span>
-<span data-release></span>
 </footer>
 </div>
 </main>
