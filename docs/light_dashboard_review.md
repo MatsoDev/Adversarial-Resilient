@@ -1,6 +1,6 @@
 # Light-mode academic dashboard review
 
-Date: 2026-11-19; updated 2026-12-25. Scope: the primary HTML/CSS/JavaScript
+Date: 2026-11-19; updated 2026-12-27. Scope: the primary HTML/CSS/JavaScript
 dashboard, not the legacy Streamlit app. This is a presentation update; it does
 not complete a research milestone or change the API, prediction authorization,
 model freeze gate, data, measurements, or experimental status.
@@ -8,37 +8,41 @@ model freeze gate, data, measurements, or experimental status.
 ## Inventory and design
 
 The interface comprises the recorded-case overview, attack comparison,
-threat/transfer, and models/data routes. Models/data contains five views:
-overview, model performance, dataset explorer, methodology, and the separate
-MNIST tooling demonstration. Copy is in HTML, JavaScript renderers and
+threat/transfer, and models/data routes; the overview also links a separate
+`training-demo.html` before/after training demo. Models/data contains five
+views: overview, model performance, dataset explorer, methodology, and the
+separate MNIST tooling demonstration. Copy is in HTML, JavaScript renderers and
 `dashboard/web/locale.js`; recorded JSON and source documents retain their
 original language. Comparison charts use Canvas and SVG, not a chart library.
 
 The earlier dark presentation had several rhetorical headings, repetitive
 panels, small supporting text and chart series identified primarily by color.
-The current presentation uses a restrained academic-report identity: warm paper
-background, off-white surfaces, dark ink text, oxblood links and actions,
-hairline rules, numbered sections and near-square corners without shadows.
-Titles and body prose use a serif stack; labels, controls, tables and captions
-use sans/mono stacks. Status indicators combine a label, border style and glyph
-in addition to color. The ten local WebP illustrations in `web/assets/` remain
-in their original page positions, styled as ruled figure plates, and
-`visuals.css` hides them in print. Active stylesheets use shared custom
-properties in `theme.css` for color, spacing, type and radius; component sheets
-contain no hard-coded colors, and no remote fonts, assets or dependencies were
-added. The stack uses local system fonts for Latin and Arabic, a 1200px content
-maximum, 18px base text and 1.7/1.8 Latin/Arabic body line height.
+The current presentation uses a restrained research-report identity: neutral
+paper and pale gray canvas, off-white surfaces, dark ink text, a deep-blue
+interaction accent, hairline rules, numbered sections and near-square corners
+without shadows. Titles, body prose, labels, controls, tables and captions
+share one local system sans stack; identifiers and code use a local mono stack,
+with a separate Arabic sans stack. Status indicators combine a label, border
+style and glyph in addition to color. The ten local WebP illustrations in
+`web/assets/` remain in use, styled as restrained figure plates, marked
+decorative (`alt=""`, `aria-hidden="true"`), lazy-loaded below the fold and
+hidden in print by `visuals.css`. Colors, spacing and type tokens live in
+`theme.css`; `styles.css` holds shared layout and component rules, page sheets
+contain only route-specific rules, and no hard-coded colors appear outside
+`theme.css`. No remote fonts, assets or dependencies were added. The stack
+uses local system fonts for Latin and Arabic, a 1200px content maximum, 16px
+base text and 1.7/1.8 Latin/Arabic body line height.
 
 The shared layout keeps the sidebar on wide screens and collapses it to a
-stacked top navigation below a compact header at 760px and narrower. The four
-research views become a two-column menu there, so all routes remain reachable
-at 320px width. All four pages contain a static skip link to a focusable
-`main#main-content`; controls have visible `:focus-visible` outlines and at
-least 24px target height. Forms use labelled fields with help text and
-button rows, and result updates use existing live regions with `aria-busy`
-while requests are in flight. Wide tables and charts are keyboard-focusable
-scroll regions with captions, column scopes, visible scroll hints at narrow
-widths and exact-data tables beside charts.
+stacked top navigation below a compact header at 760px and narrower. The
+navigation links and Models/data view switcher become two-column menus there,
+so all routes remain reachable at 320px width. All five HTML routes contain a
+static skip link to a focusable `main#main-content`; controls have visible
+`:focus-visible` outlines and at least 24px target height. Forms use labelled
+fields with help text and button rows, and result updates use existing live
+regions with `aria-busy` while requests are in flight. Wide tables and charts
+are keyboard-focusable scroll regions with captions, column scopes, visible
+scroll hints at narrow widths and exact-data tables beside charts.
 
 The overview defines adversarial examples and distinguishes a recorded
 feature-space case from a live experiment, with an **On this page** table of
@@ -63,11 +67,14 @@ conditional ASR used in current experiments. This clarification comes from
 measured evidence.
 
 Empty, loading and offline states use plain-language copy and the local
-pending-evidence illustration where appropriate. Request failures clear stale
-content rather than showing cached scores, and the prediction controls keep
-the submit action disabled until a verified frozen baseline loads. Print
-styles hide navigation, controls, toolbars and decorative illustrations,
-reveal all guided-story stages and let wide tables wrap inside the page.
+pending-evidence illustration where appropriate. Shared helpers in `common.js`
+centralize escaping, percentage formatting, timed same-origin requests, busy
+state, CSV export and the empty-state figure across page scripts. Request
+failures clear stale content rather than showing cached scores, and the
+prediction controls keep the submit action disabled until a verified frozen
+baseline loads. Print styles hide navigation, controls, toolbars and
+decorative illustrations, reveal all guided-story stages and let wide tables
+wrap inside the page.
 
 ## Arabic terminology
 
@@ -99,45 +106,40 @@ ordering cannot reverse the words within a multi-word phrase such as
 `feature space`. Narrow columns can still wrap at a space or hyphen. New copy
 added in the 2026-12 pass (page table of contents, navigation landmark, loading
 and CSV-export messages, unavailable MNIST figure, evaluated-rows and CW-L2
-heading) is covered by formal-Arabic round-trip tests; remaining English tokens
-in an Arabic scan are technical identifiers, model names, hashes or terms from
-the approved list above.
+heading) is covered by formal-Arabic round-trip tests; the 2026-12-27 slimming
+pass removed obsolete keys for retired copy while keeping the remaining pairs
+covered. Remaining English tokens in an Arabic scan are technical identifiers,
+model names, hashes or terms from the approved list above.
 
 This wording and the final Arabic prose **have not been approved by a native
 Arabic reviewer or supervisor**. Human review remains necessary.
 
 ## Local verification
 
-- `make lint` passed (`ruff format --check` and `ruff check`), and
-  `node --check` passed for all seven scripts in `dashboard/web/`.
-- `make test` passed with **663 passed, 6 skipped** (optional real-data tests
+- `make lint` passed (`ruff format --check` and `ruff check`); `make js-check`
+  passed `node --check` for all ten scripts in `dashboard/web/`, and
+  `make js-test` passed the Node helper tests.
+- `make test` passed with **682 passed, 6 skipped** (optional real-data tests
   remain skipped by design). Focused UI tests include
   `tests/test_dashboard_ux.py` and `tests/test_dashboard_presentation.py`, which
   cover static skip-link and landmark structure, labelled controls, button
   types, local illustration assets, light palette contrast, loading/empty/
-  offline state handling and Arabic copy round-trips.
-- Cached Chromium against the local FastAPI service at `127.0.0.1:8000`
-  exercised the four routes and all five research views in English and Arabic
-  at **360×780, 768×900, 1024×900 and 1440×900 CSS px** (64 route/view states in
-  the matrix). Checks covered document-level horizontal overflow, `lang`/`dir`,
-  light `color-scheme`, status-strip text, all local illustration and logo
-  loads, visible control target heights (minimum 24px), JavaScript errors and
-  the research view switches: no issues. Screenshots are in
-  `/tmp/opencode/ux-review-academic/`, outside the repository.
-- Browser state checks passed for keyboard focus (first Tab reveals the skip
-  link with a visible outline and Enter focuses `main#main-content`), reduced
-  motion (`prefers-reduced-motion: reduce` removes spinner animation and
-  collapses transitions/scroll behavior), print media on all four routes
-  (navigation, headers, controls and illustrations hidden; wide tables
-  unwrapped within the page; all guided-story stages revealed; white
-  backgrounds), delayed-API loading states, and API-offline error states on all
-  four routes in both languages with no stale scores and no uncaught errors.
-- Computed token contrast examples: primary text on page **15.13:1**, primary
-  on surface **16.94:1**, secondary on surface **11.16:1**, links on surface
-  **9.17:1**, warning **7.02:1**, error **7.31:1**, information **8.30:1**,
-  control border on surface **4.32:1** (non-text 3:1 minimum), and chart series
-  against surface from **6.69:1 to 8.98:1**. Rendered-page samples in both
-  languages had a minimum of **6.0:1**. Automated token tests cover the
+  offline state handling, reduced-motion and print rules, and Arabic copy
+  round-trips.
+- Headless Chromium against the local FastAPI service at `127.0.0.1:8000`
+  exercised the four navigation routes at **1440×900, 768×1024 and 390×844 CSS
+  px** (12 route/viewport states). Checks covered document-level horizontal
+  overflow, tablet primer column widths, active language-switch hover colors,
+  Arabic/RTL catalogue search with CLDR plural counts, attack zoom plus
+  `beforeprint`/`afterprint` detail handling, methodology rendered-Markdown and
+  source toggling, and runtime exceptions: no issues. Screenshots are in
+  `/tmp/opencode/after2/`, outside the repository.
+- Computed token contrast examples: primary text on page **15.61:1**, primary
+  on surface **16.94:1**, secondary on surface **10.37:1**, muted text on
+  surface **7.73:1**, links on surface **8.39:1**, visited links on surface
+  **8.74:1**, warning **7.02:1**, error **7.31:1**, information **8.30:1**,
+  control border on surface **4.20:1** (non-text 3:1 minimum), and chart series
+  against surface from **6.69:1 to 8.98:1**. Automated token tests cover the
   documented foreground/background combinations; actual projection and all
   rendered combinations require separate assessment.
 
