@@ -78,10 +78,35 @@
       return '<p>No measured values are available for this metric.</p>';
     }
     const cleanAcc = eligible[0].metrics.clean_accuracy;
+    const isNorm = metric === 'L0' || metric === 'L2' || metric === 'Linf';
+    const niceStep = (range, targetTicks = 4) => {
+      const rough = Math.max(range, 1e-6) / targetTicks;
+      const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+      const frac = rough / pow;
+      if (frac <= 1) return pow;
+      if (frac <= 1.5) return 1.5 * pow;
+      if (frac <= 2) return 2 * pow;
+      if (frac <= 2.5) return 2.5 * pow;
+      if (frac <= 5) return 5 * pow;
+      return 10 * pow;
+    };
+    const fmtCleanNum = v => {
+      if (Math.abs(v) < 1e-12) return '0';
+      if (Math.abs(v) >= 1) return Number(v.toFixed(2)).toString();
+      if (Math.abs(v) >= 0.01) return Number(v.toFixed(3)).toString();
+      return Number(v.toFixed(4)).toString();
+    };
     let yMin = 0;
     let yMax = isPct ? 1 : Math.max(...rawValues, 0.001) * 1.15;
+    let tickValues = null;
     if (isDelta) {
-      yMax = Math.max(0.1, Math.ceil(Math.max(...rawValues, 0) * 1.25 * 10) / 10);
+      const step = niceStep(Math.max(...rawValues, 0.1) * 1.2, 4);
+      yMax = Math.max(step * 4, 0.1);
+      tickValues = [0, 1, 2, 3, 4].map(i => Number((i * step).toFixed(6)));
+    } else if (isNorm) {
+      const step = niceStep(Math.max(...rawValues, 0.001) * 1.08, 4);
+      yMax = step * 4;
+      tickValues = [0, 1, 2, 3, 4].map(i => Number((i * step).toFixed(6)));
     } else if (metric === 'accuracy' && zoomed) {
       const allAcc = [...rawValues, cleanAcc];
       const lo = Math.min(...allAcc);
@@ -99,28 +124,38 @@
       yMax = Math.min(1, hi * 1.25);
     }
     const maxE = Math.max(...eligible.map(r => r.parameters.epsilon), 0.001);
-    const x = e => 65 + 680 * e / maxE;
+    const plotLeft = 78;
+    const plotRight = 762;
+    const plotTop = 26;
+    const plotBottom = 248;
+    const plotW = plotRight - plotLeft;
+    const plotH = plotBottom - plotTop;
+    const x = e => plotLeft + plotW * e / maxE;
     const span = Math.max(yMax - yMin, 1e-9);
-    const y = v => 260 - 220 * ((v - yMin) / span);
+    const y = v => plotBottom - plotH * ((v - yMin) / span);
     const fmtTick = v => isDelta
-      ? `${v.toFixed(2)} pp`
-      : isPct ? `${(v * 100).toFixed(zoomed ? 2 : 0)}%` : number(v);
+      ? `${fmtCleanNum(v)} pp`
+      : isPct ? `${(v * 100).toFixed(zoomed ? 2 : 0)}%` : fmtCleanNum(v);
     const groups = groupSeries(eligible);
     const describePoint = stackedSummary(eligible, valueOf, formatVal);
 
     let body = '';
-    for (let i = 0; i <= 4; i++) {
-      const tv = yMin + (span * i) / 4;
-      body += `<line class="gridline" x1="65" x2="745" y1="${y(tv)}" y2="${y(tv)}"/><text x="8" y="${y(tv) + 4}">${esc(fmtTick(tv))}</text>`;
-    }
+    const ticks = tickValues || [0, 1, 2, 3, 4].map(i => yMin + (span * i) / 4);
+    ticks.forEach((tv, idx) => {
+      const cls = idx === 0 ? 'axis-baseline' : 'gridline';
+      body += `<line class="${cls}" x1="${plotLeft}" x2="${plotRight}" y1="${y(tv)}" y2="${y(tv)}"/><text class="y-tick" x="${plotLeft - 10}" y="${y(tv) + 4}" text-anchor="end">${esc(fmtTick(tv))}</text>`;
+    });
     if (metric === 'accuracy' && cleanAcc >= yMin && cleanAcc <= yMax) {
-      body += `<line class="cleanline" x1="65" x2="745" y1="${y(cleanAcc)}" y2="${y(cleanAcc)}"/>`;
+      body += `<line class="cleanline" x1="${plotLeft}" x2="${plotRight}" y1="${y(cleanAcc)}" y2="${y(cleanAcc)}"/>`;
     }
-    let legend = metric === 'accuracy'
-      ? '<p>Dashed black line: accuracy before attack. Series use distinct line patterns; exact values and counts are in the results table.</p>'
+    const legendNote = metric === 'accuracy'
+      ? '<p class="attack-chart-note">Dashed black line: accuracy before attack. Series use distinct line patterns; exact values and counts are in the results table.</p>'
       : isDelta
-        ? '<p>Positive values are accuracy lost from clean (clean − attacked), in percentage points (pp). Series use distinct line patterns; exact values and counts are in the results table.</p>'
-        : '<p>Series use distinct line patterns; exact values and counts are in the results table.</p>';
+        ? '<p class="attack-chart-note">Positive values are accuracy lost from clean (clean − attacked), in percentage points (pp). Series use distinct line patterns; exact values and counts are in the results table.</p>'
+        : isNorm
+          ? `<p class="attack-chart-note">Average ${esc(metric === 'Linf' ? 'L∞' : metric)} perturbation magnitude across evaluated rows. Series use distinct line patterns; exact values and counts are in the results table.</p>`
+          : '<p class="attack-chart-note">Series use distinct line patterns; exact values and counts are in the results table.</p>';
+    let legendItems = '';
     groups.forEach((values, i) => {
       const valid = values.filter(r => valueOf(r) != null);
       if (!valid.length) return;
@@ -129,23 +164,28 @@
       valid.forEach(r => {
         const val = valueOf(r);
         const detail = `ε ${r.parameters.epsilon} · ${describePoint(r.parameters.epsilon, val)}`;
-        body += `<circle class="attack-point ${color}" tabindex="0" data-detail="${esc(detail)}" cx="${x(r.parameters.epsilon)}" cy="${y(val)}" r="4.5"><title>${esc(detail)}</title></circle>`;
+        body += `<circle class="attack-point ${color}" tabindex="0" data-detail="${esc(detail)}" cx="${x(r.parameters.epsilon)}" cy="${y(val)}" r="3.8"><title>${esc(detail)}</title></circle>`;
       });
-      legend += `<p class="attack-series-label"><svg class="series-swatch" viewBox="0 0 40 8" aria-hidden="true"><line class="series ${color}" x1="0" x2="40" y1="4" y2="4"/></svg>${esc(seriesLabel(valid[0]))}</p>`;
+      legendItems += `<div class="attack-series-label"><svg class="series-swatch" viewBox="0 0 40 8" aria-hidden="true"><line class="series ${color}" x1="0" x2="40" y1="4" y2="4"/></svg><span>${esc(seriesLabel(valid[0]))}</span></div>`;
     });
+    const legend = `${legendNote}<div class="attack-legend" aria-label="Chart series legend">${legendItems}</div>`;
     const epsilons = [...new Set(eligible.map(r => r.parameters.epsilon))].sort((a, b) => a - b);
     epsilons.forEach(e => {
-      body += `<text x="${x(e)}" y="283" text-anchor="middle">${e}</text>`;
+      body += `<line class="axis-tick" x1="${x(e)}" x2="${x(e)}" y1="${plotBottom}" y2="${plotBottom + 5}"/><text class="x-tick" x="${x(e)}" y="${plotBottom + 22}" text-anchor="middle">${e}</text>`;
     });
     const xLabel = yLabel ? `ε · standardized model coordinates (${yLabel})` : 'ε · standardized model coordinates';
-    body += `<text x="400" y="312" text-anchor="middle">${esc(xLabel)}</text>`;
+    body += `<text class="axis-label" x="${(plotLeft + plotRight) / 2}" y="${plotBottom + 48}" text-anchor="middle">${esc(xLabel)}</text>`;
     const truncNote = zoomed && isPct
       ? `<p class="axis-warning">Truncated Y-axis (${esc(fmtTick(yMin))}–${esc(fmtTick(yMax))}) to reveal small differences; exact values are in the results table.</p>`
       : '';
     const note = isDelta
       ? 'Accuracy change is computed on the same selected rows before and after attack (clean − attacked, in percentage points); ε is in standardized model coordinates.'
-      : 'Accuracy is measured on the same selected rows before and after attack; ε is in standardized model coordinates.';
-    return `${truncNote}<p>${note}</p><div class="attack-chart-scroll" tabindex="0" role="region" aria-label="Scrollable chart"><svg class="attack-chart" viewBox="0 0 800 330" role="img" aria-label="${esc(ariaLabel)}">${body}</svg></div><p class="point-detail" data-point-detail role="status" dir="auto">Hover or focus a plotted point to inspect all series at that ε.</p><p class="chart-scroll-hint">Scroll the chart horizontally for all epsilon values. Exact values are in the table below.</p>${legend}`;
+      : isNorm
+        ? `Perturbation magnitude is measured in standardized model coordinates across identical rows; exact values are in the results table.`
+        : metric === 'asr'
+          ? 'Attack success rate (ASR) counts induced errors among initially correct rows; ε is in standardized model coordinates.'
+          : 'Accuracy is measured on the same selected rows before and after attack; ε is in standardized model coordinates.';
+    return `${truncNote}<p class="attack-chart-note">${note}</p>${legend}<div class="attack-chart-scroll" tabindex="0" role="region" aria-label="Scrollable chart"><svg class="attack-chart" viewBox="0 0 800 316" role="img" aria-label="${esc(ariaLabel)}">${body}</svg></div><p class="point-detail" data-point-detail role="status" dir="auto">Hover or focus a plotted point to inspect all series at that ε.</p><p class="chart-scroll-hint">Scroll the chart horizontally for all epsilon values. Exact values are in the table below.</p>`;
   }
   function curve(rows, options = {}) {
     return svgLineChart(rows, {...options, metric: options.metric || 'accuracy'});
@@ -236,7 +276,15 @@
           : mode === 'asr'
             ? svgLineChart(rows, {metric: 'asr', zoomed: true, yLabel: 'ASR', ariaLabel: 'ASR versus epsilon; exact counts in the results table'})
             : svgLineChart(rows, {metric: mode, yLabel: `mean ${mode === 'Linf' ? 'L∞' : mode}`, ariaLabel: `Mean ${mode === 'Linf' ? 'L∞' : mode} perturbation versus epsilon; exact values in the results table`});
-      html += `<section class="panel"><h2>Accuracy change versus epsilon</h2><div class="chart-controls" role="group" aria-label="Chart metric and scale">${buttonsHtml}</div>${chartHtml}</section>`;
+      const chartTitles = {
+        'accuracy-change': 'Accuracy change versus epsilon',
+        'accuracy-zoom': 'Attacked accuracy versus epsilon (zoomed)',
+        'asr': 'ASR versus epsilon',
+        'L2': 'Mean L2 perturbation versus epsilon',
+        'L0': 'Mean L0 perturbation versus epsilon',
+        'Linf': 'Mean L∞ perturbation versus epsilon',
+      };
+      html += `<section class="panel"><h2>${esc(chartTitles[mode] || 'Accuracy change versus epsilon')}</h2><div class="chart-controls" role="group" aria-label="Chart metric and scale">${buttonsHtml}</div>${chartHtml}</section>`;
     }
     html += '<section class="panel"><details open><summary>Measured results table and provenance</summary><p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap attack-summary-table" tabindex="0" role="region" aria-label="Clean versus attacked · measured results"><table><caption>Clean versus attacked · measured results</caption><thead><tr><th scope="col">ATTACK / PARAMETERS</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">ASR / COUNTS</th><th scope="col">MEAN L0 / L2 / L∞</th><th scope="col">PROVENANCE / CROSS-CHECK</th></tr></thead><tbody>';
     rows.forEach(r => {

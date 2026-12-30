@@ -336,11 +336,35 @@ function hydrateMethodologyDocument() {
   syncMode();
 }
 
+function renderDemoAttacks(attacks) {
+  if (!attacks || typeof attacks !== 'object') return '<p>No recorded attack tooling results.</p>';
+  const entries = Array.isArray(attacks)
+    ? attacks.map((item, idx) => [item?.method || `Attack ${idx + 1}`, item])
+    : Object.entries(attacks);
+  if (!entries.length) return '<p>No recorded attack tooling results.</p>';
+  const fmtFloat = v => (v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toFixed(3));
+  const rows = entries.map(([key, item]) => {
+    const info = item && typeof item === 'object' ? item : {};
+    const method = info.method || key.toUpperCase();
+    const eps = info.eps ?? info.params?.eps;
+    const cleanSub = info.clean_accuracy_subset;
+    const advAcc = info['adv accuracy'] ?? info.adv_accuracy;
+    const errRate = info.attack_success_rate;
+    const params = info.params && typeof info.params === 'object'
+      ? Object.entries(info.params)
+          .map(([k, v]) => `<span class="param-chip" dir="ltr">${escape(k)}=${escape(v)}</span>`)
+          .join('')
+      : '';
+    return `<tr><td><span class="attack-name">${escape(method)}</span>${params ? `<div class="param-list">${params}</div>` : ''}</td><td dir="ltr">${eps != null ? escape(eps) : '—'}</td><td>${cleanSub != null ? pct(cleanSub) : '—'}</td><td>${advAcc != null ? pct(advAcc) : '—'}</td><td>${errRate != null ? pct(errRate) : '—'}</td><td dir="ltr">${fmtFloat(info.mean_l2)}</td><td dir="ltr">${fmtFloat(info.mean_linf)}</td><td>${info.n_samples != null ? num(info.n_samples) : '—'}</td></tr>`;
+  }).join('');
+  return `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Attack tooling results"><table><caption>Sprint 1 MNIST attack tooling results</caption><thead><tr><th scope="col">Method</th><th scope="col">Epsilon</th><th scope="col">Clean (subset)</th><th scope="col">Adv accuracy</th><th scope="col">Error rate</th><th scope="col">Mean L2</th><th scope="col">Mean L∞</th><th scope="col">Samples</th></tr></thead><tbody>${rows}</tbody></table></div><details class="json-disclosure"><summary>View raw JSON</summary><pre tabindex="0" lang="en">${escape(JSON.stringify(attacks, null, 2))}</pre></details>`;
+}
+
 async function demoPage() {
   const data = (await api('demo')).result;
   const curve = Array.isArray(data.accuracy_vs_eps) ? data.accuracy_vs_eps : [];
   const rows = curve.map(row => `<tr><td dir="ltr">${escape(row.eps)}</td><td>${pct(row.fgsm_acc)}</td><td>${pct(row.pgd_acc)}</td></tr>`).join('');
-  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded Sprint 1 tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Historical Sprint 1 attack_success_rate fields are overall adversarial error rates, not the conditional ASR used in current experiments.</p><pre>${escape(JSON.stringify(data.attacks, null, 2))}</pre>`) + panel('Recorded accuracy under attack', `<p>The figure plots recorded MNIST accuracy across the listed attack strengths; exact values follow.</p><div id="demo-figure" class="loading">Loading figure…</div><div id="demo-samples" class="loading">Loading figure…</div>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
+  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded Sprint 1 tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Historical Sprint 1 attack_success_rate fields are overall adversarial error rates, not the conditional ASR used in current experiments.</p>${renderDemoAttacks(data.attacks)}`) + panel('Recorded accuracy under attack', `<p>The figure plots recorded MNIST accuracy across the listed attack strengths; exact values follow.</p><div id="demo-figure" class="loading">Loading figure…</div><div id="demo-samples" class="loading">Loading figure…</div>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
 }
 
 async function loadFigure(containerId, figureId, altText, token) {
