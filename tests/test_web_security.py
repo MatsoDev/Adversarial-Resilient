@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 
@@ -129,7 +130,7 @@ def test_all_pages_load_common_js_with_strict_csp():
         ):
             response = client.get(route)
             assert response.status_code == 200
-            assert 'src="common.js"' in response.text
+            assert re.search(r'src="common\.js\?v=[0-9a-f]{8}"', response.text)
             assert "script-src 'self'" in response.headers["content-security-policy"]
             assert "unsafe-inline" not in response.headers["content-security-policy"]
             assert response.headers["cache-control"] == "no-store"

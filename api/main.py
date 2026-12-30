@@ -8,8 +8,10 @@ browser security headers.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
+import re
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
@@ -28,6 +30,39 @@ logger = logging.getLogger(__name__)
 DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "api", "testserver")
 DOC_PATHS = ("/docs", "/redoc", "/openapi.json")
 _TRUTHY = {"1", "true", "yes", "on"}
+_DASHBOARD_DIR = ROOT / "dashboard" / "web"
+_LOCAL_ASSET_RE = re.compile(r'(?P<attr>\b(?:href|src))="(?P<name>[a-zA-Z0-9._-]+\.(?:css|js))"')
+_ASSET_HASH_CACHE: dict[str, tuple[int, int, str]] = {}
+
+
+def _asset_version(name: str) -> str | None:
+    """Return an 8-char SHA-256 tag for a local dashboard CSS/JS asset."""
+    path = _DASHBOARD_DIR / name
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    cached = _ASSET_HASH_CACHE.get(name)
+    if cached and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+        return cached[2]
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()[:8]
+    _ASSET_HASH_CACHE[name] = (stat.st_mtime_ns, stat.st_size, digest)
+    return digest
+
+
+def _version_dashboard_html(body: bytes) -> bytes:
+    """Append ``?v=<hash>`` to local CSS/JS links so cached assets never go stale."""
+
+    def _replace(match: re.Match[str]) -> str:
+        name = match.group("name")
+        version = _asset_version(name)
+        if not version:
+            return match.group(0)
+        return f'{match.group("attr")}="{name}?v={version}"'
+
+    return _LOCAL_ASSET_RE.sub(_replace, body.decode("utf-8")).encode("utf-8")
+
+
 _FALSEY = {"0", "false", "no", "off"}
 
 
@@ -121,15 +156,33 @@ def create_app(
     if history_path is not None:
         prediction_options["history_path"] = history_path
     app.include_router(prediction_router(**prediction_options))
-    app.mount(
-        "/dashboard", StaticFiles(directory=ROOT / "dashboard" / "web", html=True), name="dashboard"
-    )
+    app.mount("/dashboard", StaticFiles(directory=_DASHBOARD_DIR, html=True), name="dashboard")
 
     @app.middleware("http")
     async def security_headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         response = await call_next(request)
+        if (
+            request.method == "GET"
+            and request.url.path.startswith("/dashboard/")
+            and request.url.path.endswith(("/", ".html"))
+            and response.status_code == 200
+            and response.headers.get("content-type", "").startswith("text/html")
+        ):
+            chunks = [chunk async for chunk in response.body_iterator]
+            body = _version_dashboard_html(b"".join(chunks))
+            headers = {
+                k: v
+                for k, v in response.headers.items()
+                if k.lower() not in {"content-length", "etag"}
+            }
+            response = Response(
+                content=body,
+                status_code=response.status_code,
+                headers=headers,
+                media_type=response.media_type,
+            )
         _add_security_headers(
             response,
             docs_request=_is_docs_request(request.scope.get("path", "")),

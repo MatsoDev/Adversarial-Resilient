@@ -50,8 +50,8 @@ def test_dashboard_html_and_assets_keep_separate_csp():
     assert 'id="prediction-rows"' in research.text
     assert 'id="prediction-token" type="password"' in research.text
     for html in (page.text, research.text, client.get("/dashboard/attacks.html").text):
-        assert 'src="release.js"' in html
-        assert 'src="locale.js"' in html
+        assert re.search(r'src="release\.js\?v=[0-9a-f]{8}"', html)
+        assert re.search(r'src="locale\.js\?v=[0-9a-f]{8}"', html)
         assert "data-release" in html
     for name in [
         "styles.css",
@@ -101,7 +101,9 @@ def test_dashboard_illustrations_serve_locally_without_changing_csp():
         assert not [
             ref for ref in references if ref.startswith(("http:", "https:", "//", "data:", "/"))
         ]
-        assert "visuals.css" in references
+        bare_refs = [ref.split("?", 1)[0] for ref in references]
+        assert "visuals.css" in bare_refs
+        assert any(re.fullmatch(r"theme\.css\?v=[0-9a-f]{8}", ref) for ref in references)
         for name in ILLUSTRATION_ASSETS:
             image = client.get(f"/dashboard/assets/{name}")
             assert image.status_code == 200
