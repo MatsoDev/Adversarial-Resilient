@@ -175,7 +175,7 @@ actually verifies them:
 - [ ] **Screen-reader walkthrough (NVDA / VoiceOver):** skip link, navigation landmarks, walkthrough `tablist`/`tabpanel` announcements, live regions, and chart table fallbacks.
 - [ ] **Physical mobile & cross-browser check (Safari iOS / Firefox Android):** touch target sizing, horizontal scroll regions, language toggle contrast, and RTL table scrolling.
 - [ ] **Printed PDF pagination:** print preview of `index.html` and `attacks.html` confirming auto-expanded `<details>`, hidden decorative illustrations, and wrapped wide tables.
-- [ ] **Projector readability check:** verify contrast, serif legibility, and dashed/dotted SVG chart series patterns under classroom ambient lighting.
+- [ ] **Projector readability check:** verify contrast, type legibility, and dashed/dotted SVG chart series patterns under classroom ambient lighting.
 
 **Unverified live states (pending local artifacts/authorization):**
 - Live feature prediction flow with a verified frozen bundle (`models/sprint4/baseline_v1`) and local `PREDICTION_API_TOKEN`.

@@ -34,11 +34,12 @@ uses local system fonts for Latin and Arabic, a 1200px content maximum, 16px
 base text and 1.7/1.8 Latin/Arabic body line height.
 
 The shared layout keeps the sidebar on wide screens and collapses it to a
-stacked top navigation below a compact header at 760px and narrower. The
-navigation links and Models/data view switcher become two-column menus there,
-so all routes remain reachable at 320px width. All five HTML routes contain a
-static skip link to a focusable `main#main-content`; controls have visible
-`:focus-visible` outlines and at least 24px target height. Forms use labelled
+stacked top navigation below a compact header at 960px and narrower. At 760px
+and narrower, the navigation links and Models/data view switcher become
+two-column menus so all routes remain reachable at 320px width. All five HTML
+routes contain a static skip link to a focusable `main#main-content`; controls
+have visible `:focus-visible` outlines and at least 2.5rem (40px) target
+height. Forms use labelled
 fields with help text and button rows, and result updates use existing live
 regions with `aria-busy` while requests are in flight. Wide tables and charts
 are keyboard-focusable scroll regions with captions, column scopes, visible
