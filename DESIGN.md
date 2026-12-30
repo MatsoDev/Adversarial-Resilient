@@ -91,12 +91,13 @@ Series tokens remain 6.86:1–9.15:1 against `--bg-surface`:
 
 Evidence maturity and chart series **must never rely on color alone**.
 
-| Class | Border | Glyph (`::before`) | Palette | Meaning |
+| Class | Border | Indicator (`::before`) | Palette | Meaning |
 |---|---|---|---|---|
-| `.evidence-status` | `1px solid`, `3px` inline-start | `■` | `--border-strong` / `--bg-subtle` / `--text-primary` | Recorded/measured baseline qualification |
-| `.evidence-status.exploratory` | `1px solid`, `3px` inline-start | `■` | `--warning-fg` / `--warning-bg` / `--warning-fg` | Exploratory result (e.g., 128-row subset, feature space only) |
-| `.evidence-status.pending` | `1px dashed`, `3px` inline-start | `○` | `--border-strong` / `--bg-surface` / `--text-secondary` | Unmeasured / awaiting inputs or authorization |
-| `.evidence-status.planned` | `1px dotted`, `3px` inline-start | `□` | `--border-strong` / `--bg-surface` / `--text-secondary` | Future-sprint scope (e.g., defenses) |
+| `.evidence-status` | `1px solid` | filled square (`.38rem`) | `--border-strong` / `--bg-subtle` / `--text-primary` | Recorded/measured baseline qualification |
+| `.evidence-status.measured` | `1px solid` | filled dot (`.38rem`) | `--success-fg` / `--success-bg` / `--success-fg` | Verified measured dataset/validation evidence |
+| `.evidence-status.exploratory` | `1px solid` | filled square (`.38rem`) | `--warning-fg` / `--warning-bg` / `--warning-fg` | Exploratory result (e.g., 128-row subset, feature space only) |
+| `.evidence-status.pending` | `1px dashed` | hollow ring (`.38rem`) | `--border-strong` / `--bg-surface` / `--text-secondary` | Unmeasured / awaiting inputs or authorization |
+| `.evidence-status.planned` | `1px dotted` | hollow square (`.38rem`) | `--border-strong` / `--bg-surface` / `--text-secondary` | Future-sprint scope (e.g., defenses) |
 
 Additional non-color encodings in [dashboard/web/styles.css](dashboard/web/styles.css):
 

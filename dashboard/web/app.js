@@ -195,6 +195,98 @@ function modelPage() {
   return html;
 }
 
+function formatBytes(bytes) {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+function hashSpan(value) {
+  if (value == null || value === '') return '<span class="cell-pending">—</span>';
+  const text = String(value);
+  const label = text.length > 16 ? `${text.slice(0, 12)}…` : text;
+  return `<span class="hash-cell" title="${escape(text)}" dir="ltr">${escape(label)}</span>`;
+}
+function renderManifestDetails(manifest) {
+  if (!manifest || typeof manifest !== 'object') {
+    return '<p class="cell-pending">Manifest unavailable.</p>';
+  }
+  const prep = manifest.preprocessing || {};
+  const dups = manifest.duplicates || manifest.cleaning?.duplicate_rows || {};
+  const splitStrat = manifest.split_strategy || {};
+  const splits = manifest.splits || {};
+
+  const cards = [];
+  cards.push(`<div class="meta-card"><h3>Snapshot identity</h3><p>${escape(manifest.dataset_version || manifest.dataset || '—')}</p><p class="meta">Seed: ${escape(manifest.seed ?? '—')} · Revision: ${hashSpan(manifest.code_revision)}</p></div>`);
+
+  const dupParts = [];
+  if (dups.cross_split_sha256 != null) dupParts.push(`cross-split: ${num(dups.cross_split_sha256)}`);
+  if (dups.duplicate_sha256_groups_in_supervised_train != null) dupParts.push(`train groups: ${num(dups.duplicate_sha256_groups_in_supervised_train)}`);
+  if (dups.duplicate_sha256_rows_in_supervised_train != null) dupParts.push(`train rows: ${num(dups.duplicate_sha256_rows_in_supervised_train)}`);
+  if (dups.total_dropped != null) dupParts.push(`total dropped: ${num(dups.total_dropped)}`);
+  if (dups.cross_file != null) dupParts.push(`cross-file: ${num(dups.cross_file)}`);
+  if (dups.within_file != null) dupParts.push(`within-file: ${num(dups.within_file)}`);
+  cards.push(`<div class="meta-card"><h3>Duplicate checks</h3><p>${dupParts.length ? escape(dupParts.join(' · ')) : 'Not recorded'}</p></div>`);
+
+  const dateRanges = ['train', 'val', 'test']
+    .map(key => {
+      const split = splits[key];
+      if (!split || (split.min_appeared == null && split.max_appeared == null)) return null;
+      return `${escape(key)}: ${escape(split.min_appeared || '?')}–${escape(split.max_appeared || '?')}`;
+    })
+    .filter(Boolean);
+  const strategyLabel = splitStrat.strategy || splitStrat.type || 'Not recorded';
+  cards.push(`<div class="meta-card"><h3>Split strategy</h3><p>${escape(strategyLabel)}</p>${dateRanges.length ? `<p class="meta" dir="ltr">${dateRanges.join(' · ')}</p>` : ''}</div>`);
+
+  const prepParts = [];
+  if (prep.scaler_fit_split) prepParts.push(`scaler fit: ${prep.scaler_fit_split}`);
+  if (prep.histogram_normalization) prepParts.push(`histogram norm: ${prep.histogram_normalization}`);
+  if (prep.byteentropy_normalization) prepParts.push(`byte-entropy norm: ${prep.byteentropy_normalization}`);
+  if (prep.scaler) prepParts.push(`scaler: ${prep.scaler}`);
+  if (prep.vectorizer) prepParts.push(`vectorizer: ${prep.vectorizer}`);
+  cards.push(`<div class="meta-card"><h3>Preprocessing</h3><p>${prepParts.length ? escape(prepParts.join(' · ')) : 'Not recorded'}</p></div>`);
+
+  let sections = `<div class="meta-grid">${cards.join('')}</div>`;
+
+  const groups = prep.feature_groups && typeof prep.feature_groups === 'object' ? Object.entries(prep.feature_groups) : [];
+  if (groups.length) {
+    const groupRows = groups
+      .sort((a, b) => (a[1]?.start ?? 0) - (b[1]?.start ?? 0))
+      .map(([groupName, info]) => {
+        const range = info?.start != null && info?.stop != null ? `${info.start}–${info.stop}` : '—';
+        return `<tr><td>${escape(groupName)}</td><td dir="ltr">${escape(range)}</td><td>${escape(info?.dim ?? '—')}</td></tr>`;
+      })
+      .join('');
+    sections += `<div class="table-wrap" tabindex="0" role="region" aria-label="Feature groups"><table><caption>Feature groups</caption><thead><tr><th scope="col">Group</th><th scope="col">Range</th><th scope="col">Dimensions</th></tr></thead><tbody>${groupRows}</tbody></table></div>`;
+  }
+
+  const sourceFiles = Array.isArray(manifest.source?.files) ? manifest.source.files : [];
+  if (sourceFiles.length) {
+    const fileRows = sourceFiles
+      .map(file => `<tr><td dir="ltr">${escape(file?.name || '—')}</td><td>${escape(file?.partition || '—')}</td><td>${file?.rows != null ? num(file.rows) : '—'}</td><td>${escape(formatBytes(file?.size_bytes))}</td><td>${hashSpan(file?.sha256)}</td></tr>`)
+      .join('');
+    sections += `<div class="table-wrap" tabindex="0" role="region" aria-label="Source files"><table><caption>Source files</caption><thead><tr><th scope="col">File</th><th scope="col">Partition</th><th scope="col">Rows</th><th scope="col">Size</th><th scope="col">SHA-256</th></tr></thead><tbody>${fileRows}</tbody></table></div>`;
+  }
+
+  const artifacts = manifest.artifacts && typeof manifest.artifacts === 'object' ? Object.entries(manifest.artifacts) : [];
+  if (artifacts.length) {
+    const artifactRows = artifacts
+      .map(([key, info]) => {
+        const shapeDtype = [
+          Array.isArray(info?.shape) ? `[${info.shape.join('×')}]` : null,
+          info?.dtype || null,
+        ].filter(Boolean).join(' ');
+        return `<tr><td>${escape(key)}</td><td dir="ltr">${escape(info?.file || '—')}</td><td dir="ltr">${shapeDtype ? escape(shapeDtype) : '—'}</td><td>${escape(formatBytes(info?.size_bytes))}</td><td>${hashSpan(info?.sha256)}</td></tr>`;
+      })
+      .join('');
+    sections += `<div class="table-wrap" tabindex="0" role="region" aria-label="Artifacts"><table><caption>Artifacts</caption><thead><tr><th scope="col">Artifact</th><th scope="col">File</th><th scope="col">Shape / dtype</th><th scope="col">Size</th><th scope="col">SHA-256</th></tr></thead><tbody>${artifactRows}</tbody></table></div>`;
+  }
+
+  sections += `<details class="json-disclosure"><summary>View raw JSON</summary><pre tabindex="0" lang="en">${escape(JSON.stringify(manifest, null, 2))}</pre></details>`;
+  return sections;
+}
+
 async function datasetsPage(name = 'ember2018', force = false) {
   selectedDataset = name;
   let data = !force ? datasetCache.get(name) : null;
@@ -207,7 +299,7 @@ async function datasetsPage(name = 'ember2018', force = false) {
   const figureSlot = name === 'ember2018'
     ? '<div id="eda-figure-primary" class="loading">Loading figure…</div><div id="eda-figure-secondary" class="loading">Loading figure…</div>'
     : '<div id="eda-figure-primary" class="loading">Loading figure…</div><div id="eda-figure-secondary" class="loading">Loading figure…</div>';
-  return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name === 'ember2018' ? 'selected' : ''}>EMBER2018</option><option value="cicids2017" ${name === 'cicids2017' ? 'selected' : ''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS', num(source.rows), 'Recorded EDA report')}${stat('FEATURE DIMENSIONS', manifest.preprocessing.feature_dim || manifest.cleaning?.feature_dim || 'Unavailable', 'Numeric feature representation')}${stat('PROCESSING SCOPE', manifest.subset ? 'Subset' : 'Full', 'Recorded manifest')}${stat('LOCAL VERIFICATION', 'Not checked', 'Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition', `<div class="table-wrap" tabindex="0" role="region" aria-label="Source class composition"><table><caption>Source class composition</caption><thead><tr><th scope="col">CLASS</th><th scope="col">RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([key, value]) => `<tr><td>${escape(name === 'ember2018' ? ({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[key] || key) : key)}</td><td>${num(value)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits', Object.entries(manifest.splits).filter(([key]) => ['train','val','test'].includes(key)).map(([key, value]) => `<div class="split-row"><span>${escape(key)}</span><strong>${num(value.rows)}</strong></div>`).join('') + `<div class="callout">${name === 'ember2018' ? 'Time-based validation. Official test set preserved.' : 'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>` + panel('Recorded EDA figures', figureSlot, 'EDA') + panel('Provenance and limitations', `<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(manifest.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary><pre>${escape(JSON.stringify(manifest, null, 2))}</pre></details>`);
+  return `<div class="tabs"><label for="dataset">Dataset</label><select id="dataset"><option value="ember2018" ${name === 'ember2018' ? 'selected' : ''}>EMBER2018</option><option value="cicids2017" ${name === 'cicids2017' ? 'selected' : ''}>CIC-IDS-2017</option></select></div><div class="stats">${stat('SOURCE RECORDS', num(source.rows), 'Recorded EDA report')}${stat('FEATURE DIMENSIONS', manifest.preprocessing?.feature_dim || manifest.cleaning?.feature_dim || 'Unavailable', 'Numeric feature representation')}${stat('PROCESSING SCOPE', manifest.subset ? 'Subset' : 'Full', 'Recorded manifest')}${stat('LOCAL VERIFICATION', 'Not checked', 'Use the preprocessing CLI')}</div><div class="grid">${panel('Source class composition', `<div class="table-wrap" tabindex="0" role="region" aria-label="Source class composition"><table><caption>Source class composition</caption><thead><tr><th scope="col">CLASS</th><th scope="col">RECORDS</th></tr></thead><tbody>${Object.entries(counts).map(([key, value]) => `<tr><td>${escape(name === 'ember2018' ? ({'-1':'Unlabeled','0':'Benign','1':'Malicious'}[key] || key) : key)}</td><td>${num(value)}</td></tr>`).join('')}</tbody></table></div>`)}${panel('Recorded data splits', Object.entries(manifest.splits || {}).filter(([key]) => ['train','val','test'].includes(key)).map(([key, value]) => `<div class="split-row"><span>${escape(key)}</span><strong>${num(value.rows)}</strong></div>`).join('') + `<div class="callout">${name === 'ember2018' ? 'Time-based validation. Official test set preserved.' : 'Binary-stratified random split; rare classes may be absent.'}</div>`)}</div>` + panel('Recorded EDA figures', figureSlot, 'EDA') + panel('Provenance and limitations', `<p>These are recorded dataset reports, not a fresh verification of local arrays.</p><p class="meta">Generated ${escape(data.eda_generated_at)} · seed ${escape(manifest.seed)}</p><details><summary>Manifest, cleaning and feature metadata</summary>${renderManifestDetails(manifest)}</details>`);
 }
 
 let docMode = 'rendered', lastDocContent = '';

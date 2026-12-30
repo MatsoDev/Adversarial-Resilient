@@ -3,8 +3,8 @@
 #transfer-content pre { max-width: 100%; overflow: auto; }
 #transfer-content code, #transfer-mappings code { overflow-wrap: anywhere; }
 #transfer-experiment { display: block; width: 100%; max-width: 100%; margin-block: var(--space-2); }
-#transfer-content table pre { max-height: none; margin: 0; padding: var(--space-1) var(--space-2); overflow: visible; border: 0; background: var(--bg-subtle); font: .7rem/1.4 var(--font-mono); }
-#transfer-content table td { min-width: 7.5rem; }
+#transfer-content table pre { max-height: none; margin: 0; padding: var(--space-1) var(--space-2); overflow: visible; border: 1px solid var(--border-subtle); border-radius: 4px; background: var(--bg-page); font: .7rem/1.45 var(--font-mono); }
+#transfer-content table td { min-width: 7.5rem; vertical-align: top; line-height: 1.5; }
 #transfer-mappings { display: grid; grid-template-columns: minmax(0, 1fr); margin-block-start: var(--space-3); border-block-start: 1px solid var(--border-subtle); }
 #transfer-mappings article { min-width: 0; padding: var(--space-3) 0; border-block-end: 1px solid var(--border-subtle); }
 #transfer-mappings h3 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
