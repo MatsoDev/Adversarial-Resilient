@@ -38,30 +38,30 @@ Contrast ratios noted below are recorded in [docs/light_dashboard_review.md](doc
 
 | Token | Value | Role |
 |---|---|---|
-| `--bg-page` | `#f3f4f2` | Page background canvas (`--text-primary` contrast: 15.61:1) |
-| `--bg-surface` | `#fffdf8` | Reading surfaces, rail, header, tables, panels, inputs |
-| `--bg-subtle` | `#e8eae6` | Table headers, code blocks, pills, disabled/hover fills |
-| `--text-primary` | `#1c1b18` | Headings, body copy, strong labels (16.94:1 on surface) |
-| `--text-secondary` | `#3d403a` | Supporting prose, nav links, labels (10.37:1 on surface) |
-| `--text-muted` | `#4f534c` | Breadcrumbs, eyebrows, captions, footer (7.73:1 on surface) |
+| `--bg-page` | `#f0eee6` | Warm stone/oat page background canvas (`--text-primary` contrast: 15.87:1) |
+| `--bg-surface` | `#faf9f5` | Warm ivory reading surfaces, rail, header, tables, panels, inputs |
+| `--bg-subtle` | `#e7e4da` | Soft oat table headers, code blocks, pills, active nav fill, hover fills |
+| `--text-primary` | `#141413` | Headings, body copy, strong labels (17.50:1 on surface) |
+| `--text-secondary` | `#3d3c37` | Supporting prose, nav links, labels (10.49:1 on surface) |
+| `--text-muted` | `#525049` | Breadcrumbs, eyebrows, captions, footer (7.66:1 on surface) |
 
-### Deep-Blue Interaction Accent
-
-| Token | Value | Role |
-|---|---|---|
-| `--link` | `#1d4f7c` | Links, primary action fill, active nav text (8.39:1 on surface) |
-| `--link-hover` | `#143a5e` | Hover state for links and `.primary-action` |
-| `--link-visited` | `#51407a` | Visited inline links (8.74:1 on surface) |
-| `--on-accent` | `#fffdf8` | Text on `--link` / `--link-hover` and chart hatch gaps |
-| `--focus` | `#1d4f7c` | `:focus-visible` outline color |
-| `--selection-bg` | `#dbe7f1` | Text selection background (`::selection`) |
-
-### Hairline Rules
+### Terracotta Editorial Interaction Accent
 
 | Token | Value | Role |
 |---|---|---|
-| `--border-strong` | `#777c74` | Controls, `.evidence-status`, dashed empty states (4.20:1 on surface) |
-| `--border-subtle` | `#d2d5ce` | Structural dividers, panels, tables, header/rail hairlines |
+| `--link` | `#8f3f26` | Links, primary action fill, active nav text (6.86:1 on surface) |
+| `--link-hover` | `#6e2e1b` | Hover state for links and `.primary-action` |
+| `--link-visited` | `#5c3b52` | Visited inline links (9.05:1 on surface) |
+| `--on-accent` | `#faf9f5` | Text on `--link` / `--link-hover` and chart hatch gaps |
+| `--focus` | `#8f3f26` | `:focus-visible` outline color |
+| `--selection-bg` | `#f0dfd4` | Text selection background (`::selection`) |
+
+### Warm Hairline Rules
+
+| Token | Value | Role |
+|---|---|---|
+| `--border-strong` | `#767268` | Controls, `.evidence-status`, dashed empty states (4.55:1 on surface) |
+| `--border-subtle` | `#d8d4c8` | Structural dividers, panels, tables, header/rail hairlines |
 
 ### Evidence & System Semantics
 
@@ -69,23 +69,23 @@ Pair every semantic tint with a text label, border style, and glyph—never colo
 
 | Token Pair | Foreground | Background | Role |
 |---|---|---|---|
-| Success (`--success-fg` / `--success-bg`) | `#1d5437` | `#e3eee4` | Online status, `.best` badge, `.matrix .good` |
-| Warning (`--warning-fg` / `--warning-bg`) | `#694600` | `#f4e9cd` | `.evidence-status.exploratory`, `#notice`, `.warn` (7.02:1) |
-| Error (`--error-fg` / `--error-bg`) | `#882121` | `#f5e1df` | `.error`, offline status, `.matrix .bad` (7.31:1) |
-| Info (`--info-fg` / `--info-bg`) | `#1d4762` | `#e4edf1` | `.callout`, active nav item background (8.30:1) |
+| Success (`--success-fg` / `--success-bg`) | `#1d4f33` | `#e4ede3` | Online status, `.best` badge, `.matrix .good` (7.90:1) |
+| Warning (`--warning-fg` / `--warning-bg`) | `#654300` | `#f3e7ca` | `.evidence-status.exploratory`, `#notice`, `.warn` (7.25:1) |
+| Error (`--error-fg` / `--error-bg`) | `#822220` | `#f4e1de` | `.error`, offline status, `.matrix .bad` (7.58:1) |
+| Info (`--info-fg` / `--info-bg`) | `#1d4358` | `#e6ecee` | `.callout` (8.82:1) |
 
 ### Chart Series (Monochrome-Distinct)
 
-Series tokens remain 6.69:1–8.98:1 against `--bg-surface`:
+Series tokens remain 6.86:1–9.15:1 against `--bg-surface`:
 
 | Token | Value | Usage |
 |---|---|---|
-| `--chart-1` | `#1f4e79` | Primary series (`.legend i.solid`) |
-| `--chart-2` | `#8a4b00` | Secondary series (`.legend i.hatched`, 45° repeating stripe) |
-| `--chart-3` | `#1f5f45` | Tertiary series (`.legend i.dotted`, 90° repeating dash) |
-| `--chart-4` | `#6d3558` | Additional series |
-| `--chart-5` | `#5a4d00` | Additional series |
-| `--chart-mark` | `#fffdf8` | Chart point/mark cutout against filled bars or lines |
+| `--chart-1` | `#204a6b` | Primary series (`.legend i.solid`) |
+| `--chart-2` | `#8f3f26` | Secondary series (`.legend i.hatched`, 45° repeating stripe) |
+| `--chart-3` | `#24573e` | Tertiary series (`.legend i.dotted`, 90° repeating dash) |
+| `--chart-4` | `#663452` | Additional series |
+| `--chart-5` | `#5b4c00` | Additional series |
+| `--chart-mark` | `#faf9f5` | Chart point/mark cutout against filled bars or lines |
 
 ## 3. Evidence-State & Non-Color Encoding Rules
 
@@ -117,12 +117,17 @@ under a self-only CSP ([dashboard/README.md](dashboard/README.md)).
 ```css
 --font-sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Liberation Sans", Arial,
   "Noto Sans Arabic", Tahoma, sans-serif;
+--font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua",
+  "Liberation Serif", "DejaVu Serif", serif;
 --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", "DejaVu Sans Mono", ui-monospace,
   monospace;
 --font-arabic-sans: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+--font-arabic-serif: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Geeza Pro",
+  var(--font-arabic-sans);
 ```
 
-- Use `--font-sans` for Latin prose, headings, labels, tables, captions, and UI controls.
+- Use `--font-serif` (`--font-arabic-serif` in Arabic) for `h1` and `h2` display headings.
+- Use `--font-sans` for `h3`, prose, labels, tables, captions, and UI controls.
 - Use `--font-mono` for hashes, JSON, `<pre>`, `<code>`, `.provenance dd`, and `.chart-readout`.
 - Disable ligatures (`font-variant-ligatures: none`) in `code`, `pre`, and `textarea`.
 - Enable `font-variant-numeric: tabular-nums lining-nums` on `body` and `tabular-nums` on
@@ -139,8 +144,8 @@ under a self-only CSP ([dashboard/README.md](dashboard/README.md)).
 | `--text-base` | `1rem` | Body copy (`line-height: 1.7` Latin, `1.8` Arabic) |
 | `--text-lg` | `1.12rem` | Sub-section emphasis |
 | `--text-xl` | `1.35rem` | `h3` (`line-height: 1.3`, `letter-spacing: -.01em`) |
-| `--text-2xl` | `1.65rem` | `h2` (`line-height: 1.22`, `letter-spacing: -.025em`) |
-| `--text-3xl` | `clamp(2rem, 3.4vw, 2.6rem)` | `h1` (`line-height: 1.12`, `letter-spacing: -.035em`) |
+| `--text-2xl` | `1.65rem` | `h2` (`--font-serif`, `font-weight: 600`, `line-height: 1.24`, `letter-spacing: -.015em`) |
+| `--text-3xl` | `clamp(2rem, 3.4vw, 2.6rem)` | `h1` (`--font-serif`, `font-weight: 600`, `line-height: 1.14`, `letter-spacing: -.02em`) |
 | `--leading-ui` | `1.45` | Compact UI strips and labels |
 | `--measure` | `68ch` | Default body `p` and `.markdown-body` lists |
 | `--measure-narrow` | `58ch` | `.page-heading p` lead copy |
@@ -158,7 +163,7 @@ updates `<html lang dir>` between English (`en`, `ltr`) and formal Modern Standa
   force `direction: ltr; text-align: left;`).
 - **Arabic overrides (`html[lang="ar"]`):**
   - Body switches to `--font-arabic-sans` with `line-height: 1.8`.
-  - Headings (`h1`, `h2`, `h3`) tighten to `line-height: 1.4`.
+  - Headings (`h1`, `h2`) switch to `--font-arabic-serif` with `line-height: 1.4`; `h3` uses `line-height: 1.4`.
   - Reset `letter-spacing: normal` and `text-transform: none` on headings, labels,
     eyebrows, `th`, pills, tags, captions, legends, and counters (Arabic glyphs must
     never be letter-spaced or uppercased).

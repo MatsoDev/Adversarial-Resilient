@@ -19,7 +19,8 @@ html[lang="ar"] :is(h1, h2, h3, h4, dt, .eyebrow, th, .stat-label, .release-pill
   letter-spacing: normal;
   text-transform: none;
 }
-html[lang="ar"] :is(h1, h2, h3) { line-height: 1.4; }
+html[lang="ar"] :is(h1, h2) { font-family: var(--font-arabic-serif); line-height: 1.4; }
+html[lang="ar"] h3 { line-height: 1.4; }
 html[lang="ar"] :is(.eyebrow, th, .stat-label, .release-pill, .tag,
   .step-counter, button, input, select, textarea, summary, .breadcrumb, figcaption, caption,
   legend, .kicker, .meta) { font-family: var(--font-arabic-sans); font-style: normal; }
@@ -106,7 +107,7 @@ aside nav a:visited { color: var(--text-secondary); }
 aside nav :is(a:hover, button:hover) { background: var(--bg-subtle); color: var(--text-primary); }
 aside nav :is(a[aria-current="page"], button.active),
 aside nav :is(a[aria-current="page"], button.active):hover {
-  background: var(--info-bg);
+  background: var(--bg-subtle);
   color: var(--link);
   font-weight: 700;
 }
@@ -200,20 +201,20 @@ header > .release-pill { margin-inline-start: auto; }
 h1, h2, h3, h4, summary { overflow-wrap: anywhere; }
 h1 {
   margin: 0 0 var(--space-3);
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: var(--text-3xl);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -.035em;
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -.02em;
   text-wrap: balance;
 }
 h2 {
   margin: 0;
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: var(--text-2xl);
-  font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -.025em;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -.015em;
   text-wrap: balance;
 }
 h3 {

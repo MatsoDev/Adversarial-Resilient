@@ -3,43 +3,43 @@
 :root {
   color-scheme: light;
 
-  /* Neutral canvas and ink */
-  --bg-page: #f3f4f2;
-  --bg-surface: #fffdf8;
-  --bg-subtle: #e8eae6;
-  --text-primary: #1c1b18;
-  --text-secondary: #3d403a;
-  --text-muted: #4f534c;
+  /* Warm ivory paper canvas and charcoal ink */
+  --bg-page: #f0eee6;
+  --bg-surface: #faf9f5;
+  --bg-subtle: #e7e4da;
+  --text-primary: #141413;
+  --text-secondary: #3d3c37;
+  --text-muted: #525049;
 
-  /* Deep-blue interaction accent */
-  --link: #1d4f7c;
-  --link-hover: #143a5e;
-  --link-visited: #51407a;
-  --on-accent: #fffdf8;
-  --focus: #1d4f7c;
-  --selection-bg: #dbe7f1;
+  /* Terracotta editorial interaction accent */
+  --link: #8f3f26;
+  --link-hover: #6e2e1b;
+  --link-visited: #5c3b52;
+  --on-accent: #faf9f5;
+  --focus: #8f3f26;
+  --selection-bg: #f0dfd4;
 
-  /* Hairline rules */
-  --border-strong: #777c74;
-  --border-subtle: #d2d5ce;
+  /* Warm hairline rules */
+  --border-strong: #767268;
+  --border-subtle: #d8d4c8;
 
   /* Evidence semantics: paired with label, border style and glyph */
-  --success-fg: #1d5437;
-  --success-bg: #e3eee4;
-  --warning-fg: #694600;
-  --warning-bg: #f4e9cd;
-  --error-fg: #882121;
-  --error-bg: #f5e1df;
-  --info-fg: #1d4762;
-  --info-bg: #e4edf1;
+  --success-fg: #1d4f33;
+  --success-bg: #e4ede3;
+  --warning-fg: #654300;
+  --warning-bg: #f3e7ca;
+  --error-fg: #822220;
+  --error-bg: #f4e1de;
+  --info-fg: #1d4358;
+  --info-bg: #e6ecee;
 
   /* Chart series remain distinct in monochrome via dash patterns */
-  --chart-1: #1f4e79;
-  --chart-2: #8a4b00;
-  --chart-3: #1f5f45;
-  --chart-4: #6d3558;
-  --chart-5: #5a4d00;
-  --chart-mark: #fffdf8;
+  --chart-1: #204a6b;
+  --chart-2: #8f3f26;
+  --chart-3: #24573e;
+  --chart-4: #663452;
+  --chart-5: #5b4c00;
+  --chart-mark: #faf9f5;
 
   /* Spacing and layout */
   --space-1: .25rem;
@@ -71,9 +71,13 @@
   /* Local system fonts only, no downloads */
   --font-sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Liberation Sans", Arial,
     "Noto Sans Arabic", Tahoma, sans-serif;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua",
+    "Liberation Serif", "DejaVu Serif", serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", "DejaVu Sans Mono", ui-monospace,
     monospace;
   --font-arabic-sans: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  --font-arabic-serif: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Geeza Pro",
+    var(--font-arabic-sans);
   --radius-sm: 6px;
 }
 
