@@ -17,7 +17,7 @@ a SaaS console or cybersecurity SOC screen.
   rules (`--border-subtle`, `--border-strong`) with **no drop shadows**.
 - **Calm hierarchy:** Generous breathing room, constrained prose measure
   (`--measure`), numbered tables, and near-square corners (`--radius-sm: 6px`).
-- **Restrained color:** Accent blue (`--link`) is reserved for interaction,
+- **Restrained color:** Terracotta editorial accent (`--link`) is reserved for interaction,
   current-route state, and keyboard focus. Semantic colors only encode evidence
   or system status—never decoration.
 - **No dark-first / neon / SOC styling:** The earlier dark theme documented in

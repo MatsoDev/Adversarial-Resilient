@@ -16,9 +16,17 @@ class PredictionHistory:
 
     def _connect(self):
         if os.name == "posix":
-            mode = stat.S_IMODE(self.path.stat().st_mode)
+            info = self.path.lstat()
+            if stat.S_ISLNK(info.st_mode):
+                raise ValueError("Prediction history path must not be a symlink")
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError("Prediction history path must be a regular file")
+            mode = stat.S_IMODE(info.st_mode)
             if mode & 0o077:
-                self.path.chmod(mode & ~0o077)
+                if os.chmod in os.supports_follow_symlinks:
+                    os.chmod(self.path, mode & ~0o077, follow_symlinks=False)
+                else:
+                    self.path.chmod(mode & ~0o077)
         # Create files only through the private creation path in append().
         return sqlite3.connect(f"{self.path.resolve().as_uri()}?mode=rw", uri=True)
 

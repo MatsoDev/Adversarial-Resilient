@@ -76,7 +76,7 @@
     const isSynthetic = Boolean(trace.provenance.is_synthetic);
     const dataBanner = isSynthetic
       ? `<div class="td-banner is-synthetic" role="alert"><strong>${esc(t('Synthetic demo data'))}</strong>${esc(t('This trace uses generated synthetic vectors, NOT real EMBER2018 malware features.'))}</div>`
-      : `<div class="td-banner is-real"><strong>${esc(t('Real EMBER2018 v2 data'))}</strong>${esc(trace.provenance.source_file)} · ${trace.training.train_rows} ${esc(t('training rows'))} · ${trace.training.eval_rows} ${esc(t('held-out rows'))}</div>`;
+      : `<div class="td-banner is-real"><strong>${esc(t('Real EMBER2018 v2 data'))}</strong>${esc(trace.provenance.source_file)} · ${esc(trace.training.train_rows)} ${esc(t('training rows'))} · ${esc(trace.training.eval_rows)} ${esc(t('held-out rows'))}</div>`;
     const scopeBanner = `<div class="td-banner is-scope"><strong>${esc(t('Offline educational trace'))}</strong>${esc(t('Recorded CPU run for walkthrough purposes only — NOT the frozen baseline (models/sprint4/baseline_v1).'))}</div>`;
     container.innerHTML = dataBanner + scopeBanner;
     container.hidden = false;
@@ -106,9 +106,9 @@
     const bars = probe.group_summary.map(g => {
       const width = (g.nonzero_count / maxNonzero) * 100;
       return `<div class="td-bar-row">
-        <span class="td-bar-label" dir="ltr">${esc(g.group)} (${g.dim})</span>
+        <span class="td-bar-label" dir="ltr">${esc(g.group)} (${esc(g.dim)})</span>
         <div class="td-bar-track"><div class="td-bar-fill" data-bar-pct="${width.toFixed(2)}"></div></div>
-        <span class="td-bar-num" dir="ltr">${g.nonzero_count} / ${g.dim}</span>
+        <span class="td-bar-num" dir="ltr">${esc(g.nonzero_count)} / ${esc(g.dim)}</span>
       </div>`;
     }).join('');
     byId('td-probe-groups').innerHTML = `<h3>${esc(t('Nonzero features by EMBER group for this sample'))}</h3><div class="td-bar-list">${bars}</div>`;
@@ -186,7 +186,7 @@
     });
 
     byId('td-train-kpis').innerHTML = [
-      `<div class="td-kpi"><span class="td-kpi-label">${esc(t('Epoch'))}</span><span class="td-kpi-value" dir="ltr">${ep.epoch} / ${history.length}</span></div>`,
+      `<div class="td-kpi"><span class="td-kpi-label">${esc(t('Epoch'))}</span><span class="td-kpi-value" dir="ltr">${esc(ep.epoch)} / ${esc(history.length)}</span></div>`,
       `<div class="td-kpi"><span class="td-kpi-label">${esc(t('Train loss'))}</span><span class="td-kpi-value" dir="ltr">${esc(number(ep.train_loss, 4))}</span></div>`,
       `<div class="td-kpi"><span class="td-kpi-label">${esc(t('Train accuracy'))}</span><span class="td-kpi-value" dir="ltr">${esc(pct(ep.train_accuracy))}</span></div>`,
       `<div class="td-kpi"><span class="td-kpi-label">${esc(t('Eval loss'))}</span><span class="td-kpi-value" dir="ltr">${esc(number(ep.eval_loss, 4))}</span></div>`,
@@ -227,7 +227,7 @@
     });
 
     const rows = history.map(item => `<tr>
-      <td>${item.epoch}</td>
+      <td>${esc(item.epoch)}</td>
       <td>${number(item.train_loss, 5)}</td>
       <td>${pct(item.train_accuracy)}</td>
       <td>${number(item.eval_loss, 5)}</td>
@@ -303,7 +303,7 @@
       const negWidth = f.attribution < 0 ? width.toFixed(2) : '0';
       const posWidth = f.attribution >= 0 ? width.toFixed(2) : '0';
       return `<tr>
-        <td>${f.index}</td>
+        <td>${esc(f.index)}</td>
         <td dir="ltr">${esc(f.label)}</td>
         <td>${number(f.raw_value, 4)}</td>
         <td>${number(f.standardized_value, 3)}</td>
@@ -343,15 +343,15 @@
       <dl class="td-dl">
         <dt>${esc(t('Data source'))}</dt><dd dir="ltr">${esc(prov.data_source)}</dd>
         <dt>${esc(t('Source file'))}</dt><dd dir="ltr">${esc(prov.source_file ?? 'synthetic')}</dd>
-        <dt>${esc(t('Records scanned'))}</dt><dd dir="ltr">${prov.records_scanned}</dd>
+        <dt>${esc(t('Records scanned'))}</dt><dd dir="ltr">${esc(prov.records_scanned)}</dd>
       </dl>
       <dl class="td-dl">
         <dt>${esc(t('Model class'))}</dt><dd dir="ltr">${esc(model.class)}</dd>
         <dt>${esc(t('Architecture'))}</dt><dd dir="ltr">${esc(model.layer_dims.join(' → '))}</dd>
-        <dt>${esc(t('Parameters'))}</dt><dd dir="ltr">${model.parameter_count.toLocaleString('en-US')}</dd>
+        <dt>${esc(t('Parameters'))}</dt><dd dir="ltr">${esc(model.parameter_count.toLocaleString('en-US'))}</dd>
       </dl>
       <dl class="td-dl">
-        <dt>${esc(t('Seed / Optimizer'))}</dt><dd dir="ltr">${train.seed} / ${esc(train.optimizer)} (lr=${train.learning_rate})</dd>
+        <dt>${esc(t('Seed / Optimizer'))}</dt><dd dir="ltr">${esc(train.seed)} / ${esc(train.optimizer)} (lr=${esc(train.learning_rate)})</dd>
         <dt>${esc(t('Probe SHA-256'))}</dt><dd dir="ltr">${esc(probe.sha256.slice(0, 16))}…</dd>
         <dt>${esc(t('Generated at'))}</dt><dd dir="ltr">${esc(trace.generated_at)}</dd>
       </dl>

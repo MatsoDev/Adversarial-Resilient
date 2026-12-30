@@ -127,6 +127,7 @@ try {
     '/dashboard/attacks.html',
     '/dashboard/transfer.html',
     '/dashboard/research.html',
+    '/dashboard/training-demo.html',
   ];
 
   async function goto(url) {
@@ -176,13 +177,29 @@ try {
   });
   await cdp.send('CSS.forcePseudoState', {nodeId: activeBtnId, forcedPseudoClasses: ['hover']});
   const hoverCheck = await cdp.eval(`(() => {
+    const resolveToken = name => {
+      const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      const probe = document.createElement('span');
+      probe.style.color = value;
+      document.body.appendChild(probe);
+      const rgb = getComputedStyle(probe).color;
+      probe.remove();
+      return rgb;
+    };
     const btn = document.querySelector('.language-switch button[aria-pressed="true"]');
     const cs = getComputedStyle(btn);
-    return {bg: cs.backgroundColor, color: cs.color};
+    return {
+      bg: cs.backgroundColor,
+      color: cs.color,
+      expectedBg: resolveToken('--text-primary'),
+      expectedColor: resolveToken('--bg-surface'),
+    };
   })()`);
+  assert.ok(hoverCheck.expectedBg, 'missing --text-primary token');
+  assert.ok(hoverCheck.expectedColor, 'missing --bg-surface token');
   assert.notEqual(hoverCheck.bg, hoverCheck.color, 'hover bg and fg must differ');
-  assert.equal(hoverCheck.bg, 'rgb(28, 27, 24)', `unexpected hover bg: ${hoverCheck.bg}`);
-  assert.equal(hoverCheck.color, 'rgb(255, 253, 248)', `unexpected hover color: ${hoverCheck.color}`);
+  assert.equal(hoverCheck.bg, hoverCheck.expectedBg, `unexpected hover bg: ${hoverCheck.bg} (expected ${hoverCheck.expectedBg})`);
+  assert.equal(hoverCheck.color, hoverCheck.expectedColor, `unexpected hover color: ${hoverCheck.color} (expected ${hoverCheck.expectedColor})`);
   console.log(`OK active language-switch :hover computed colors bg=${hoverCheck.bg} fg=${hoverCheck.color}`);
 
   // Verify Arabic mode + catalogue search + CLDR plural count

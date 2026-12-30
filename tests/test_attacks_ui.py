@@ -35,8 +35,8 @@ assert.ok(!html.includes('<strong>CW-L2</strong>'));
 const cwHtml=ui.renderReport(report,'L2','all');
 assert.match(cwHtml,/No epsilon curve applies/); assert.ok(!cwHtml.includes('<svg'));
 const chart=ui.curve([row,pgd]);
-assert.match(chart,/y1="83.99999999999997"|y1="84"/);
-assert.match(chart,/cy="150"/); // 50% attacked accuracy from the stored metric.
+assert.match(chart,/y1="70\.39999999999998"|y1="70\.4"/);
+assert.match(chart,/cy="137"/); // 50% attacked accuracy from the stored metric.
 const other={...report,identity:{...report.identity,indices_sha256:'d'.repeat(64)},results:[]};
 const emptyHtml=ui.renderReport(other,'Linf','all');
 assert.ok(!emptyHtml.includes('50.00%'));

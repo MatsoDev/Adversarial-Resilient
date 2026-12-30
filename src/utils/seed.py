@@ -5,9 +5,15 @@ from __future__ import annotations
 import os
 import random
 
+from src.config import SEED
 
-def set_seed(seed: int = 42) -> None:
-    """Seed stdlib, numpy and torch (CPU deterministic where possible)."""
+
+def set_seed(seed: int = SEED) -> None:
+    """Seed stdlib, numpy and torch (CPU deterministic where possible).
+
+    Note: Setting ``os.environ["PYTHONHASHSEED"]`` only affects child processes
+    spawned afterward, not the current Python interpreter.
+    """
     os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
     try:

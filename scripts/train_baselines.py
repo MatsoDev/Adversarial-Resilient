@@ -15,6 +15,7 @@ from src.config import (
     BASELINE_RESULTS_DIR,
     CICIDS_PROCESSED_DIR,
     EMBER_PROCESSED_DIR,
+    SEED,
 )
 from src.models.training import MODEL_NAMES, TrainingConfig, train_baselines
 
@@ -33,7 +34,7 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=256)
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--no-mlflow", action="store_true")
     parser.add_argument("--tracking-uri")

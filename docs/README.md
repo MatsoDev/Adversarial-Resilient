@@ -36,7 +36,7 @@ for background.
 ## Maintenance records
 
 - [Decisions](DECISIONS.md) and [application security audit](security/SECURITY_AUDIT.md)
-- [Bilingual presentation review](dashboard_presentation.md) and [light-mode review](light_dashboard_review.md)
+- [Visual design system](../DESIGN.md), [bilingual presentation review](dashboard_presentation.md), and [light-mode review](light_dashboard_review.md)
 - [Documentation audit](documentation_audit.md), [repository audit](repository_audit.md),
   [test hardening report](testing_hardening_report.md), and [CI efficiency audit](efficiency_audit.md)
 

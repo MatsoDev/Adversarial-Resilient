@@ -29,3 +29,15 @@ def test_history_restricts_permissions_on_create_and_on_read(tmp_path):
     path.chmod(0o640)
     assert PredictionHistory(path).list() == [batch]
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX symlinks")
+def test_history_rejects_symlink_without_chmod(tmp_path):
+    target = tmp_path / "target.sqlite3"
+    target.write_bytes(b"")
+    target.chmod(0o644)
+    link = tmp_path / "link.sqlite3"
+    link.symlink_to(target)
+    with pytest.raises(ValueError, match="symlink"):
+        PredictionHistory(link).list()
+    assert stat.S_IMODE(target.stat().st_mode) == 0o644

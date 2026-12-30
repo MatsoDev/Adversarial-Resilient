@@ -43,7 +43,7 @@ Adversarial-Resilient/
 │   │   ├── tuning.py            # CPU search, calibration and held-out test gate
 │   │   └── frozen.py            # verified bundles and raw/scaled inference
 │   ├── evaluation/              # binary/attack metrics, report validation, artifact readers
-│   ├── attacks/                 # runner.py, constraints.py, experiment.py, examples.py
+│   ├── attacks/                 # runner.py, constraints.py, experiment.py, examples.py, transfer.py
 │   └── defenses/                # reserved boundary; no defense implementation yet
 ├── scripts/                     # runnable operator entry points
 │   ├── setup_environment.py     # synchronize/check .venv; no data or hooks
@@ -54,6 +54,8 @@ Adversarial-Resilient/
 │   ├── tune_baseline.py         # Sprint 4 tune/calibrate/evaluate/freeze CLI
 │   ├── tune_with_existing_torch.py # opt-in trusted existing torch launcher; no installer
 │   ├── run_attacks.py           # gated frozen/candidate feature-space experiments
+│   ├── summarize_attacks.py     # white-box/transfer Markdown summary generator
+│   ├── analyze_recorded_cohort.py # aggregate charts from recorded outcomes/clean inference
 │   └── generate_training_demo.py # offline CPU TabularMLP teaching trace generator
 ├── tests/                       # flat pytest suite; see docs/testing.md
 │   ├── conftest.py              # Windows torch import-order workaround

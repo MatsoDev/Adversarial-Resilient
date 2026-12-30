@@ -44,8 +44,8 @@ class PredictionInput(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     model_version: Literal["baseline_v1"]
     representation: Literal["raw", "scaled"]
-    preprocessing_id: str = Field(min_length=64, max_length=64)
-    feature_schema_sha256: str = Field(min_length=64, max_length=64)
+    preprocessing_id: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+    feature_schema_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
     rows: Annotated[list[FeatureRow], Field(min_length=1, max_length=32), FailFast()]
 
 

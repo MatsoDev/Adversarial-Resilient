@@ -173,3 +173,21 @@ def test_docs_over_https_get_hsts_but_no_api_csp(monkeypatch):
     assert response.status_code == 200
     assert response.headers["strict-transport-security"].startswith("max-age=")
     _assert_security_headers(response, docs=True)
+
+
+@pytest.mark.parametrize("field", ["preprocessing_id", "feature_schema_sha256"])
+@pytest.mark.parametrize("value", ["z" * 64, "A" * 64])
+def test_prediction_input_requires_lowercase_sha256_hex(field, value):
+    from api.prediction import PredictionInput
+    from pydantic import ValidationError
+
+    payload = {
+        "model_version": "baseline_v1",
+        "representation": "raw",
+        "preprocessing_id": "0" * 64,
+        "feature_schema_sha256": "0" * 64,
+        "rows": [[0] * 2381],
+    }
+    payload[field] = value
+    with pytest.raises(ValidationError):
+        PredictionInput.model_validate(payload)

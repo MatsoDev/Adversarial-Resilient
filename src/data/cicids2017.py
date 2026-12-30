@@ -20,6 +20,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from src.config import SEED
 from src.data.preprocessing import (
     artifact_record,
     atomic_save_npy,
@@ -327,7 +328,7 @@ def run_cicids_preprocessing(
     source_dir: str | Path,
     output_dir: str | Path,
     *,
-    seed: int = 42,
+    seed: int = SEED,
     max_samples: int | None = None,
     jobs: int = 1,
     force: bool = False,

@@ -40,6 +40,9 @@ Artifact IDs are literal identifiers, not filesystem paths.
 | `GET` | `/v1/figures/{id}` | `schema_version`, `id`, `png_base64` (JSON, not an image response) |
 | `GET` | `/v1/baseline` | Token-protected frozen identity and test metrics; 503 until provisioned |
 | `POST` | `/predict` | Token-protected bounded feature inference; contract below |
+| `POST` | `/upload` | Token-protected bounded feature inference that also persists batch results in local SQLite |
+| `GET` | `/history` | Token-protected listing of up to 100 saved prediction batches (newest first) |
+| `GET` | `/report` | Token-protected CSV download of saved prediction history (one row per prediction) |
 
 Generated Swagger UI (`/docs`), ReDoc (`/redoc`) and `/openapi.json` are enabled
 unless `API_DOCS_ENABLED=false`. OpenAPI reflects routes and the
@@ -58,7 +61,8 @@ Allowlisted IDs are defined in
 
 - Datasets: `ember2018`, `cicids2017`.
 - Reports: `ember2018`, `cicids2017`, `eda`, `threat-model`, `feasibility`,
-  `sprint1`, `sprint2`, `sprint4`, `sprint6`, `sprint6-mappings`, `ember-literature`, `cicids-literature`.
+  `sprint1`, `sprint2`, `sprint4`, `sprint6`, `sprint6-mappings`, `phase1`,
+  `ember-literature`, `cicids-literature`.
 - Figures: `art_accuracy_vs_eps`, `art_samples`, `data_ember_appeared_by_label`,
   `data_ember_feature_groups`, `data_ember_label_counts`, `data_cicids_class_counts`,
   `data_cicids_feature_histograms`, `data_cicids_inf_nan`, `data_cicids_per_file`.

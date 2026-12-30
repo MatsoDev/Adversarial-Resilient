@@ -7,6 +7,8 @@ import hashlib
 import heapq
 import json
 import math
+import os
+import stat
 from pathlib import Path
 from typing import Literal
 
@@ -139,11 +141,24 @@ class ArtifactStore:
             if not path.is_relative_to(self.root):
                 raise ArtifactUnavailable("Artifact is outside the configured root")
             # Byte limits do not prevent a FIFO open from blocking indefinitely.
-            # Artifact directories must remain trusted against concurrent writers.
-            if not path.is_file():
-                raise ArtifactUnavailable("Artifact is not a regular file")
-            with path.open("rb") as handle:
-                content = handle.read(limit + 1)
+            # On POSIX, open atomically with O_NOFOLLOW/O_NONBLOCK and verify S_ISREG.
+            if os.name == "posix":
+                flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+                fd = os.open(path, flags)
+                try:
+                    if not stat.S_ISREG(os.fstat(fd).st_mode):
+                        raise ArtifactUnavailable("Artifact is not a regular file")
+                    handle = os.fdopen(fd, "rb")
+                except BaseException:
+                    os.close(fd)
+                    raise
+                with handle:
+                    content = handle.read(limit + 1)
+            else:
+                if not path.is_file():
+                    raise ArtifactUnavailable("Artifact is not a regular file")
+                with path.open("rb") as handle:
+                    content = handle.read(limit + 1)
         except (OSError, RuntimeError) as error:
             raise ArtifactUnavailable("Artifact not available") from error
         if len(content) > limit:

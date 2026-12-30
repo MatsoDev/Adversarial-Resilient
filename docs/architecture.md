@@ -40,9 +40,9 @@ arrays or checkpoints. Legacy Streamlit runs separately and uses the bounded
 | Data | `src/data/`: clean-room EMBER v2 vectorization, CICIDS cleaning/deduplication, splitting, atomic output, loaders and manifest verification |
 | Models | `src/models/sampling.py`: shared deterministic selection/provenance; `training.py`: classical/MLP validation comparison; `tuning.py`: selection/calibration/test gates; `frozen.py`: verified CPU bundle loading/inference; `tabular.py`: MLP and 1D-CNN |
 | Attacks | `src/attacks/runner.py`: ART/CleverHans adapters; `constraints.py`: raw-feature policies and projection; `experiment.py`: offline experiment gates; `examples.py`: measured case selection |
-| Evaluation | `src/evaluation/binary.py`: binary metrics and operating thresholds; `attacks.py`: paired attack metrics; `attack_results.py`: report validation; `artifacts.py`: bounded, allowlisted research artifact readers |
+| Evaluation | `src/evaluation/binary.py`: binary metrics and operating thresholds; `attacks.py`: paired attack metrics; `attack_results.py`: report validation; `transfer_results.py`: Sprint 6 transfer validation; `threat_context.py`: proposed threat mappings; `prediction_history.py`: local SQLite batch history; `artifacts.py`: bounded, allowlisted research artifact readers |
 | HTTP | `api/main.py`: app factory, middleware and static mount; `api/artifacts.py`: read-only routes; `api/prediction.py`: token, body validation and query budget |
-| Operator tools | `scripts/setup_environment.py`, `preprocess.py`, `eda_datasets.py`, `train_baselines.py`, `tune_baseline.py`, `run_attacks.py`, `generate_training_demo.py`, `art_quickstart.py` |
+| Operator tools | `scripts/setup_environment.py`, `preprocess.py`, `eda_datasets.py`, `train_baselines.py`, `tune_baseline.py`, `tune_with_existing_torch.py`, `run_attacks.py`, `summarize_attacks.py`, `analyze_recorded_cohort.py`, `generate_training_demo.py`, `art_quickstart.py` |
 
 `src/attacks/` implements offline FGSM/PGD/CW-L2 against verified EMBER model
 bundles. `src/defenses/` remains a placeholder. Feature-space attack results do

@@ -1,6 +1,6 @@
 # Progress tracker
 
-**Last updated:** 2026-11-24 · **Current sprint:** Sprint 8 Phase 1 review preparation.
+**Last updated:** 2026-12-30 · **Current sprint:** Sprint 8 Phase 1 review preparation.
 
 | Milestone | Status |
 |---|---|
@@ -21,6 +21,10 @@
 | 6 · Transfer and realism | Offline transfer infrastructure and bilingual evidence views. [Report](sprint6_report.md) · [Presentation reviews](README.md#maintenance-records) |
 | 7 · Recorded cases | Searchable catalogue, shareable replay links, authenticated upload and history, and recovered cohort confusion matrices and L0 distributions. L2/L∞ distributions remain unavailable. [Case card](data_cards/sprint7_recorded_cases.md) · [Cohort analysis](results/sprint7_cohort_analysis.md) |
 | 8 · Phase 1 review | Report draft, fixed-case walkthrough, and Phase 2 workshop draft. [Report](sprint8_phase1_report.md) · [Walkthrough](sprint8_demo.md) · [Workshop](sprint8_defense_workshop.md) |
+
+## Recent updates
+
+- **2026-12-30:** Added the committed offline before/after [training demo trace](results/training_demo_trace.json) served via `/v1/training-demo`, adopted the warm editorial palette documented in [DESIGN.md](../DESIGN.md), and completed a cleanup/review pass (centralized `src.config.SEED` defaults and `ensure_dirs()`, numerically stable chunked variance in `compute_scaler_stats`, and documentation sync). M1 baseline freezing, official test evaluation, real transfer measurements, and technical Security review remain pending.
 
 ## How to update this file
 

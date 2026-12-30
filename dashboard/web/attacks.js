@@ -209,7 +209,7 @@
         </div>${matrixHtml}`
       : '';
     return `<section class="panel"><p class="evidence-status exploratory">Exploratory · feature space</p><h2>Development model — not frozen</h2>
-      <p>Full operating-validation accuracy: <strong>${pct(metrics?.accuracy)}</strong> on ${number(metrics?.n_samples || 0)} rows. Charts use ${id.samples} selected validation rows and cannot satisfy the 93% freeze gate.</p>
+      <p>Full operating-validation accuracy: <strong>${pct(metrics?.accuracy)}</strong> on ${number(metrics?.n_samples || 0)} rows. Charts use ${esc(id.samples)} selected validation rows and cannot satisfy the 93% freeze gate.</p>
       <details><summary>Experiment scope and readiness</summary><p>This exploratory experiment does not complete M1 or enable prediction. ${esc(experiment.candidate_reason)}</p><p>Official test evaluated for this model: ${qualification?.test_evaluated ? 'yes' : 'no'}. Attack cohort: ${esc(id.cohort)}.</p>${extraMetrics}</details></section>`;
   }
   function renderDefenseComparison(experiment) {
@@ -229,14 +229,14 @@
   function cwSummary(rows) {
     return `<div class="stats">${rows.map(r => {
       const m = r.metrics;
-      return `<article class="stat"><div class="stat-label">${esc(r.attack)} · L2 DISTORTION</div><strong>${number(m.mean_norms.L2)}</strong><small>L0: ${number(m.mean_norms.L0)} · L∞: ${number(m.mean_norms.Linf)} · ASR: ${pct(m.attack_success_rate)} (${m.successful_attacks}/${m.asr_denominator})</small></article>`;
+      return `<article class="stat"><div class="stat-label">${esc(r.attack)} · L2 DISTORTION</div><strong>${number(m.mean_norms.L2)}</strong><small>L0: ${number(m.mean_norms.L0)} · L∞: ${number(m.mean_norms.Linf)} · ASR: ${pct(m.attack_success_rate)} (${esc(m.successful_attacks)}/${esc(m.asr_denominator)})</small></article>`;
     }).join('')}</div>`;
   }
   function renderReport(experiment, norm, attack, viewMode = 'accuracy-change') {
     const rows = selectRows(experiment, norm, attack), id = experiment.identity;
     const candidate = experiment.experiment_stage === 'development_candidate_not_frozen';
     const provenance = `<section class="panel"><h2>Comparison identity</h2>
-      <p><bdi data-evidence>${esc(id.dataset)}</bdi> · <bdi data-evidence>${esc(id.model_version)}</bdi> · ${esc(id.split)}<br>${number(id.samples)} rows · seed ${esc(id.seed)} · threshold ${id.threshold}</p>
+      <p><bdi data-evidence>${esc(id.dataset)}</bdi> · <bdi data-evidence>${esc(id.model_version)}</bdi> · ${esc(id.split)}<br>${number(id.samples)} rows · seed ${esc(id.seed)} · threshold ${esc(id.threshold)}</p>
       <details><summary>Model, cohort and policy provenance</summary><div class="identity-grid">
       <p>Model bundle SHA-256<br><code>${esc(id.model_sha256)}</code></p>
       <p>Exact row indices SHA-256<br><code>${esc(id.indices_sha256)}</code></p>
@@ -253,7 +253,7 @@
       return rate != null && (!best || rate > best.metrics.attack_success_rate) ? row : best;
     }, null);
     const maximumAsr = maxRow ? maxRow.metrics.attack_success_rate : null;
-    html += `<div class="stats"><article class="stat"><div class="stat-label">CLEAN ACCURACY</div><strong>${pct(clean.clean_accuracy)}</strong><small>${clean.clean_correct} / ${clean.samples} correct</small></article><article class="stat"><div class="stat-label">EVALUATED ROWS</div><strong>${clean.samples}</strong><small>Identical rows for every displayed result</small></article><article class="stat"><div class="stat-label">ASR DENOMINATOR</div><strong>${clean.asr_denominator}</strong><small>Originally correct · both classes</small></article><article class="stat"><div class="stat-label">MAXIMUM MEASURED ASR</div><strong>${pct(maximumAsr)}</strong><small>${maxRow ? `${maxRow.metrics.successful_attacks}/${maxRow.metrics.asr_denominator} · ` : ''}Configurations shown: ${rows.length} · ${esc(norm)}</small></article></div>`;
+    html += `<div class="stats"><article class="stat"><div class="stat-label">CLEAN ACCURACY</div><strong>${pct(clean.clean_accuracy)}</strong><small>${esc(clean.clean_correct)} / ${esc(clean.samples)} correct</small></article><article class="stat"><div class="stat-label">EVALUATED ROWS</div><strong>${esc(clean.samples)}</strong><small>Identical rows for every displayed result</small></article><article class="stat"><div class="stat-label">ASR DENOMINATOR</div><strong>${esc(clean.asr_denominator)}</strong><small>Originally correct · both classes</small></article><article class="stat"><div class="stat-label">MAXIMUM MEASURED ASR</div><strong>${pct(maximumAsr)}</strong><small>${maxRow ? `${esc(maxRow.metrics.successful_attacks)}/${esc(maxRow.metrics.asr_denominator)} · ` : ''}Configurations shown: ${esc(rows.length)} · ${esc(norm)}</small></article></div>`;
     if (norm === 'L2') {
       html += `<section class="panel"><h2>CW-L2 optimization</h2>${cwSummary(rows)}${curve(rows)}</section>`;
     } else {
@@ -295,9 +295,9 @@
           ? `ε ${esc(r.parameters.epsilon)} · step ${esc(r.parameters.step_size)} · ${esc(r.parameters.iterations)} iters`
           : `ε ${esc(r.parameters.epsilon)}`;
       const cross = c.status === 'completed'
-        ? `CleverHans ${esc(c.version)} · agreement ${pct(c.prediction_agreement)} · ASR ${pct(c.metrics.attack_success_rate)} (${c.metrics.successful_attacks}/${c.metrics.asr_denominator})`
+        ? `CleverHans ${esc(c.version)} · agreement ${pct(c.prediction_agreement)} · ASR ${pct(c.metrics.attack_success_rate)} (${esc(c.metrics.successful_attacks)}/${esc(c.metrics.asr_denominator)})`
         : `CleverHans: Not run · ${esc(c.reason)}`;
-      html += `<tr><td><strong>${esc(r.attack)}</strong><br><code>${paramText}</code><br>${esc(r.projection)}</td><td>${pct(m.clean_accuracy)}<br>${m.clean_correct}/${m.samples}</td><td>${pct(m.attacked_accuracy)}<br>${m.attacked_correct}/${m.samples}</td><td>${pct(m.attack_success_rate)}<br>${m.successful_attacks}/${m.asr_denominator}</td><td>${['L0', 'L2', 'Linf'].map(k => number(m.mean_norms[k])).join(' / ')}</td><td>ART ${esc(r.library_version)}<br>${cross}</td></tr>`;
+      html += `<tr><td><strong>${esc(r.attack)}</strong><br><code>${paramText}</code><br>${esc(r.projection)}</td><td>${pct(m.clean_accuracy)}<br>${esc(m.clean_correct)}/${esc(m.samples)}</td><td>${pct(m.attacked_accuracy)}<br>${esc(m.attacked_correct)}/${esc(m.samples)}</td><td>${pct(m.attack_success_rate)}<br>${esc(m.successful_attacks)}/${esc(m.asr_denominator)}</td><td>${['L0', 'L2', 'Linf'].map(k => number(m.mean_norms[k])).join(' / ')}</td><td>ART ${esc(r.library_version)}<br>${cross}</td></tr>`;
     });
     return html + `</tbody></table></div><details><summary>Full stored experiment and reproducibility data</summary><pre class="attack-detail">${esc(JSON.stringify(experiment, null, 2))}</pre></details></details></section>` + renderDefenseComparison(experiment) + provenance;
   }

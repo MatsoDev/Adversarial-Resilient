@@ -148,6 +148,23 @@ def test_compute_scaler_stats_matches_numpy_and_handles_zero_variance(tmp_path):
     np.testing.assert_allclose(path_scale, scale, rtol=0, atol=1e-12)
 
 
+def test_compute_scaler_stats_is_numerically_stable_with_large_offsets():
+    # One-pass sums_sq/n - mean**2 suffers catastrophic cancellation at 1e8+.
+    offsets = np.array([1e8, -1e9], dtype=np.float64)
+    base = np.array([[0.0, 0.0], [1.0, 2.0], [2.0, 4.0], [0.0, 0.0], [2.0, 4.0]], dtype=np.float64)
+    X = base + offsets
+    mean, scale = compute_scaler_stats(X, chunk_size=2)
+    expected_mean = offsets + base.mean(axis=0)
+    expected_scale = base.std(axis=0)
+    np.testing.assert_allclose(mean, expected_mean, rtol=0, atol=1e-6)
+    np.testing.assert_allclose(scale, expected_scale, rtol=0, atol=1e-9)
+
+    constant = np.full((6, 1), 1e8 + 3.0, dtype=np.float64)
+    c_mean, c_scale = compute_scaler_stats(constant, chunk_size=2)
+    np.testing.assert_allclose(c_mean, [1e8 + 3.0], rtol=0, atol=1e-6)
+    assert c_scale[0] == 1.0
+
+
 @pytest.mark.parametrize(
     ("array", "message"),
     [

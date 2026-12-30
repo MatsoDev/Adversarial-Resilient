@@ -212,17 +212,29 @@ def compute_scaler_stats(
     if n_rows == 0:
         raise ValueError("cannot compute scaler statistics from zero rows")
 
-    sums = np.zeros(n_features, dtype=np.float64)
-    sums_sq = np.zeros(n_features, dtype=np.float64)
+    count = 0
+    mean = np.zeros(n_features, dtype=np.float64)
+    m2 = np.zeros(n_features, dtype=np.float64)
     for start in range(0, n_rows, chunk_size):
         block = np.asarray(array[start : start + chunk_size], dtype=np.float64)
         if not np.isfinite(block).all():
             raise ValueError("cannot compute scaler statistics from non-finite features")
-        sums += block.sum(axis=0)
-        sums_sq += np.square(block).sum(axis=0)
+        n_block = block.shape[0]
+        block_mean = block.mean(axis=0)
+        block_centered = block - block_mean
+        block_m2 = np.square(block_centered).sum(axis=0)
+        if count == 0:
+            count = n_block
+            mean = block_mean
+            m2 = block_m2
+        else:
+            new_count = count + n_block
+            delta = block_mean - mean
+            mean = mean + delta * (n_block / new_count)
+            m2 = m2 + block_m2 + np.square(delta) * (count * n_block / new_count)
+            count = new_count
 
-    mean = sums / n_rows
-    variance = sums_sq / n_rows - np.square(mean)
+    variance = m2 / count
     variance[variance < 0] = 0.0
     scale = np.sqrt(variance)
     scale[scale == 0] = 1.0

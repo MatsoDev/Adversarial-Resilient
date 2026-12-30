@@ -86,5 +86,5 @@ docker-up:
 	docker compose up --build
 
 clean:
-	rm -rf .pytest_cache .ruff_cache .mypy_cache mlruns
+	rm -rf .pytest_cache .ruff_cache .mypy_cache
 	find . -path ./$(VENV) -prune -o -type d -name __pycache__ -prune -exec rm -rf {} +

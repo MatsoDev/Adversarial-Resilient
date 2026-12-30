@@ -27,6 +27,7 @@ from src.config import (  # noqa: E402
     CICIDS_PROCESSED_DIR,
     DATA_MANIFESTS_DIR,
     EMBER_PROCESSED_DIR,
+    SEED,
     resolve_cicids_source,
     resolve_ember_source,
 )
@@ -57,7 +58,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--ember-source", default=None, help="EMBER source for --dataset all")
     parser.add_argument("--cicids-source", default=None, help="CICIDS source for --dataset all")
     parser.add_argument("--output-dir", default=None, help="Processed artifact directory")
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument(
         "--max-samples",
         "--limit",

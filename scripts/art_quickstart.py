@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.config import FIGURES_DIR, RAW_DIR, RESULTS_DIR, ensure_dirs  # noqa: E402
+from src.config import FIGURES_DIR, RAW_DIR, RESULTS_DIR, SEED, ensure_dirs  # noqa: E402
 from src.utils.seed import set_seed  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -44,7 +44,7 @@ def parse_args(argv=None) -> argparse.Namespace:
         "--epochs", type=int, default=None, help="Training epochs (default 2 fast, 3 full)"
     )
     parser.add_argument("--eps", type=float, default=0.3, help="Main epsilon for FGSM/PGD")
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument(
         "--cleverhans", action="store_true", help="Also run CleverHans FGSM/PGD cross-check"
     )
