@@ -42,7 +42,7 @@ def artifact_router(store: ArtifactStore) -> APIRouter:
 
     @router.get("/transfers")
     def transfers():
-        data = serve(store.attacks)
+        data = dict(serve(store.attacks))
         data["experiments"] = [
             report for report in data["experiments"] if "transfer_source" in report["identity"]
         ]
@@ -55,7 +55,7 @@ def artifact_router(store: ArtifactStore) -> APIRouter:
 
     @router.get("/threat-context")
     def context():
-        return threat_context()
+        return serve(threat_context)
 
     @router.get("/reports/{name}")
     def report(name: str):

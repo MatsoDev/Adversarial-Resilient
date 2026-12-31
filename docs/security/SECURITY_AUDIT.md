@@ -1,5 +1,51 @@
 # Security audit — Adversarial-Resilient
 
+## Sprint 8 current-surface delta — 2026-12-31
+
+This delta summarizes the current Sprint 8 HTTP, storage, browser-asset and CI
+surface on top of the historical Sprint 2–6 snapshots preserved below.
+
+- **Sprint 5 attack listing (`GET /v1/attacks`):** Bounded, validated reader over
+  allowlisted JSON reports (`docs/results/attack_reference.json` plus up to 100
+  local `docs/results/attacks/*.json` files, 2 MiB per file, 4 MiB aggregate
+  response budget, deduplicated by `(compatibility_id, generated_at)`). Never
+  loads model weights, dataset arrays or executes attacks over HTTP. See
+  [Sprint 5](../sprint5.md).
+- **Sprint 7 prediction upload and history (`POST /upload`, `GET /history`,
+  `GET /report`):** Share the `PREDICTION_API_TOKEN` bearer gate and 30
+  requests/60 s per-peer query budget with `GET /v1/baseline` and
+  `POST /predict`. Persisted batch metadata and scores live in local SQLite at
+  `data/external/prediction_history.sqlite3`, capped at 100 batches; bearer
+  tokens and raw feature arrays are excluded. On POSIX, new database files are
+  created with owner-only `0600` permissions, symlinks and non-regular files
+  are rejected, and existing permissive files are tightened fail-closed
+  without a `follow_symlinks=True` fallback. `GET /report` exports CSV
+  (`text/csv`) with formula neutralization (`_csv_safe`) on every cell.
+- **Sprint 8 artifact, versioning and caching controls:** Added read-only
+  `GET /v1/training-demo` (validated offline educational trace, 503 when
+  missing/invalid), `GET /v1/status` (live artifact-driven research maturity
+  summary), and the `phase1` allowlisted report (`sprint8_phase1_report.md`).
+  Served dashboard HTML rewrites local CSS/JS and `assets/` image references
+  with `?v=<hash>` content versioning. `Cache-Control: public, max-age=3600`
+  is restricted to HTTP `200` non-HTML `/dashboard/*` assets; HTML pages, 404
+  responses, JSON API/prediction routes and `/openapi.json` remain `no-store`
+  (with `/openapi.json` retaining the strict API CSP).
+- **Review hardening controls:** Separate `POST /upload` and `POST /predict`
+  route handlers with OpenAPI `HTTPBearer` security declaration and explicit
+  request/response models; case-insensitive `Content-Type: application/json`
+  validation; JSON/Pydantic parsing offloaded to a threadpool; mtime-keyed
+  `ArtifactStore` caching; dynamic `Retry-After` headers reflecting the
+  remaining per-peer rate-limit window; rejection of whitespace-containing or
+  `<32`-character `PREDICTION_API_TOKEN` values; `allow_pickle=False` enforced
+  on all `np.load` calls; removal of the unused `./mlruns` volume mount from
+  the Compose `api` service; and CI updated to test Python 3.11 and 3.12 with
+  an 85% coverage floor.
+
+Synthetic regression tests, static/dependency checks and headless browser E2E
+checks do **not** replace an independent penetration test or the pending
+technical Security policy/mapping review. Older Sprint 2, Sprint 3, Sprint 4
+and Sprint 6 sections below are retained as dated historical snapshots.
+
 ## Sprint 6 implementation delta — 2026-11-18
 
 The new transfer CLI is offline/operator-invoked. `/v1/transfers` only filters
@@ -917,8 +963,10 @@ Priority order:
    advisories; bump the pinned base digest when fixes land and re-run
    `make docker-scan`. Evaluate a smaller/distroless runtime for production.
 5. **Dependency reproducibility (maintenance).** Decide whether to add a
-   hash-pinned lock/constraints file or internal mirror; keep Dependabot PRs
-   reviewed and run `make security` on every change.
+   hash-pinned lock/constraints file or internal mirror. Automated Dependabot
+   PRs are not active (`.github/dependabot.yml` was intentionally removed in
+   `557b34b`); review dependency and image updates manually and run
+   `make security` on every change.
 6. **Monitoring/audit trail (future).** Add structured security-event logging,
    retention, and alerting before multi-user/remote deployment. Never log
    secrets, tokens, raw credentials, or unnecessary personal data.
@@ -941,21 +989,21 @@ Priority order:
 
 | Area | Status | Evidence / note |
 |---|---|---|
-| Authentication and identity | Not applicable today | No accounts/tokens/sessions; future `/predict` must add authn (SEC-09) |
-| Authorization and access control | Not applicable today | No objects/roles; loopback protects current MLflow/dashboard (SEC-02, SEC-09) |
-| Injection and path handling | Partially verified | Manifest traversal and dashboard URL handling fixed/tested; SQL/command injection N/A (no DB/shell input) |
-| API and HTTP security | Verified | Host allowlist, headers, docs switch, no CORS grant, tests (SEC-03) |
-| Browser security | Partially verified | API headers/CSP/HSTS verified; dashboard placeholder has no auth and no secrets; full browser DAST not run |
-| Database and data protection | Not applicable | No database; dataset hashes/manifests verified; processed data gitignored |
-| Secrets and cryptography | Partially verified | No secrets found; no custom crypto; TLS/authentication external (SEC-13, SEC-09) |
-| File uploads/processing | Not applicable | No upload endpoint; image/model parsers not exposed; future safe-loading guidance (SEC-15) |
-| Dependencies and supply chain | Verified with residual | pip-audit/OSV/Trivy clean for fixed Python issues; no lockfile/hashes; OS base CVEs (SEC-01, SEC-10, SEC-11) |
-| Infrastructure and deployment | Partially verified | Image build/run, full-stack health checks, loopback/cap drop/config tests; MLflow runs as root/unauthenticated (SEC-02, SEC-07) |
-| Business logic and abuse cases | Not applicable today | No payments/quotas/transactions; future API needs rate/abuse controls |
-| Logging, monitoring, error handling | Partially verified | Generic dashboard errors; no traceback exposure; no centralized audit/monitoring (SEC-12) |
-| CI/CD and build integrity | Partially verified | SHA pins, security job, Trivy, Dependabot, local `make security`; remote CI run not observed (SEC-08) |
-| Threat modeling | Partially verified | Existing ML threat model retained; implementation-security section added |
-| Dynamic testing | Partially verified | Local container/header/Host checks only; no DAST/fuzzing/pen test |
+| Authentication and identity | Verified with residual | 5 prediction/history routes (`GET /v1/baseline`, `POST /predict`, `POST /upload`, `GET /history`, `GET /report`) require `PREDICTION_API_TOKEN` (>=32 chars, whitespace rejected, constant-time bearer check, OpenAPI `HTTPBearer`); artifact routes, dashboard and MLflow have no auth (loopback only) |
+| Authorization and access control | Partially verified | Single shared local bearer token gates the 5 prediction/history routes (not multi-user RBAC); loopback binds protect unauthenticated artifact, dashboard and MLflow services |
+| Injection and path handling | Verified with residual | Artifact containment (`O_NOFOLLOW`/`O_NONBLOCK`/`S_ISREG`), parameterized SQLite queries, CSV formula neutralization (`_csv_safe`), DOM-only Markdown renderer, `allow_pickle=False` on all `np.load` calls, and dashboard URL validation; hardlink edge case remains for untrusted manifest roots |
+| API and HTTP security | Verified | Host allowlist (`localhost,127.0.0.1,api,testserver`), security headers, docs switch, no CORS grant, case-insensitive `Content-Type`, 2 MiB / 15 s body limits, threadpool JSON/Pydantic parsing, `no-store` on HTML/JSON/`/openapi.json`, `max-age=3600` on `200` non-HTML `/dashboard/*` assets |
+| Browser security | Partially verified | Separate self-only dashboard CSP, strict API CSP on JSON and `/openapi.json`, `?v=<hash>` content versioning on local CSS/JS and `assets/` images, HSTS on HTTPS, no CDN/secrets; full browser DAST not run |
+| Database and data protection | Partially verified | Local SQLite prediction history at `data/external/prediction_history.sqlite3` (owner-only POSIX `0600`, no symlinks, fail-closed chmod without `follow_symlinks=True`, 100-batch cap; tokens and feature arrays excluded); dataset hashes/manifests verified; processed data gitignored |
+| Secrets and cryptography | Partially verified | No committed secrets; bearer token (>=32 chars, whitespace rejected) compared via `hmac.compare_digest`; no custom crypto; TLS/external auth required for shared exposure |
+| File uploads/processing | Verified with residual | Bounded JSON numeric feature batch uploads only (`POST /upload`, separate handler/schema, 2 MiB / 15 s / 1–32 × 2381 finite numbers; no executables/pickles); weights-only frozen bundles; `allow_pickle=False` on all `np.load` calls |
+| Dependencies and supply chain | Verified with residual | `pip-audit`/Bandit/Trivy CI checks; no hash-pinned lockfile; Dependabot removed in `557b34b` (manual review required); unfixed OS base CVEs tracked |
+| Infrastructure and deployment | Partially verified | Non-root app image, cap drop `ALL`, `no-new-privileges`, loopback binds, read-only docs/models mounts, unused `./mlruns` mount dropped from `api`, shared `prediction-history` volume across Compose API processes; MLflow runs as root/unauthenticated |
+| Business logic and abuse cases | Partially verified | Per-peer 30 req/60 s budget (1024-peer LRU, socket peer only, dynamic `Retry-After`) across the 5 token-protected routes; bounded artifact reads with mtime-keyed `ArtifactStore` caching; not a distributed multi-user limiter |
+| Logging, monitoring, error handling | Partially verified | Generic 500 JSON with security headers and server-side logging; no traceback/token exposure; no centralized SIEM/audit trail |
+| CI/CD and build integrity | Partially verified | SHA-pinned Actions, Python 3.11/3.12 matrix with 85% coverage floor, `make lint`/`js-check`/`js-test`/`security`, Docker build + Trivy scan, Node 22 headless Chromium E2E; Dependabot removed in `557b34b` |
+| Threat modeling | Partially verified | Existing ML threat model retained plus Sprint 6 proposed mappings/realism layers awaiting technical Security policy review |
+| Dynamic testing | Partially verified | Synthetic API/UI/streaming/history regression suites, local container/header/Host checks and headless Chromium E2E; no independent penetration test or full DAST/fuzzing |
 
 ## Closing note
 

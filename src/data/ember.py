@@ -607,7 +607,7 @@ def _vectorize_ember_file(task: tuple[Any, ...]) -> dict[str, Any]:
     vectorizer = EmberVectorizer()
     outputs: dict[int, np.memmap] = {}
     for code in sorted({int(value) for value in split_codes}):
-        outputs[code] = np.load(output_paths[code], mmap_mode="r+")
+        outputs[code] = np.load(output_paths[code], allow_pickle=False, mmap_mode="r+")
 
     n_selected = len(line_indices)
     started = time.perf_counter()
@@ -897,7 +897,7 @@ def run_ember_preprocessing(
 
     for split_name, frame in (("train", train_frame), ("val", val_frame), ("test", test_frame)):
         spec = output_specs[split_name]
-        memmap = np.load(spec["tmp"], mmap_mode="r+")
+        memmap = np.load(spec["tmp"], allow_pickle=False, mmap_mode="r+")
         finalize_atomic_memmap(memmap, spec["tmp"], spec["final"])
         labels_path = output / f"{split_name}_y.npy"
         atomic_save_npy(labels_path, frame["label"].to_numpy(dtype=np.int8))

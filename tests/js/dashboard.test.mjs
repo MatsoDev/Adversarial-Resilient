@@ -10,6 +10,8 @@ const locale = require('../../dashboard/web/locale.js');
 const attacks = require('../../dashboard/web/attacks.js');
 const journey = require('../../dashboard/web/journey.js');
 const transfer = require('../../dashboard/web/transfer.js');
+const prediction = require('../../dashboard/web/prediction.js');
+const trainingDemo = require('../../dashboard/web/training-demo.js');
 
 function fakeDocument() {
   function node(tag) {
@@ -48,7 +50,22 @@ test('common helpers escape HTML, format values, build empty state, and sanitize
   assert.equal(common.esc(null), '');
   assert.equal(common.pct(0.84744), '84.74%');
   assert.equal(common.pct(null), 'Unavailable');
+  assert.equal(common.pct(Number.NaN), 'Unavailable');
+  assert.equal(common.pct(Number.POSITIVE_INFINITY), 'Unavailable');
+  assert.equal(common.pct(''), 'Unavailable');
   assert.equal(common.number(1234.567891, 2), '1,234.57');
+  assert.equal(common.number(Number.NaN), 'Unavailable');
+  assert.equal(common.number(Number.POSITIVE_INFINITY), 'Unavailable');
+  assert.equal(common.number(Number.NEGATIVE_INFINITY), 'Unavailable');
+  assert.equal(common.number(null), 'Unavailable');
+  const origWinLoc = globalThis.window;
+  globalThis.window = {ARSM: {translate: text => text === 'Unavailable' ? 'غير متاح' : text}};
+  try {
+    assert.equal(common.pct(Number.NaN), 'غير متاح');
+    assert.equal(common.number(Number.POSITIVE_INFINITY), 'غير متاح');
+  } finally {
+    globalThis.window = origWinLoc;
+  }
   assert.equal(common.csvCell('=SUM(A1)'), `"'=SUM(A1)"`);
   assert.equal(common.csvCell('+cmd'), `"'+cmd"`);
   assert.equal(common.csvCell('@DDE'), `"'@DDE"`);
@@ -163,6 +180,7 @@ test('markdown renderer handles all block types and blocks unsafe links/HTML', (
   const anchors = collectTags(fragment, 'a');
   assert.equal(anchors.length, 1);
   assert.equal(anchors[0].attrs.href, 'https://github.com/MatsoDev/Adversarial-Resilient');
+  assert.equal(anchors[0].attrs.rel, 'noopener noreferrer');
   assert.equal(collectTags(fragment, 'blockquote').length, 1);
   assert.equal(collectTags(fragment, 'hr').length, 1);
   assert.equal(collectTags(fragment, 'table').length, 1);
@@ -397,6 +415,7 @@ test('journey and transfer helpers cover white-box, transfer, empty, and phase1 
     ],
   }, 'ar');
   assert.match(mappedHtml, /ar/);
+  assert.ok(mappedHtml.includes('rel="noopener noreferrer"'));
   assert.ok(!mappedHtml.includes('evil.test'));
 });
 
@@ -575,5 +594,252 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     globalThis.window = origWin;
     globalThis.fetch = origFetch;
     globalThis.location = origLocation;
+  }
+});
+
+test('prediction.js pure helpers and browser DOM wiring cover baseline, predict/upload, 401, history, and partial DOM', async () => {
+  // Pure helpers
+  const idHtml = prediction.renderIdentitySummary({
+    model_version: 'v1<xss>',
+    status: 'frozen',
+    dataset: 'ember2018',
+    feature_count: 2381,
+    test_metrics: {accuracy: 0.9512},
+    test_operating_point: {threshold: 0.42},
+  });
+  assert.ok(idHtml.includes('v1&lt;xss&gt;'));
+  assert.ok(idHtml.includes('95.12%'));
+  assert.ok(idHtml.includes('0.42'));
+
+  assert.equal(prediction.renderPredictionSummary({predictions: []}), '');
+  const predHtml = prediction.renderPredictionSummary({
+    predictions: [
+      {label: 1, score: 0.91},
+      {label: 0, score: Number.NaN},
+    ],
+  });
+  assert.ok(predHtml.includes('Malicious'));
+  assert.ok(predHtml.includes('91.00%'));
+  assert.ok(predHtml.includes('Benign'));
+  assert.ok(predHtml.includes('Unavailable'));
+
+  assert.match(prediction.renderHistorySummary({batches: []}), /No saved prediction batches yet/);
+  const histHtml = prediction.renderHistorySummary({
+    batches: [{batch_id: 'b-1', recorded_at: '2026-12-31T00:00:00Z', representation: 'raw', predictions: [{}]}],
+  });
+  assert.ok(histHtml.includes('b-1'));
+  assert.ok(histHtml.includes('raw'));
+
+  assert.match(prediction.failure(new TypeError('network')), /Connection failed/);
+  assert.match(prediction.failure({name: 'AbortError', message: 'aborted'}), /timed out/);
+  assert.equal(prediction.failure(new Error('boom')), 'boom');
+  assert.equal(prediction.byteLength('é'), 2);
+
+  const origDoc = globalThis.document;
+  const origWin = globalThis.window;
+  const origFetch = globalThis.fetch;
+  const origCreateObj = URL.createObjectURL;
+  const origRevokeObj = URL.revokeObjectURL;
+
+  const makeEl = id => ({
+    id,
+    value: '',
+    innerHTML: '',
+    textContent: '',
+    disabled: false,
+    hidden: false,
+    files: [],
+    attrs: {},
+    setAttribute(n, v) { this.attrs[n] = v; },
+    toggleAttribute(n, force) { this.attrs[n] = Boolean(force); },
+    replaceChildren() { this.innerHTML = ''; },
+    click() {},
+  });
+
+  const loadFresh = relPath => {
+    const resolved = require.resolve(relPath);
+    delete require.cache[resolved];
+    return require(relPath);
+  };
+
+  try {
+    // Partial DOM (missing buttons) must not throw
+    globalThis.document = {getElementById: () => null, createElement: () => makeEl('a')};
+    globalThis.window = {ARSM_COMMON: common};
+    assert.doesNotThrow(() => loadFresh('../../dashboard/web/prediction.js'));
+
+    // Full DOM wiring
+    const els = new Map();
+    const get = id => { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); };
+    const seen = [];
+    let mode = 'ok';
+    const sampleIdentity = {
+      model_version: 'baseline-v1',
+      preprocessing_sha256: 'a'.repeat(64),
+      feature_schema_sha256: 'b'.repeat(64),
+      test_metrics: {accuracy: 0.9},
+      test_operating_point: {threshold: 0.5},
+    };
+    get('prediction-token').value = 'x'.repeat(32);
+    get('prediction-representation').value = 'raw';
+    const row = Array(2381).fill(0);
+    get('prediction-rows').value = JSON.stringify([row]);
+
+    let clickedDownload = null;
+    globalThis.document = {
+      getElementById: get,
+      createElement: () => ({click() { clickedDownload = this.download; }}),
+    };
+    globalThis.window = {ARSM_COMMON: common};
+    globalThis.fetch = async (url, options) => {
+      seen.push({url, method: options.method});
+      if (mode === '401') return {ok: false, status: 401};
+      if (url === '/v1/baseline') return {ok: true, json: async () => sampleIdentity};
+      if (url === '/predict' || url === '/upload') {
+        return {ok: true, json: async () => ({predictions: [{label: 1, score: 0.88}]})};
+      }
+      if (url === '/history') return {ok: true, json: async () => ({batches: []})};
+      if (url === '/report') return {ok: true, blob: async () => new Blob(['a,b'])};
+      return {ok: false, status: 404};
+    };
+    URL.createObjectURL = () => 'blob:mock-report';
+    URL.revokeObjectURL = () => {};
+
+    loadFresh('../../dashboard/web/prediction.js');
+    // Load baseline
+    await get('baseline-load').onclick();
+    assert.equal(get('prediction-submit').disabled, false);
+    assert.ok(get('baseline-summary').innerHTML.includes('baseline-v1'));
+
+    // Submit pasted rows -> /predict
+    await get('prediction-submit').onclick();
+    assert.equal(seen.at(-1).url, '/predict');
+    assert.ok(get('prediction-summary').innerHTML.includes('88.00%'));
+
+    // Submit selected file -> /upload
+    get('prediction-file').files = [{size: 10, text: async () => JSON.stringify([row])}];
+    await get('prediction-submit').onclick();
+    assert.equal(seen.at(-1).url, '/upload');
+
+    // 401 clears identity and disables submit
+    mode = '401';
+    await get('prediction-submit').onclick();
+    assert.equal(get('prediction-submit').disabled, true);
+    assert.match(get('prediction-result').textContent, /Access denied/);
+
+    // History load and CSV export
+    mode = 'ok';
+    await get('history-load').onclick();
+    assert.equal(seen.at(-1).url, '/history');
+    assert.match(get('history-summary').innerHTML, /No saved prediction batches yet/);
+    await get('history-export').onclick();
+    assert.equal(seen.at(-1).url, '/report');
+    assert.equal(clickedDownload, 'prediction-history.csv');
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.window = origWin;
+    globalThis.fetch = origFetch;
+    URL.createObjectURL = origCreateObj;
+    URL.revokeObjectURL = origRevokeObj;
+  }
+});
+
+test('training-demo.js pure helpers and DOM boot cover valid trace and error fallback', async () => {
+  const trace = JSON.parse(fs.readFileSync('docs/results/training_demo_trace.json', 'utf8'));
+  const svg = trainingDemo.flowDiagramSvg({
+    mode: 'before',
+    inputLabel: 'Input',
+    modelLabel: 'Model <x>',
+    outputLabel: 'Out',
+    outputSub: 'Sub',
+    layerDims: [2381, 64, 1],
+  });
+  assert.ok(svg.includes('2381 → 64 → 1'));
+  assert.ok(svg.includes('Model &lt;x&gt;'));
+
+  const chart = trainingDemo.buildLineChart({
+    title: 'Loss <chart>',
+    legend: [{label: 'Train', swatchClass: 'td-swatch-1'}],
+    yMin: 0,
+    yMax: 1,
+    activeEpoch: 2,
+    totalEpochs: 3,
+    series: [{values: [0.9, 0.5, 0.2], lineClass: 'td-series-1', dotClass: 'td-dot-1'}],
+  });
+  assert.ok(chart.includes('Loss &lt;chart&gt;'));
+  assert.ok(chart.includes('td-epoch-cursor'));
+
+  const widthEl = {
+    attrs: {'data-bar-pct': '150'},
+    style: {},
+    hasAttribute: name => name === 'data-bar-pct',
+    getAttribute: name => name === 'data-bar-pct' ? '150' : null,
+  };
+  trainingDemo.setBarWidths({querySelectorAll: () => [widthEl]});
+  assert.equal(widthEl.style.width, '100.00%');
+
+  const origDoc = globalThis.document;
+  const origWin = globalThis.window;
+  const origFetch = globalThis.fetch;
+
+  const makeEl = id => ({
+    id,
+    innerHTML: '',
+    textContent: '',
+    disabled: false,
+    hidden: false,
+    style: {},
+    attrs: {},
+    setAttribute(n, v) { this.attrs[n] = v; },
+    addEventListener(type, fn) { this[`on_${type}`] = fn; },
+    querySelectorAll() { return []; },
+  });
+
+  const loadFresh = relPath => {
+    const resolved = require.resolve(relPath);
+    delete require.cache[resolved];
+    return require(relPath);
+  };
+
+  try {
+    const els = new Map();
+    const get = id => { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); };
+    let onReady = null;
+    let mode = 'ok';
+    globalThis.document = {
+      getElementById: get,
+      addEventListener(type, fn) { if (type === 'DOMContentLoaded') onReady = fn; },
+    };
+    globalThis.window = {ARSM_COMMON: common};
+    globalThis.fetch = async () => {
+      if (mode === 'error') return {ok: false, status: 503, json: async () => ({})};
+      return {ok: true, json: async () => trace};
+    };
+
+    loadFresh('../../dashboard/web/training-demo.js');
+    assert.equal(typeof onReady, 'function');
+    onReady();
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(get('td-state').hidden, true);
+    assert.equal(get('td-content').hidden, false);
+    assert.ok(get('td-before-diagram').innerHTML.includes('td-flow-svg'));
+    assert.match(get('td-step-label').textContent, /^Step 1 \/ /);
+
+    // Advance step -> stage 2
+    get('td-next').on_click();
+    assert.match(get('td-step-label').textContent, /^Step 2 \/ /);
+
+    // Error fallback via refresh
+    mode = 'error';
+    await get('td-refresh').on_click();
+    assert.equal(get('td-state').hidden, false);
+    assert.equal(get('td-content').hidden, true);
+    assert.equal(get('td-banners').hidden, true);
+    assert.match(get('td-state').textContent, /unavailable/);
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.window = origWin;
+    globalThis.fetch = origFetch;
   }
 });

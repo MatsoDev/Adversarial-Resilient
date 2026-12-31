@@ -189,7 +189,7 @@ def ensure_finite(array: np.ndarray, *, name: str = "features") -> None:
 
 def _as_array(source: np.ndarray | str | Path, *, mmap_mode: str = "r") -> np.ndarray:
     if isinstance(source, str | Path):
-        return np.load(source, mmap_mode=mmap_mode)
+        return np.load(source, allow_pickle=False, mmap_mode=mmap_mode)
     return source
 
 

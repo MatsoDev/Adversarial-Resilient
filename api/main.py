@@ -24,20 +24,26 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from api.artifacts import artifact_router
 from api.prediction import prediction_router
 
-logging.basicConfig(level=logging.INFO)
+if not logging.getLogger().handlers:
+    logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "api", "testserver")
-DOC_PATHS = ("/docs", "/redoc", "/openapi.json")
+DOC_PATHS = ("/docs", "/redoc")
 _TRUTHY = {"1", "true", "yes", "on"}
 _DASHBOARD_DIR = ROOT / "dashboard" / "web"
-_LOCAL_ASSET_RE = re.compile(r'(?P<attr>\b(?:href|src))="(?P<name>[a-zA-Z0-9._-]+\.(?:css|js))"')
+_LOCAL_ASSET_RE = re.compile(
+    r'(?P<attr>\b(?:href|src))="(?P<name>(?:assets/)?[a-zA-Z0-9._-]+\.(?:css|js|png|webp|svg))"'
+)
 _ASSET_HASH_CACHE: dict[str, tuple[int, int, str]] = {}
 
 
 def _asset_version(name: str) -> str | None:
-    """Return an 8-char SHA-256 tag for a local dashboard CSS/JS asset."""
-    path = _DASHBOARD_DIR / name
+    """Return an 8-char SHA-256 tag for a local dashboard asset."""
+    root = _DASHBOARD_DIR.resolve()
+    path = (root / name).resolve()
+    if not path.is_relative_to(root):
+        return None
     try:
         stat = path.stat()
     except OSError:
@@ -128,7 +134,8 @@ async def _unhandled_exception(request: Request, exc: Exception) -> Response:
     headers have to be applied here as well. Exception details are logged, not
     returned to the client.
     """
-    logger.exception("unhandled error while serving %s", request.url.path)
+    safe_path = re.sub(r"[\x00-\x1f\x7f]+", " ", request.url.path)
+    logger.exception("unhandled error while serving %s", safe_path)
     response = JSONResponse({"detail": "Internal server error"}, status_code=500)
     _add_security_headers(response, docs_request=False, https=request.url.scheme == "https")
     return response
@@ -172,17 +179,17 @@ def create_app(
         ):
             chunks = [chunk async for chunk in response.body_iterator]
             body = _version_dashboard_html(b"".join(chunks))
-            headers = {
-                k: v
-                for k, v in response.headers.items()
-                if k.lower() not in {"content-length", "etag"}
-            }
-            response = Response(
+            new_response = Response(
                 content=body,
                 status_code=response.status_code,
-                headers=headers,
                 media_type=response.media_type,
             )
+            new_response.raw_headers = [
+                (k, v)
+                for k, v in response.raw_headers
+                if k.lower() not in {b"content-length", b"etag"}
+            ] + [(b"content-length", str(len(body)).encode("latin-1"))]
+            response = new_response
         _add_security_headers(
             response,
             docs_request=_is_docs_request(request.scope.get("path", "")),
@@ -194,7 +201,7 @@ def create_app(
                 "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
                 "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
             )
-            if not request.url.path.endswith(("/", ".html")):
+            if response.status_code == 200 and not request.url.path.endswith(("/", ".html")):
                 response.headers["Cache-Control"] = "public, max-age=3600"
         return response
 

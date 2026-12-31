@@ -275,21 +275,6 @@ def train_baselines(
             "convergence_warnings": convergence,
             "mlflow_run_id": None,
         }
-        if log_mlflow:
-            import mlflow
-
-            os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
-            mlflow.set_tracking_uri(tracking_uri or MLRUNS_DIR.as_uri())
-            mlflow.set_experiment("sprint3-baselines")
-            with mlflow.start_run(run_name=record["run_id"]) as run:
-                mlflow.log_params(
-                    {**asdict(config), "model": name, "manifest_sha256": record["manifest_sha256"]}
-                )
-                mlflow.log_metrics(
-                    {k: float(v) for k, v in metrics.items() if isinstance(v, float | int)}
-                )
-                record["mlflow_run_id"] = run.info.run_id
-                mlflow.log_dict(record, "result.json")
         records.append(record)
         logger.info(
             "%s validation accuracy=%.4f F1=%.4f AUC=%s",
@@ -299,6 +284,33 @@ def train_baselines(
             metrics["roc_auc"],
         )
     report = {"schema_version": 1, "batch_id": batch_id, "runs": records}
+    # Preserve measured results even if the tracking store is unavailable.
     write_json_atomic(destination / "training.json", report)
     write_json_atomic(results_dir / f"{batch_id}.json", report)
+    if log_mlflow:
+        import mlflow
+
+        os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
+        mlflow.set_tracking_uri(tracking_uri or MLRUNS_DIR.as_uri())
+        mlflow.set_experiment("sprint3-baselines")
+        for record in records:
+            with mlflow.start_run(run_name=record["run_id"]) as run:
+                mlflow.log_params(
+                    {
+                        **asdict(config),
+                        "model": record["model"],
+                        "manifest_sha256": record["manifest_sha256"],
+                    }
+                )
+                mlflow.log_metrics(
+                    {
+                        k: float(v)
+                        for k, v in record["metrics"].items()
+                        if isinstance(v, float | int)
+                    }
+                )
+                record["mlflow_run_id"] = run.info.run_id
+                mlflow.log_dict(record, "result.json")
+        write_json_atomic(destination / "training.json", report)
+        write_json_atomic(results_dir / f"{batch_id}.json", report)
     return report

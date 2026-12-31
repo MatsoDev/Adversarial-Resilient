@@ -179,6 +179,13 @@ def test_compute_scaler_stats_rejects_invalid_input(array, message):
         compute_scaler_stats(array)
 
 
+def test_compute_scaler_stats_rejects_pickled_object_npy(tmp_path):
+    path = tmp_path / "object.npy"
+    np.save(path, np.array([[{"a": 1}]], dtype=object), allow_pickle=True)
+    with pytest.raises(ValueError, match="Object arrays cannot be loaded|Python objects"):
+        compute_scaler_stats(path)
+
+
 def test_apply_standardization_chunking_is_equivalent_and_float32():
     rng = np.random.default_rng(9)
     X = rng.normal(size=(19, 4)).astype(np.float32)

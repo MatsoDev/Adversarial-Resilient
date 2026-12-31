@@ -528,10 +528,14 @@ def test_prediction_budget_is_shared_by_routes_and_resets_at_60_seconds(
     for _ in range(15):
         assert client.get("/v1/baseline").status_code == 200
         assert client.post("/predict", json=payload).status_code == 200
+    at_start = client.post("/predict", json=payload)
+    assert at_start.status_code == 429
+    assert at_start.headers["retry-after"] == "60"
+    assert at_start.headers["cache-control"] == "no-store"
     now[0] = 159.999
     exhausted = client.post("/predict", json=payload)
     assert exhausted.status_code == 429
-    assert exhausted.headers["retry-after"] == "60"
+    assert exhausted.headers["retry-after"] == "1"
     assert exhausted.headers["cache-control"] == "no-store"
     now[0] = 160.0
     assert client.post("/predict", json=payload).status_code == 200
@@ -622,3 +626,153 @@ def test_http_predictions_match_known_calibrated_logits_for_maximum_batch(
     for prediction in result["predictions"]:
         assert prediction == {"label": label, "score": pytest.approx(score, abs=1e-7)}
     assert np.isfinite(result["latency_ms"]) and result["latency_ms"] >= 0
+
+
+def test_upload_persists_with_root_path(frozen, tmp_path, monkeypatch):
+    root, model = frozen
+    history = tmp_path / "history.sqlite3"
+    monkeypatch.setenv("PREDICTION_API_TOKEN", "x" * 32)
+    headers = {"Authorization": "Bearer " + "x" * 32}
+    payload = {
+        "model_version": "baseline_v1",
+        "representation": "raw",
+        "preprocessing_id": model["preprocessing_sha256"],
+        "feature_schema_sha256": model["feature_schema_sha256"],
+        "rows": [[0] * 2381],
+    }
+    app = create_app(baseline_dir=root, history_path=history)
+    app.root_path = "/api"
+    with TestClient(app, root_path="/api") as client:
+        uploaded = client.post("/upload", headers=headers, json=payload)
+        assert uploaded.status_code == 200
+        batch = uploaded.json()
+        assert batch["batch_id"] == 1
+        listed = client.get("/history", headers=headers)
+        assert listed.status_code == 200
+        assert listed.json() == {"batches": [batch]}
+
+
+def test_openapi_documents_upload_request_body_and_bearer_auth(frozen):
+    root, _ = frozen
+    with TestClient(create_app(baseline_dir=root)) as client:
+        schema = client.get("/openapi.json").json()
+    schemes = schema["components"]["securitySchemes"]
+    bearer_keys = [key for key, value in schemes.items() if value.get("scheme") == "bearer"]
+    assert bearer_keys
+    assert "requestBody" in schema["paths"]["/upload"]["post"]
+    assert "requestBody" in schema["paths"]["/predict"]["post"]
+    for path, method in (
+        ("/v1/baseline", "get"),
+        ("/predict", "post"),
+        ("/upload", "post"),
+        ("/history", "get"),
+        ("/report", "get"),
+    ):
+        security = schema["paths"][path][method].get("security", [])
+        assert any(bearer_keys[0] in item for item in security)
+
+
+def test_case_insensitive_content_type_accepted(prediction_client):
+    client, payload = prediction_client
+    response = client.post(
+        "/predict",
+        content=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "Application/JSON; charset=utf-8"},
+    )
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "bad_token",
+    [" " * 32, " " + "x" * 32, "x" * 32 + " ", "\tx" * 16],
+)
+def test_whitespace_or_padded_prediction_token_disables_endpoint(frozen, monkeypatch, bad_token):
+    root, _ = frozen
+    monkeypatch.setenv("PREDICTION_API_TOKEN", bad_token)
+    with TestClient(create_app(baseline_dir=root)) as client:
+        response = client.get("/v1/baseline", headers={"Authorization": "Bearer " + bad_token})
+    assert response.status_code == 503
+
+
+def test_corrupt_metadata_and_history_return_503(frozen, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import api.prediction as prediction_mod
+
+    root, _ = frozen
+    history = tmp_path / "history.sqlite3"
+    monkeypatch.setenv("PREDICTION_API_TOKEN", "x" * 32)
+    headers = {"Authorization": "Bearer " + "x" * 32}
+
+    monkeypatch.setattr(
+        "src.models.frozen.FrozenBaseline",
+        lambda *_args, **_kwargs: SimpleNamespace(record={"model_version": "baseline_v1"}),
+    )
+    with TestClient(create_app(baseline_dir=root, history_path=history)) as client:
+        meta = client.get("/v1/baseline", headers=headers)
+    assert meta.status_code == 503
+
+    monkeypatch.setattr(
+        prediction_mod.PredictionHistory,
+        "list",
+        lambda _self: (_ for _ in ()).throw(KeyError("corrupt")),
+    )
+    with TestClient(create_app(baseline_dir=root, history_path=history)) as client:
+        listed = client.get("/history", headers=headers)
+    assert listed.status_code == 503
+
+
+def test_artifact_store_caches_until_file_changes(tmp_path, monkeypatch):
+    from src.config import ROOT
+    from src.evaluation.artifacts import ArtifactStore
+
+    attacks_dir = tmp_path / "results" / "attacks"
+    baselines_dir = tmp_path / "results" / "baselines"
+    attacks_dir.mkdir(parents=True)
+    baselines_dir.mkdir(parents=True)
+
+    attack_ref = json.loads((ROOT / "docs/results/attack_reference.json").read_bytes())
+    baseline_ref = json.loads((ROOT / "docs/results/baseline_reference.json").read_bytes())
+    attack_file = tmp_path / "results" / "attack_reference.json"
+    baseline_file = tmp_path / "results" / "baseline_reference.json"
+    attack_file.write_text(json.dumps(attack_ref), encoding="utf-8")
+    baseline_file.write_text(json.dumps(baseline_ref), encoding="utf-8")
+
+    store = ArtifactStore(tmp_path)
+    original_json = store.json
+    reads = []
+
+    def counting_json(relative: str):
+        reads.append(relative)
+        return original_json(relative)
+
+    monkeypatch.setattr(store, "json", counting_json)
+
+    first_attacks = store.attacks()
+    assert len(reads) == 1
+    first_attacks["experiments"].clear()
+    second_attacks = store.attacks()
+    assert len(reads) == 1
+    assert len(second_attacks["experiments"]) == 1
+
+    reads.clear()
+    first_runs = store.runs()
+    assert len(reads) == 1
+    first_runs["runs"].clear()
+    second_runs = store.runs()
+    assert len(reads) == 1
+    assert len(second_runs["runs"]) == len(baseline_ref["runs"])
+
+    reads.clear()
+    attack_ref["generated_at"] = "2099-01-01T00:00:00Z"
+    attack_file.write_text(json.dumps(attack_ref) + " ", encoding="utf-8")
+    store.attacks()
+    assert len(reads) == 1
+
+    reads.clear()
+    baseline_ref["batch_id"] = baseline_ref["batch_id"] + "-v2"
+    for run in baseline_ref["runs"]:
+        run["batch_id"] = baseline_ref["batch_id"]
+    baseline_file.write_text(json.dumps(baseline_ref) + " ", encoding="utf-8")
+    store.runs()
+    assert len(reads) == 1

@@ -191,3 +191,52 @@ def test_prediction_input_requires_lowercase_sha256_hex(field, value):
     payload[field] = value
     with pytest.raises(ValidationError):
         PredictionInput.model_validate(payload)
+
+
+def test_dashboard_missing_asset_keeps_no_store(client):
+    response = client.get("/dashboard/missing.js")
+    assert response.status_code == 404
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_openapi_json_gets_no_store_and_api_csp(client):
+    response = client.get("/openapi.json")
+    assert response.status_code == 200
+    _assert_security_headers(response)
+
+
+def test_dashboard_html_versions_images_and_webp_assets(client):
+    import re
+
+    page = client.get("/dashboard/")
+    assert page.status_code == 200
+    assert re.search(r'src="arsm-logo\.png\?v=[0-9a-f]{8}"', page.text)
+    webp_matches = re.findall(r'src="(assets/[a-zA-Z0-9._-]+\.webp\?v=[0-9a-f]{8})"', page.text)
+    assert webp_matches
+
+
+def test_unhandled_exception_strips_control_chars_in_log(caplog):
+    import asyncio
+
+    from api.main import _unhandled_exception
+    from starlette.requests import Request
+
+    scope = {
+        "type": "http",
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/boom-ctrl/line1\r\nline2\tend\x1bx\x7f",
+        "raw_path": b"/boom-ctrl/line1%0d%0aline2%09end%1bx%7f",
+        "query_string": b"",
+        "headers": [],
+    }
+    request = Request(scope)
+    with caplog.at_level(logging.ERROR, logger="api.main"):
+        response = asyncio.run(_unhandled_exception(request, RuntimeError("secret")))
+
+    assert response.status_code == 500
+    logged = [r.getMessage() for r in caplog.records if "unhandled error" in r.getMessage()]
+    assert logged
+    assert not any(ord(ch) < 32 or ord(ch) == 127 for ch in logged[0])
+    assert "/boom-ctrl/line1line2end x" in logged[0]

@@ -42,7 +42,7 @@
           if (href) {
             const anchor = doc.createElement('a');
             anchor.setAttribute('href', href);
-            anchor.setAttribute('rel', 'noreferrer');
+            anchor.setAttribute('rel', 'noopener noreferrer');
             anchor.textContent = linkMatch[1];
             parent.appendChild(anchor);
           } else {

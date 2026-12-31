@@ -51,9 +51,10 @@ and replay a case from the selected experiment. See the
 
 No frontend build or third-party CDN is needed. CSS/JavaScript are local files;
 the UI has a separate restrictive self-only CSP, with JSON API headers retained.
-Non-HTML static assets under `/dashboard/` (`.css`, `.js`, `.png`, `.webp`) are
-served with `Cache-Control: public, max-age=3600`; HTML pages and all JSON/API
-and prediction endpoints remain `Cache-Control: no-store`.
+Non-HTML static assets under `/dashboard/` (`.css`, `.js`, `.png`, `.webp`)
+returning HTTP `200` are served with `Cache-Control: public, max-age=3600`;
+404 responses, HTML pages, `/openapi.json`, and all JSON/API and prediction
+endpoints remain `Cache-Control: no-store`.
 All model numbers come from recorded artifacts, with explicit validation/subset
 labels. Readable cards, grouped charts, dataset pages and model error matrices
 present summary metrics, while detailed metadata, methodology source documents
@@ -216,9 +217,11 @@ python -m streamlit run dashboard/app.py
 Both commands block, so keep both terminals open. Run the dashboard from the
 repository root so the `dashboard` package is importable. The app listens on
 <http://localhost:8501>. `make dashboard` does **not** start Streamlit; it starts
-the primary FastAPI/HTML UI on the same port, so choose one. Streamlit initializes
-`API_URL` in session state (default `http://localhost:8000`); the sidebar can
-change it. After changing the environment, use a new session. If the
+the primary FastAPI/HTML UI on the same port, so choose one. This Streamlit UI
+is deprecated; use the primary dashboard at `/dashboard/` instead. Streamlit
+reads `API_URL` from the environment (default `http://localhost:8000`) and
+displays it as a read-only caption in the sidebar (it cannot be edited in the
+sidebar). Restart with a new environment to change it. If the
 API is not running, the button reports the configured endpoint without echoing
 the underlying exception details.
 Success means Streamlit opens its navigation and can load recorded API results.

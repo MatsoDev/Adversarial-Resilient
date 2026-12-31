@@ -222,6 +222,42 @@ def test_mlflow_run_and_checkpoint_written(processed, tmp_path):
     client = mlflow.tracking.MlflowClient(tracking_uri=tracking.as_uri())
     assert client.get_run(run_id).info.status == "FINISHED"
     assert (tmp_path / "models" / result["batch_id"] / "logistic_regression.joblib").is_file()
+    published = json.loads((tmp_path / "results" / f"{result['batch_id']}.json").read_text())
+    saved = json.loads((tmp_path / "models" / result["batch_id"] / "training.json").read_text())
+    assert published["runs"][0]["mlflow_run_id"] == run_id
+    assert saved["runs"][0]["mlflow_run_id"] == run_id
+    os.environ.pop("MLFLOW_TRACKING_URI", None)
+
+
+def test_training_reports_preserved_when_mlflow_fails(processed, tmp_path, monkeypatch):
+    import os
+
+    import mlflow
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("tracking unavailable")
+
+    monkeypatch.setattr(mlflow, "start_run", boom)
+    results_dir = tmp_path / "results"
+    model_dir = tmp_path / "models"
+    tracking = tmp_path / "tracking"
+    with pytest.raises(RuntimeError, match="tracking unavailable"):
+        train_baselines(
+            processed,
+            config=TrainingConfig(max_train=24, max_val=16),
+            models=("logistic_regression",),
+            results_dir=results_dir,
+            model_dir=model_dir,
+            tracking_uri=tracking.as_uri(),
+        )
+    published_files = list(results_dir.glob("*.json"))
+    assert len(published_files) == 1
+    published = json.loads(published_files[0].read_text())
+    batch_id = published["batch_id"]
+    saved = json.loads((model_dir / batch_id / "training.json").read_text())
+    assert published == saved
+    assert published["runs"][0]["mlflow_run_id"] is None
+    assert (model_dir / batch_id / "logistic_regression.joblib").is_file()
     os.environ.pop("MLFLOW_TRACKING_URI", None)
 
 

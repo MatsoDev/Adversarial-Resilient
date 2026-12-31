@@ -55,8 +55,9 @@ python -m pytest
 ```
 
 See [testing](testing.md) for focused runs, coverage commands, and skip reasons.
-`make format` applies Ruff formatting. `make clean` deletes caches and local
-MLflow history in `mlruns/`.
+`make format` applies Ruff formatting. `make clean` deletes Python/tool caches
+(`.pytest_cache`, `.ruff_cache`, `.mypy_cache`, `__pycache__`) and preserves
+`mlruns/`.
 
 ## Run the ART demo
 

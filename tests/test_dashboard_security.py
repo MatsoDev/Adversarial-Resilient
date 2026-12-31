@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import urllib.error
 import urllib.request
 from email.message import Message
@@ -11,6 +12,7 @@ from dashboard.client import (
     ApiUrlError,
     _SameOriginRedirectHandler,
     fetch_health,
+    fetch_json,
     health_url,
     validate_api_url,
 )
@@ -31,10 +33,10 @@ class FakeResponse:
     def __init__(self, body: bytes, content_type: str = "application/json") -> None:
         self.headers = Message()
         self.headers["Content-Type"] = content_type
-        self._body = body
+        self._stream = io.BytesIO(body)
 
     def read(self, size: int = -1) -> bytes:
-        return self._body if size < 0 else self._body[:size]
+        return self._stream.read(size)
 
     def __enter__(self):
         return self
@@ -231,3 +233,70 @@ def test_redirect_handler_rejects_a_malformed_target():
     request = urllib.request.Request("http://example.test/health")
     with pytest.raises(urllib.error.HTTPError, match="unsafe redirect target"):
         handler.redirect_request(request, None, 302, "Found", Message(), "http://[]/health")
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "/v1/runs\r\nInjected: 1",
+        "/v1/runs\n",
+        "/v1/runs\t",
+        "/v1/runs\x00",
+        "/v1/runs with space",
+    ],
+)
+def test_fetch_json_rejects_control_chars_and_whitespace_in_endpoint(monkeypatch, endpoint):
+    def unexpected_open(*args, **kwargs):
+        raise AssertionError("network access attempted for an invalid endpoint")
+
+    monkeypatch.setattr("dashboard.client.urllib.request.build_opener", unexpected_open)
+    with pytest.raises(ValueError, match="Invalid endpoint"):
+        fetch_json("http://localhost:8000", endpoint)
+
+
+@pytest.mark.parametrize("body", [b'{"x": NaN}', b'{"x": Infinity}', b'{"x": -Infinity}'])
+def test_fetch_json_rejects_non_finite_json_constants(monkeypatch, body):
+    response = FakeResponse(body)
+    monkeypatch.setattr(
+        "dashboard.client.urllib.request.build_opener",
+        lambda handler: FakeOpener(response, {}),
+    )
+    with pytest.raises(ValueError, match="Non-finite JSON"):
+        fetch_json("http://localhost:8000", "/v1/runs")
+
+
+def test_fetch_json_wraps_unicode_decode_error(monkeypatch):
+    response = FakeResponse(b'{"bad": "\xff"}')
+    monkeypatch.setattr(
+        "dashboard.client.urllib.request.build_opener",
+        lambda handler: FakeOpener(response, {}),
+    )
+    with pytest.raises(ValueError, match="valid UTF-8"):
+        fetch_json("http://localhost:8000", "/v1/runs")
+
+
+def test_fetch_json_enforces_wall_clock_deadline_on_slow_drip(monkeypatch):
+    class SlowDripResponse:
+        def __init__(self) -> None:
+            self.headers = Message()
+            self.headers["Content-Type"] = "application/json"
+            self._calls = 0
+
+        def read(self, size: int = -1) -> bytes:
+            self._calls += 1
+            return b" "
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    ticks = iter([0.0, 0.1, 0.4, 0.7, 1.2])
+    monkeypatch.setattr("dashboard.client.time.monotonic", lambda: next(ticks))
+    monkeypatch.setattr(
+        "dashboard.client.urllib.request.build_opener",
+        lambda handler: FakeOpener(SlowDripResponse(), {}),
+    )
+    with pytest.raises(TimeoutError, match="timed out"):
+        fetch_json("http://localhost:8000", "/v1/runs", timeout=1.0)

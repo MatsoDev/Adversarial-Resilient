@@ -1,9 +1,11 @@
 'use strict';
 // Animated before/during/after training walkthrough powered by /v1/training-demo.
 (() => {
-  const {esc, pct, number, fetchJson, setBusy} = window.ARSM_COMMON;
-  const t = text => window.ARSM?.translate ? window.ARSM.translate(text) : text;
-  const localize = () => window.ARSM?.localize?.();
+  const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) ||
+    (typeof require === 'function' ? require('./common.js') : null);
+  const {esc, pct, number, fetchJson, setBusy} = shared;
+  const t = text => (typeof window !== 'undefined' && window.ARSM?.translate) ? window.ARSM.translate(text) : text;
+  const localize = () => { if (typeof window !== 'undefined') window.ARSM?.localize?.(); };
 
   let trace = null;
   let currentStage = 1;
@@ -47,7 +49,8 @@
     });
   };
 
-  const flowDiagramSvg = ({mode, inputLabel, modelLabel, outputLabel, outputSub}) => {
+  const flowDiagramSvg = ({mode, inputLabel, modelLabel, outputLabel, outputSub, layerDims}) => {
+    const dims = Array.isArray(layerDims) ? layerDims : (trace?.model?.layer_dims || []);
     const nodeClass = mode === 'after' ? 'td-node-trained' : mode === 'before' ? 'td-node-untrained' : 'td-node-accent';
     const edgeClass = mode === 'training' ? 'td-edge td-edge-active' : 'td-edge td-edge-active';
     return `<svg class="td-flow-svg" viewBox="0 0 820 120" role="img" aria-label="${esc(t('Model data flow diagram'))}">
@@ -60,7 +63,7 @@
 
       <rect class="${nodeClass}" x="305" y="16" width="210" height="88" rx="4"/>
       <text class="td-node-title" x="410" y="52" text-anchor="middle">${esc(modelLabel)}</text>
-      <text class="td-node-sub" x="410" y="74" text-anchor="middle" dir="ltr">${esc(trace.model.layer_dims.join(' → '))}</text>
+      <text class="td-node-sub" x="410" y="74" text-anchor="middle" dir="ltr">${esc(dims.join(' → '))}</text>
 
       <line class="${edgeClass}" x1="515" y1="60" x2="598" y2="60"/>
       <circle class="td-pulse td-pulse-delay" cx="515" cy="60" r="5"/>
@@ -115,7 +118,7 @@
     setBarWidths(byId('td-probe-groups'));
   };
 
-  const buildLineChart = ({title, legend, yMin, yMax, series, activeEpoch}) => {
+  const buildLineChart = ({title, legend, yMin, yMax, series, activeEpoch, totalEpochs}) => {
     const w = 440;
     const h = 210;
     const padL = 44;
@@ -124,7 +127,7 @@
     const padB = 30;
     const innerW = w - padL - padR;
     const innerH = h - padT - padB;
-    const maxEpochs = trace.training.history.length;
+    const maxEpochs = totalEpochs ?? trace?.training?.history?.length ?? Math.max(1, ...series.map(s => s.values.length));
     const cursorEpoch = Math.max(1, Math.min(activeEpoch ?? maxEpochs, maxEpochs));
     const xPos = ep => padL + ((ep - 1) / Math.max(1, maxEpochs - 1)) * innerW;
     const yPos = val => padT + innerH - ((val - yMin) / Math.max(1e-6, yMax - yMin)) * innerH;
@@ -483,21 +486,26 @@
     }
   };
 
-  document.addEventListener('DOMContentLoaded', () => {
-    [1, 2, 3].forEach(stage => {
-      byId(`td-tab-${stage}`)?.addEventListener('click', () => {
-        if (!trace) return;
-        stopPlayback();
-        currentStage = stage;
-        if (stage === 2) currentEpoch = Math.min(currentEpoch, trace.training.history.length);
-        syncView();
+  if (typeof module !== 'undefined') {
+    module.exports = {flowDiagramSvg, buildLineChart, setBarWidths};
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+      [1, 2, 3].forEach(stage => {
+        byId(`td-tab-${stage}`)?.addEventListener('click', () => {
+          if (!trace) return;
+          stopPlayback();
+          currentStage = stage;
+          if (stage === 2) currentEpoch = Math.min(currentEpoch, trace.training.history.length);
+          syncView();
+        });
       });
+      byId('td-prev')?.addEventListener('click', previousStep);
+      byId('td-next')?.addEventListener('click', () => { stopPlayback(); advanceStep(); });
+      byId('td-play')?.addEventListener('click', togglePlay);
+      byId('td-replay')?.addEventListener('click', replay);
+      byId('td-refresh')?.addEventListener('click', load);
+      load();
     });
-    byId('td-prev')?.addEventListener('click', previousStep);
-    byId('td-next')?.addEventListener('click', () => { stopPlayback(); advanceStep(); });
-    byId('td-play')?.addEventListener('click', togglePlay);
-    byId('td-replay')?.addEventListener('click', replay);
-    byId('td-refresh')?.addEventListener('click', load);
-    load();
-  });
+  }
 })();

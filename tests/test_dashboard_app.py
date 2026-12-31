@@ -83,3 +83,46 @@ def test_invalid_api_url(monkeypatch):
     app = AppTest.from_file(str(ROOT / "dashboard/app.py")).run()
     assert not app.exception
     assert "Invalid API_URL" in app.error[0].value
+
+
+def test_deprecation_banner_points_to_html_dashboard(ui):
+    assert not ui.exception
+    assert any("/dashboard/" in box.value for box in ui.sidebar.info)
+
+
+def test_malformed_runs_and_datasets_render_fallback(monkeypatch):
+    import dashboard.client as client
+    from streamlit.testing.v1 import AppTest
+
+    def fetch(url, endpoint):
+        if endpoint == "/v1/runs":
+            return {"unexpected": True}
+        if endpoint.startswith("/v1/datasets/"):
+            return {"manifest": {}, "eda": {}}
+        return {}
+
+    monkeypatch.setattr(client, "fetch_json", fetch)
+    monkeypatch.setenv("API_URL", "http://localhost:8000")
+    app = AppTest.from_file(str(ROOT / "dashboard/app.py"), default_timeout=15).run()
+    assert not app.exception
+    assert app.metric[1].value == "Unavailable"
+
+    app.radio[0].set_value("Models").run()
+    assert not app.exception
+    assert "No baseline results" in app.info[0].value
+
+    app.radio[0].set_value("Datasets").run()
+    assert not app.exception
+    assert app.metric[0].value == "Unavailable"
+    assert app.metric[1].value == "Unavailable"
+    assert app.metric[2].value == "Unavailable"
+
+    def missing_top_level(url, endpoint):
+        if endpoint.startswith("/v1/datasets/"):
+            return {"only": "partial"}
+        return {}
+
+    monkeypatch.setattr(client, "fetch_json", missing_top_level)
+    app.run()
+    assert not app.exception
+    assert any("incomplete" in w.value for w in app.warning)

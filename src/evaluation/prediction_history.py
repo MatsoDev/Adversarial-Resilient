@@ -25,8 +25,23 @@ class PredictionHistory:
             if mode & 0o077:
                 if os.chmod in os.supports_follow_symlinks:
                     os.chmod(self.path, mode & ~0o077, follow_symlinks=False)
+                elif hasattr(os, "fchmod") and hasattr(os, "O_NOFOLLOW"):
+                    flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
+                    fd = os.open(self.path, flags)
+                    try:
+                        fd_info = os.fstat(fd)
+                        if not stat.S_ISREG(fd_info.st_mode):
+                            raise ValueError("Prediction history path must be a regular file")
+                        fd_mode = stat.S_IMODE(fd_info.st_mode)
+                        if fd_mode & 0o077:
+                            os.fchmod(fd, fd_mode & ~0o077)
+                    finally:
+                        os.close(fd)
                 else:
-                    self.path.chmod(mode & ~0o077)
+                    raise ValueError(
+                        "Cannot safely tighten prediction history permissions without "
+                        "follow_symlinks=False"
+                    )
         # Create files only through the private creation path in append().
         return sqlite3.connect(f"{self.path.resolve().as_uri()}?mode=rw", uri=True)
 

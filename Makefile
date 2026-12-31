@@ -46,6 +46,8 @@ coverage:
 		--cov-report=term-missing
 
 # Dependency and static security checks (also run in CI).
+# requirements-torch.txt is scanned via `make docker-scan` (Trivy) because
+# PyPI cannot audit `+cpu` local wheels.
 security:
 	$(PYTHON) -m pip_audit -r requirements-dev.txt --progress-spinner off
 	$(PYTHON) -m bandit -q -r src scripts api dashboard -ll
@@ -76,11 +78,12 @@ docker-build:
 # Fixed HIGH/CRITICAL vulnerabilities only; unfixed base-image advisories are
 # reported separately and addressed by bumping the pinned base-image digest.
 docker-scan:
-	@docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+	@set -e; log=$$(mktemp); trap 'rm -f "$$log"' EXIT; \
+	docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 		aquasec/trivy@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c \
 		image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-		--exit-code 1 --no-progress adversarial-resilient:dev > /tmp/trivy-scan.log 2>&1 \
-		|| (cat /tmp/trivy-scan.log; exit 1)
+		--exit-code 1 --no-progress adversarial-resilient:dev > "$$log" 2>&1 \
+		|| { cat "$$log"; exit 1; }
 
 docker-up:
 	docker compose up --build

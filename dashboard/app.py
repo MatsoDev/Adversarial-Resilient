@@ -26,24 +26,32 @@ def request(endpoint: str) -> dict | None:
 
 def figure(name: str, caption: str) -> None:
     payload = request(f"/v1/figures/{name}")
-    if payload:
+    if isinstance(payload, dict):
+        encoded = payload.get("png_base64")
         try:
-            st.image(base64.b64decode(payload["png_base64"], validate=True), caption=caption)
-        except (KeyError, ValueError):
+            if not isinstance(encoded, str):
+                raise ValueError("Missing figure data")
+            st.image(base64.b64decode(encoded, validate=True), caption=caption)
+        except (ValueError, TypeError):
             st.warning("This figure is unavailable or invalid.")
 
 
 def report(name: str) -> None:
     payload = request(f"/v1/reports/{name}")
-    if payload:
-        st.code(payload["content"], language=None)
+    if isinstance(payload, dict):
+        content = payload.get("content")
+        if isinstance(content, str):
+            st.code(content, language=None)
+        else:
+            st.warning("This report is unavailable or invalid.")
 
 
 def overview() -> None:
     st.header("Research overview")
     st.write("Explore the data, compare baseline detectors, and inspect reproducible results.")
     payload = request("/v1/runs")
-    count = len(payload["runs"]) if payload else None
+    runs = payload.get("runs") if isinstance(payload, dict) else None
+    count = len(runs) if isinstance(runs, list) else None
     a, b, c = st.columns(3)
     a.metric("Dataset reports", "2")
     b.metric("Baseline runs", count if count is not None else "Unavailable")
@@ -89,21 +97,39 @@ def datasets() -> None:
     st.header("Dataset explorer")
     name = st.selectbox("Dataset", ["ember2018", "cicids2017"])
     payload = request(f"/v1/datasets/{name}")
-    if not payload:
+    if not isinstance(payload, dict):
         return
-    manifest, eda = payload["manifest"], payload["eda"]
+    manifest = payload.get("manifest")
+    eda = payload.get("eda")
+    if not isinstance(manifest, dict) or not isinstance(eda, dict):
+        st.warning("Dataset metadata is unavailable or incomplete.")
+        return
+    source = eda.get("source") if isinstance(eda.get("source"), dict) else {}
+    source_rows = source.get("rows")
     a, b, c = st.columns(3)
-    a.metric("Source records", f"{eda['source']['rows']:,}")
-    dimensions = manifest.get("preprocessing", {}).get("feature_dim") or manifest.get(
-        "cleaning", {}
-    ).get("feature_dim")
+    a.metric(
+        "Source records",
+        f"{source_rows:,}" if isinstance(source_rows, int | float) else "Unavailable",
+    )
+    preprocessing = (
+        manifest.get("preprocessing") if isinstance(manifest.get("preprocessing"), dict) else {}
+    )
+    cleaning = manifest.get("cleaning") if isinstance(manifest.get("cleaning"), dict) else {}
+    dimensions = preprocessing.get("feature_dim") or cleaning.get("feature_dim")
     b.metric("Features", dimensions or "Unavailable")
-    c.metric("Recorded processing", "Subset" if manifest["subset"] else "Full dataset")
-    st.caption(f"EDA generated: {payload['eda_generated_at']} · Seed: {manifest.get('seed')}")
+    subset = manifest.get("subset")
+    c.metric(
+        "Recorded processing",
+        "Unavailable" if subset is None else ("Subset" if subset else "Full dataset"),
+    )
+    st.caption(
+        f"EDA generated: {payload.get('eda_generated_at', 'Unavailable')} · Seed: {manifest.get('seed')}"
+    )
     st.info("Local arrays: not checked here. Run the preprocessing verification command locally.")
     st.subheader("Source class balance")
-    source = eda["source"]
     counts = source.get("label_counts", source.get("class_counts", {}))
+    if not isinstance(counts, dict):
+        counts = {}
     labels = {"-1": "Unlabeled", "0": "Benign", "1": "Malicious"} if name == "ember2018" else {}
     frame = pd.DataFrame(
         [
@@ -114,10 +140,16 @@ def datasets() -> None:
     if not frame.empty:
         st.bar_chart(frame.set_index("Class"))
     st.subheader("Recorded splits")
+    splits = manifest.get("splits") if isinstance(manifest.get("splits"), dict) else {}
     st.table(
         pd.DataFrame(
             [
-                {"Split": split, "Rows": manifest["splits"][split]["rows"]}
+                {
+                    "Split": split,
+                    "Rows": splits[split].get("rows", "Unavailable")
+                    if isinstance(splits.get(split), dict)
+                    else "Unavailable",
+                }
                 for split in ("train", "val", "test")
             ]
         ),
@@ -134,7 +166,7 @@ def datasets() -> None:
         )
         figure("data_cicids_inf_nan", "Missing and nonfinite source values")
     with st.expander("Preprocessing, quality and provenance"):
-        st.code(payload["manifest_sha256"])
+        st.code(payload.get("manifest_sha256", "Unavailable"))
         st.json(
             {
                 key: manifest[key]
@@ -157,32 +189,37 @@ def datasets() -> None:
 def models() -> None:
     st.header("Baselines")
     payload = request("/v1/runs")
-    if not payload:
+    if not isinstance(payload, dict):
         return
-    if payload["unavailable_batches"]:
-        st.warning(f"{payload['unavailable_batches']} invalid result batches were excluded.")
-    if payload["truncated"]:
+    unavailable_batches = payload.get("unavailable_batches", 0)
+    if unavailable_batches:
+        st.warning(f"{unavailable_batches} invalid result batches were excluded.")
+    if payload.get("truncated"):
         st.info("Showing the latest 100 batches.")
-    runs = payload["runs"]
+    raw_runs = payload.get("runs")
+    runs = [run for run in raw_runs if isinstance(run, dict)] if isinstance(raw_runs, list) else []
     if not runs:
         st.info(
             "No baseline results yet. Process EMBER and run scripts/train_baselines.py, then refresh."
         )
         return
-    batch = st.selectbox("Experiment batch", list(dict.fromkeys(run["batch_id"] for run in runs)))
-    selected = [run for run in runs if run["batch_id"] == batch]
+    batch = st.selectbox(
+        "Experiment batch", list(dict.fromkeys(run.get("batch_id", "unknown") for run in runs))
+    )
+    selected = [run for run in runs if run.get("batch_id", "unknown") == batch]
     st.caption("Developmental validation comparison · held-out test not evaluated")
     rows = []
     for run in selected:
+        metrics = run.get("metrics") if isinstance(run.get("metrics"), dict) else {}
         row = {
-            "Model": run["model"],
-            "Train rows": run["train_rows"],
-            "Validation rows": run["val_rows"],
-            "Subset": run["subset"],
+            "Model": run.get("model", "unknown"),
+            "Train rows": run.get("train_rows"),
+            "Validation rows": run.get("val_rows"),
+            "Subset": run.get("subset"),
         }
         row.update(
             {
-                key: run["metrics"].get(key)
+                key: metrics.get(key)
                 for key in (
                     "accuracy",
                     "precision",
@@ -197,29 +234,40 @@ def models() -> None:
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     st.caption("Metric scores range from 0 to 1; bars compare individual metrics.")
     st.bar_chart(pd.DataFrame(rows).set_index("Model")[["accuracy", "f1", "roc_auc"]], stack=False)
-    choice = st.selectbox("Inspect model", [run["model"] for run in selected])
-    run = next(run for run in selected if run["model"] == choice)
+    choice = st.selectbox("Inspect model", [run.get("model", "unknown") for run in selected])
+    run = next(run for run in selected if run.get("model", "unknown") == choice)
+    metrics = run.get("metrics") if isinstance(run.get("metrics"), dict) else {}
+    accuracy = metrics.get("accuracy")
+    recall = metrics.get("recall")
+    fpr = metrics.get("false_positive_rate")
     a, b, c = st.columns(3)
-    a.metric("Accuracy", f"{run['metrics']['accuracy']:.2%}")
-    b.metric("Recall (malicious)", f"{run['metrics']['recall']:.2%}")
-    fpr = run["metrics"]["false_positive_rate"]
-    c.metric("False positive rate", f"{fpr:.2%}" if fpr is not None else "Unavailable")
+    a.metric("Accuracy", f"{accuracy:.2%}" if isinstance(accuracy, int | float) else "Unavailable")
+    b.metric(
+        "Recall (malicious)", f"{recall:.2%}" if isinstance(recall, int | float) else "Unavailable"
+    )
+    c.metric("False positive rate", f"{fpr:.2%}" if isinstance(fpr, int | float) else "Unavailable")
     st.subheader("Confusion matrix")
     st.caption("Rows = actual class; columns = predicted class. 0 = benign, 1 = malicious.")
-    st.table(
-        pd.DataFrame(
-            run["metrics"]["confusion_matrix"],
-            index=["Actual benign", "Actual malicious"],
-            columns=["Predicted benign", "Predicted malicious"],
+    matrix = metrics.get("confusion_matrix")
+    if isinstance(matrix, list):
+        st.table(
+            pd.DataFrame(
+                matrix,
+                index=["Actual benign", "Actual malicious"],
+                columns=["Predicted benign", "Predicted malicious"],
+            )
         )
-    )
-    if run["history"]:
+    else:
+        st.info("Confusion matrix unavailable.")
+    history = run.get("history")
+    if history:
         st.subheader("MLP learning curve")
-        st.line_chart(pd.DataFrame(run["history"]).set_index("epoch")[["train_loss", "val_loss"]])
-    for warning in run["convergence_warnings"]:
+        st.line_chart(pd.DataFrame(history).set_index("epoch")[["train_loss", "val_loss"]])
+    for warning in run.get("convergence_warnings", []):
         st.warning(warning)
+    config = run.get("config") if isinstance(run.get("config"), dict) else {}
     st.caption(
-        f"Model: {run['model_version']} · Seed: {run['config']['seed']} · Generated: {run['generated_at']}"
+        f"Model: {run.get('model_version', 'Unavailable')} · Seed: {config.get('seed', 'Unavailable')} · Generated: {run.get('generated_at', 'Unavailable')}"
     )
     st.info(
         "Validation results may use a training subset. Probabilities are uncalibrated; the SVM score is a decision margin."
@@ -249,11 +297,21 @@ def demo() -> None:
     st.header("MNIST tooling demo")
     st.info("Sprint 1 environment check. These are MNIST figures, not EMBER malware results.")
     payload = request("/v1/demo")
-    if not payload:
+    if not isinstance(payload, dict):
         return
-    result = payload["result"]
-    st.metric("Clean MNIST accuracy", f"{result['clean_accuracy']:.1%}")
-    st.caption(f"Seed: {result['seed']} · Epochs: {result['epochs']}")
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        st.warning("Demo results are unavailable or incomplete.")
+        return
+    clean_accuracy = result.get("clean_accuracy")
+    st.metric(
+        "Clean MNIST accuracy",
+        f"{clean_accuracy:.1%}" if isinstance(clean_accuracy, int | float) else "Unavailable",
+    )
+    st.caption(
+        f"Seed: {result.get('seed', 'Unavailable')} · Epochs: {result.get('epochs', 'Unavailable')}"
+    )
+    attacks = result.get("attacks") if isinstance(result.get("attacks"), dict) else {}
     st.dataframe(
         pd.DataFrame(
             [
@@ -265,7 +323,8 @@ def demo() -> None:
                         if isinstance(value, int | float)
                     },
                 }
-                for name, values in result["attacks"].items()
+                for name, values in attacks.items()
+                if isinstance(values, dict)
             ]
         ),
         hide_index=True,
@@ -279,6 +338,7 @@ def main() -> None:
     st.set_page_config(page_title="Adversarial-Resilient | Research", page_icon="🛡️", layout="wide")
     st.title("Adversarial-Resilient")
     st.caption("SECURITY MODEL RESEARCH · DATA → BASELINES → ATTACKS → DEFENSES")
+    st.sidebar.info("Legacy reference UI — use the primary HTML dashboard at /dashboard/.")
     try:
         st.session_state.api_url = validate_api_url(os.getenv("API_URL", "http://localhost:8000"))
     except ApiUrlError as error:

@@ -21,8 +21,9 @@ in the documentation audit; a fresh install and browser interaction were not rer
 
 ## Endpoints
 
-All successful responses below are JSON except static assets and generated docs.
-Artifact IDs are literal identifiers, not filesystem paths.
+All successful responses below are JSON except static assets, generated docs,
+and `/report` CSV (`text/csv`). Artifact IDs are literal identifiers, not
+filesystem paths.
 
 | Method | Path | Contract |
 |---|---|---|
@@ -31,6 +32,7 @@ Artifact IDs are literal identifiers, not filesystem paths.
 | `GET` | `/dashboard/` | HTML dashboard and local CSS/JS/image assets |
 | `GET` | `/v1/datasets/{name}` | Recorded manifest/EDA, hashes/timestamps, `local_verification: "not_checked"` |
 | `GET` | `/v1/runs` | Validated Sprint 3 comparison runs and availability/truncation counts |
+| `GET` | `/v1/status` | Live artifact-driven research-maturity flags and summary strip text |
 | `GET` | `/v1/attacks` | Validated completed attack experiments; pending state without reports; never executes attacks |
 | `GET` | `/v1/transfers` | Same bounded envelope, filtered to validated transfer-bearing reports; pending without measurements |
 | `GET` | `/v1/threat-context` | Version-pinned proposed mappings, four realism statuses and optional/domain/lab status; not SS approval |
@@ -42,13 +44,14 @@ Artifact IDs are literal identifiers, not filesystem paths.
 | `POST` | `/predict` | Token-protected bounded feature inference; contract below |
 | `POST` | `/upload` | Token-protected bounded feature inference that also persists batch results in local SQLite |
 | `GET` | `/history` | Token-protected listing of up to 100 saved prediction batches (newest first) |
-| `GET` | `/report` | Token-protected CSV download of saved prediction history (one row per prediction) |
+| `GET` | `/report` | Token-protected `text/csv` download of saved prediction history (one row per prediction) |
 
 Generated Swagger UI (`/docs`), ReDoc (`/redoc`) and `/openapi.json` are enabled
-unless `API_DOCS_ENABLED=false`. OpenAPI reflects routes and the
-`PredictionInput` request schema, but artifact responses are dynamic dictionaries
-and bearer authentication is checked manually: no OpenAPI security scheme or
-complete response/error models are declared. Supply the header yourself.
+unless `API_DOCS_ENABLED=false`. OpenAPI declares the `HTTPBearer` security
+scheme for the token-protected routes and separate request/response schemas for
+`POST /predict` and `POST /upload` (`PredictionInput` and response models).
+Artifact routes still return dynamic dictionaries in some cases. `/openapi.json`
+retains `Cache-Control: no-store` and the strict API CSP.
 
 ### Read-only artifact contracts
 
@@ -212,9 +215,11 @@ them. Run both Compose instances under the same account. On Windows, limit
 access through the history directory's ACL.
 
 First follow [Sprint 4 provisioning and freeze gates](../docs/sprint4.md#feature-inference).
-Both routes require the exact header `Authorization: Bearer <token>` matching
-`PREDICTION_API_TOKEN` (at least 32 characters). Without a sufficiently long
-configured token they return 503, even before checking credentials.
+All five token-protected routes (`GET /v1/baseline`, `POST /predict`,
+`POST /upload`, `GET /history`, and `GET /report`) require the exact header
+`Authorization: Bearer <token>` matching `PREDICTION_API_TOKEN` (at least 32
+characters; whitespace tokens are rejected). Without a valid configured token
+they return 503, even before checking credentials.
 
 `GET /v1/baseline` returns `model_version`, `status`, `dataset`, `feature_count`,
 `feature_schema_sha256`, `preprocessing_sha256`, `preprocessing`, `test_metrics`,
@@ -222,8 +227,11 @@ configured token they return 503, even before checking credentials.
 bundle. Note the mapping: metadata **`preprocessing_sha256`** becomes request
 **`preprocessing_id`**.
 
-`POST /predict` requires `Content-Type: application/json` (an optional charset
-parameter is accepted) and exactly these fields; extra fields are rejected:
+`POST /predict` and `POST /upload` use separate route handlers with OpenAPI
+`HTTPBearer` security and explicit request/response models; JSON and Pydantic
+parsing run in a threadpool. Both require case-insensitive
+`Content-Type: application/json` (an optional charset/parameter is accepted) and
+exactly these fields; extra fields are rejected:
 
 | Field | Required value/validation |
 |---|---|
@@ -240,10 +248,15 @@ bound `1e6`); the server does not transform again. Sprint 2 loader
 `standardize=True` and Sprint 3 scalers are **not** equivalent to Sprint 4 scaling.
 See [the feature layout](../docs/data/ember_feature_layout.md).
 
-A successful response has `model_version`,
+A successful `POST /predict` response has `model_version`,
 `score_type: "temperature_calibrated_probability"`, `threshold: 0.5`,
 `preprocessing_id`, `feature_schema_sha256`, `latency_ms`, and one
 `{"label": <0 or 1>, "score": <number>}` per input row in the same order.
+A successful `POST /upload` response persists the batch and returns `batch_id`,
+`recorded_at`, `representation`, `model_version`, `preprocessing_id`,
+`feature_schema_sha256`, `threshold`, `detector_status: null`, and
+`predictions` (the same ordered list of `{"label": <0 or 1>, "score": <number>}`
+entries; `GET /report` renders `detector_status` as `"unavailable"` in CSV).
 Label 1 means malicious (`score >= 0.5`), label 0 benign. This default threshold
 is **not** the validation-selected 95%-TPR operating threshold. Scores are not a
 file-safety guarantee or adversarial verdict.
@@ -293,8 +306,8 @@ consume budget. Unknown paths return 404 and unsupported methods return 405.
 | 413 | Streamed body exceeds 2 MiB (not dependent on Content-Length) |
 | 415 | Missing/wrong content type |
 | 422 | Invalid JSON/fields, row shape/types/bounds or mismatched identities |
-| 429 | More than 30 authenticated requests per 60-second socket-peer window; `Retry-After: 60` |
-| 503 | Token unset/short, or frozen bundle missing/invalid/unqualified |
+| 429 | More than 30 authenticated requests per 60-second socket-peer window; dynamic `Retry-After` with remaining window seconds |
+| 503 | Token unset/short/whitespace, or frozen bundle missing/invalid/unqualified |
 
 Budget includes metadata, is per router/process, and remembers at most 1024
 peers (oldest evicted). Forwarded IP headers are not used by the limiter;
@@ -306,9 +319,14 @@ success; restart each serving process after provisioning/replacing a bundle.
 
 Host validation defaults to `localhost,127.0.0.1,api,testserver`; unapproved
 hosts return 400. Responses carry no-sniff, frame-denial, no-referrer and related
-headers; non-doc responses are no-store with restrictive CSP. HTML has a
-separate self-only CSP. HSTS applies to HTTPS schemes only. Unhandled errors
-are logged server-side and return generic 500 JSON, not exception details.
+headers; non-doc responses and `/openapi.json` are `no-store` with restrictive
+CSP. Dashboard HTML has a separate self-only CSP and rewrites local CSS/JS and
+`assets/` image references with `?v=<hash>` content versioning. Only HTTP `200`
+non-HTML static assets under `/dashboard/` receive
+`Cache-Control: public, max-age=3600`; HTML pages, 404s, JSON API/prediction
+routes and `/openapi.json` remain `no-store`. HSTS applies to HTTPS schemes
+only. Unhandled errors are logged server-side and return generic 500 JSON, not
+exception details.
 
 The dashboard/research artifact routes and MLflow have no login. Keep services
 on loopback; shared exposure requires TLS, external authorization and resource
@@ -317,7 +335,8 @@ controls. Hiding OpenAPI is not access control. Consult the dated
 
 Compose's `api` and `dashboard` services both run this app, on container ports
 8000 and 8501 respectively, with reports/bundles mounted read-only, non-root
-execution and dropped capabilities. See [Docker operations](../docs/development.md#run-the-docker-stack).
+execution and dropped capabilities (the unused `./mlruns` mount is dropped from
+`api`; only `mlflow` mounts `./mlruns`). See [Docker operations](../docs/development.md#run-the-docker-stack).
 
 Regression suites: `tests/test_api_security.py`,
 `test_artifact_security.py`, `test_sprint3.py`, `test_sprint4.py`,

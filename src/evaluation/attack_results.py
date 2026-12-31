@@ -115,7 +115,13 @@ def validate_attack_report(report):
         require(row["projection"] == ("after_generation" if attack == "CW-L2" else "each_step"))
         if attack == "CW-L2":
             require("epsilon" not in params)
-            require(params["learning_rate"] > 0 and params["binary_search_steps"] > 0)
+            require(
+                params["learning_rate"] > 0
+                and type(params["binary_search_steps"]) is int
+                and params["binary_search_steps"] > 0
+                and params["confidence"] >= 0
+                and params["initial_const"] > 0
+            )
         else:
             require(params["epsilon"] >= 0 and params["random_start"] is False)
         if attack in {"PGD", "CW-L2"}:

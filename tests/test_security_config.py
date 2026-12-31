@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import tomllib
 from pathlib import Path
 
 import uvicorn
@@ -52,6 +53,7 @@ def test_compose_defaults_are_loopback_and_least_privilege():
         "prediction-history:/app/data/external",
     ]
     assert "prediction-history:/app/data/external" in services["api"]["volumes"]
+    assert "./mlruns:/app/mlruns" not in services["api"]["volumes"]
     assert "prediction-history" in compose["volumes"]
     assert "./models/sprint4:/app/models/sprint4:ro" in services["api"]["volumes"]
 
@@ -114,6 +116,11 @@ def test_server_entrypoints_preserve_socket_peer_for_prediction_limits(tmp_path,
 def test_trivy_image_is_sha_pinned():
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert re.search(r"aquasec/trivy@sha256:[0-9a-f]{64}", makefile)
+    assert "/tmp/trivy-scan.log" not in makefile
+    scan_block = re.search(r"^docker-scan:\n((?:\t.*\n?)+)", makefile, re.MULTILINE)
+    assert scan_block
+    assert "mktemp" in scan_block.group(1)
+    assert "trap " in scan_block.group(1)
 
 
 def test_pre_commit_hook_revisions_are_sha_pinned():
@@ -155,6 +162,21 @@ def test_ci_runs_the_coverage_target_and_pytest_cov_is_pinned():
 
     dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
     assert re.search(r"^pytest-cov==\S+$", dev, re.MULTILINE)
+
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["tool"]["coverage"]["report"]["fail_under"] >= 85
+
+
+def test_ci_lint_test_matrix_covers_supported_python_and_node_22():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    lint_test = workflow["jobs"]["lint-test"]
+    assert lint_test["strategy"]["fail-fast"] is False
+    assert lint_test["strategy"]["matrix"]["python-version"] == ["3.11", "3.12"]
+    steps = lint_test["steps"]
+    py_step = next(s for s in steps if s.get("uses", "").startswith("actions/setup-python@"))
+    assert py_step["with"]["python-version"] == "${{ matrix.python-version }}"
+    node_step = next(s for s in steps if s.get("uses", "").startswith("actions/setup-node@"))
+    assert node_step["with"]["node-version"] == "22"
 
 
 def test_ci_checks_pull_requests_and_main_pushes_without_duplicate_branch_runs():

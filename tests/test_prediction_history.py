@@ -41,3 +41,25 @@ def test_history_rejects_symlink_without_chmod(tmp_path):
     with pytest.raises(ValueError, match="symlink"):
         PredictionHistory(link).list()
     assert stat.S_IMODE(target.stat().st_mode) == 0o644
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file permission bits")
+def test_history_fails_closed_when_chmod_lacks_follow_symlinks(tmp_path, monkeypatch):
+    path = tmp_path / "history.sqlite3"
+    history = PredictionHistory(path)
+    history.append(
+        {
+            "model_version": "baseline_v1",
+            "preprocessing_id": "0" * 64,
+            "feature_schema_sha256": "1" * 64,
+            "threshold": 0.5,
+            "predictions": [{"label": 0, "score": 0.1}],
+        },
+        "raw",
+    )
+    path.chmod(0o640)
+    monkeypatch.setattr(os, "supports_follow_symlinks", set())
+    monkeypatch.delattr(os, "fchmod", raising=False)
+    with pytest.raises(ValueError, match="follow_symlinks=False"):
+        history.list()
+    assert stat.S_IMODE(path.stat().st_mode) == 0o640

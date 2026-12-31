@@ -9,6 +9,8 @@ import json
 import math
 import os
 import stat
+import threading
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -47,6 +49,7 @@ FIGURES = (
 LIMIT = 2 * 1024 * 1024
 RUN_RESPONSE_LIMIT = 4 * 1024 * 1024
 MAX_BATCHES = 100
+CACHE_TTL_SECONDS = 5.0
 
 
 class Metrics(BaseModel):
@@ -89,51 +92,91 @@ class ArtifactUnavailable(ValueError):
 class ArtifactStore:
     def __init__(self, root: Path = DOCS_DIR):
         self.root = root.resolve()
+        self._cache_lock = threading.Lock()
+        self._cache: dict[str, tuple[float, tuple, dict]] = {}
+
+    def _dir_signature(self, directory: Path, reference: Path) -> tuple:
+        entries: list[tuple[str, int, int]] = []
+        if directory.resolve().is_relative_to(self.root):
+            for path in sorted(directory.glob("*.json"), key=lambda p: p.name):
+                try:
+                    info = path.stat()
+                    entries.append((path.name, info.st_mtime_ns, info.st_size))
+                except OSError:
+                    entries.append((path.name, -1, -1))
+        ref_sig: tuple[int, int] | None = None
+        if reference.is_file():
+            try:
+                info = reference.stat()
+                ref_sig = (info.st_mtime_ns, info.st_size)
+            except OSError:
+                ref_sig = (-1, -1)
+        return (tuple(entries), ref_sig)
+
+    def _cached_list(
+        self, key: str, list_key: str, directory: Path, reference: Path, loader
+    ) -> dict:
+        signature = self._dir_signature(directory, reference)
+        now = time.monotonic()
+        with self._cache_lock:
+            cached = self._cache.get(key)
+            if cached is not None:
+                expires_at, cached_sig, payload = cached
+                if now < expires_at and cached_sig == signature:
+                    return {**payload, list_key: list(payload[list_key])}
+        payload = loader()
+        with self._cache_lock:
+            self._cache[key] = (time.monotonic() + CACHE_TTL_SECONDS, signature, payload)
+        return {**payload, list_key: list(payload[list_key])}
 
     def attacks(self):
         """Bounded local report listing; missing results are pending, not zero scores."""
-        reports, unavailable, total, truncated = [], 0, 0, False
         directory = self.root / "results" / "attacks"
-        paths = (
-            heapq.nlargest(MAX_BATCHES + 1, directory.glob("*.json"), key=lambda p: p.name)
-            if directory.resolve().is_relative_to(self.root)
-            else []
-        )
-        files = ["results/attacks/" + p.name for p in paths[:MAX_BATCHES]]
         reference = self.root / "results" / "attack_reference.json"
-        if reference.is_file():
-            files.insert(0, "results/attack_reference.json")
-        seen = set()
-        for relative in files:
-            try:
-                report = validate_attack_report(self.json(relative))
-                identity = (report["compatibility_id"], report["generated_at"])
-                if identity in seen:
-                    continue
-                size = len(json.dumps(report).encode())
-                if total + size > RUN_RESPONSE_LIMIT - 512:
-                    truncated = True
-                    break
-                reports.append(report)
-                seen.add(identity)
-                total += size
-            except (
-                ArtifactUnavailable,
-                ValueError,
-                KeyError,
-                TypeError,
-                OverflowError,
-                RecursionError,
-            ):
-                unavailable += 1
-        return {
-            "schema_version": 1,
-            "experiments": reports,
-            "status": "completed" if reports else "pending",
-            "pending_reason": "Requires frozen M1 baseline and explicit feature-space policy; technical review status is reported separately",
-            "unavailable_reports": unavailable,
-            "truncated": len(paths) > MAX_BATCHES or truncated,
-        }
+
+        def _load():
+            reports, unavailable, total, truncated = [], 0, 0, False
+            paths = (
+                heapq.nlargest(MAX_BATCHES + 1, directory.glob("*.json"), key=lambda p: p.name)
+                if directory.resolve().is_relative_to(self.root)
+                else []
+            )
+            files = ["results/attacks/" + p.name for p in paths[:MAX_BATCHES]]
+            if reference.is_file():
+                files.insert(0, "results/attack_reference.json")
+            seen = set()
+            for relative in files:
+                try:
+                    report = validate_attack_report(self.json(relative))
+                    identity = (report["compatibility_id"], report["generated_at"])
+                    if identity in seen:
+                        continue
+                    size = len(json.dumps(report).encode())
+                    if total + size > RUN_RESPONSE_LIMIT - 512:
+                        truncated = True
+                        break
+                    reports.append(report)
+                    seen.add(identity)
+                    total += size
+                except (
+                    ArtifactUnavailable,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                    OverflowError,
+                    RecursionError,
+                ):
+                    unavailable += 1
+            return {
+                "schema_version": 1,
+                "experiments": reports,
+                "status": "completed" if reports else "pending",
+                "pending_reason": "Requires frozen M1 baseline and explicit feature-space policy; technical review status is reported separately",
+                "unavailable_reports": unavailable,
+                "truncated": len(paths) > MAX_BATCHES or truncated,
+            }
+
+        return self._cached_list("attacks", "experiments", directory, reference, _load)
 
     def read(self, relative: str, limit: int = LIMIT) -> bytes:
         try:
@@ -217,59 +260,67 @@ class ArtifactStore:
         }
 
     def runs(self) -> dict:
-        runs, unavailable = [], 0
-        # Reserve space for the response envelope; conservatively count ASCII
-        # serialization, which is at least as large as the UTF-8 HTTP response.
-        remaining = RUN_RESPONSE_LIMIT - 256
         folder = self.root / "results" / "baselines"
-        if folder.resolve().is_relative_to(self.root):
-            files = heapq.nlargest(MAX_BATCHES + 1, folder.glob("*.json"))
-        else:
-            files = []
         reference = self.root / "results" / "baseline_reference.json"
-        if reference.is_file():
-            files.append(reference)
-        truncated = len(files) > MAX_BATCHES
-        for path in files[:MAX_BATCHES]:
-            try:
-                report = self.json(path.relative_to(self.root).as_posix())
-                batch = report["runs"]
-                if report["schema_version"] != 1 or not isinstance(batch, list) or len(batch) > 4:
-                    raise ValueError("Invalid batch")
-                for run in batch:
-                    RunSummary.model_validate(run)
-                    if run["batch_id"] != report["batch_id"] or "seed" not in run["config"]:
-                        raise ValueError("Invalid batch identity/config")
-                    matrix = run["metrics"]["confusion_matrix"]
-                    if any(len(row) != 2 or any(value < 0 for value in row) for row in matrix):
-                        raise ValueError("Invalid confusion matrix")
-                identities = {
-                    (
-                        r["dataset"],
-                        r["manifest_sha256"],
-                        r["train_indices_sha256"],
-                        r["val_indices_sha256"],
-                    )
-                    for r in batch
-                }
-                if len(identities) > 1 or len({r["model"] for r in batch}) != len(batch):
-                    raise ValueError("Incompatible comparison batch")
-                existing = {r["run_id"] for r in runs}
-                selected = [r for r in batch if r["run_id"] not in existing]
-                size = len(json.dumps(selected, allow_nan=False).encode("utf-8"))
-                if size > remaining:
-                    truncated = True
-                    break
-                runs.extend(selected)
-                remaining -= size
-            except (ArtifactUnavailable, KeyError, TypeError, ValueError):
-                unavailable += 1
-        return {
-            "schema_version": 1,
-            "runs": runs,
-            "unavailable_batches": unavailable,
-            "truncated": truncated,
-        }
+
+        def _load():
+            runs, unavailable = [], 0
+            # Reserve space for the response envelope; conservatively count ASCII
+            # serialization, which is at least as large as the UTF-8 HTTP response.
+            remaining = RUN_RESPONSE_LIMIT - 256
+            if folder.resolve().is_relative_to(self.root):
+                files = heapq.nlargest(MAX_BATCHES + 1, folder.glob("*.json"))
+            else:
+                files = []
+            if reference.is_file():
+                files.append(reference)
+            truncated = len(files) > MAX_BATCHES
+            for path in files[:MAX_BATCHES]:
+                try:
+                    report = self.json(path.relative_to(self.root).as_posix())
+                    batch = report["runs"]
+                    if (
+                        report["schema_version"] != 1
+                        or not isinstance(batch, list)
+                        or len(batch) > 4
+                    ):
+                        raise ValueError("Invalid batch")
+                    for run in batch:
+                        RunSummary.model_validate(run)
+                        if run["batch_id"] != report["batch_id"] or "seed" not in run["config"]:
+                            raise ValueError("Invalid batch identity/config")
+                        matrix = run["metrics"]["confusion_matrix"]
+                        if any(len(row) != 2 or any(value < 0 for value in row) for row in matrix):
+                            raise ValueError("Invalid confusion matrix")
+                    identities = {
+                        (
+                            r["dataset"],
+                            r["manifest_sha256"],
+                            r["train_indices_sha256"],
+                            r["val_indices_sha256"],
+                        )
+                        for r in batch
+                    }
+                    if len(identities) > 1 or len({r["model"] for r in batch}) != len(batch):
+                        raise ValueError("Incompatible comparison batch")
+                    existing = {r["run_id"] for r in runs}
+                    selected = [r for r in batch if r["run_id"] not in existing]
+                    size = len(json.dumps(selected, allow_nan=False).encode("utf-8"))
+                    if size > remaining:
+                        truncated = True
+                        break
+                    runs.extend(selected)
+                    remaining -= size
+                except (ArtifactUnavailable, KeyError, TypeError, ValueError):
+                    unavailable += 1
+            return {
+                "schema_version": 1,
+                "runs": runs,
+                "unavailable_batches": unavailable,
+                "truncated": truncated,
+            }
+
+        return self._cached_list("runs", "runs", folder, reference, _load)
 
     def status(self) -> dict:
         """Compute live research-maturity flags from recorded artifacts only."""

@@ -15,7 +15,6 @@ services:
       - ALL
     pids_limit: 512
     volumes:
-      - ./mlruns:/app/mlruns
       - ./docs:/app/docs:ro
       - ./models/sprint4:/app/models/sprint4:ro
       - prediction-history:/app/data/external
@@ -60,6 +59,9 @@ services:
       retries: 3
       start_period: 15s
 
+  # cap_drop: ALL and no-new-privileges:true are set; a hardcoded non-root
+  # user: is intentionally omitted unless host ./mlruns ownership is configured
+  # to match.
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.17.2@sha256:2cc40b3208991940d824d04f339833a0b69507569012aa5ec545690608602fc0
     command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri /mlflow/mlruns

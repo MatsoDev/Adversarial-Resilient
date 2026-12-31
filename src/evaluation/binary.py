@@ -49,4 +49,7 @@ def threshold_at_tpr(y: np.ndarray, scores: np.ndarray, target: float = 0.95) ->
     # Plot simplification can remove the highest threshold meeting the target,
     # especially inside vertical ROC segments. Operating points need every score.
     _, tpr, thresholds = roc_curve(y, scores, drop_intermediate=False)
-    return float(thresholds[np.flatnonzero(tpr >= target)[0]])
+    threshold = float(thresholds[np.flatnonzero(tpr >= target)[0]])
+    if not np.isfinite(threshold):
+        raise ValueError("Could not determine finite operating threshold")
+    return threshold

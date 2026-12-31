@@ -9,6 +9,7 @@ generic file/SSRF fetcher or an unbounded-memory reader.
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,6 +18,12 @@ from typing import Any
 ALLOWED_SCHEMES = frozenset({"http", "https"})
 DEFAULT_TIMEOUT_SECONDS = 5.0
 MAX_RESPONSE_BYTES = 64 * 1024
+READ_CHUNK_BYTES = 8192
+
+
+def _reject_json_constant(value: str) -> None:
+    """Reject non-finite JSON constants such as NaN and Infinity."""
+    raise ValueError(f"Non-finite JSON constant rejected: {value}")
 
 
 class ApiUrlError(ValueError):
@@ -114,6 +121,7 @@ def fetch_json(
     """Bounded JSON request to a fixed API path; no caller-supplied absolute URLs."""
     if (
         not endpoint.startswith("/")
+        or any(c.isspace() or ord(c) < 32 for c in endpoint)
         or any(c in endpoint for c in ("..", "?", "#", "\\", "%"))
         or "//" in endpoint
     ):
@@ -132,13 +140,31 @@ def fetch_json(
         },
     )
     opener = urllib.request.build_opener(_SameOriginRedirectHandler(_origin(url)))
+    deadline = time.monotonic() + timeout
+    chunks: list[bytes] = []
+    total = 0
     with opener.open(request, timeout=timeout) as response:
         if response.headers.get_content_type() != "application/json":
             raise ValueError("API response is not application/json")
-        body = response.read(max_bytes + 1)
-    if len(body) > max_bytes:
-        raise ValueError("API response is too large")
-    payload = json.loads(body.decode("utf-8"))
+        while True:
+            if time.monotonic() > deadline:
+                raise TimeoutError("API response timed out")
+            remaining = max_bytes + 1 - total
+            chunk = response.read(min(READ_CHUNK_BYTES, remaining))
+            if time.monotonic() > deadline:
+                raise TimeoutError("API response timed out")
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError("API response is too large")
+    body = b"".join(chunks)
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ValueError("API response is not valid UTF-8") from error
+    payload = json.loads(text, parse_constant=_reject_json_constant)
     if not isinstance(payload, dict):
         raise ValueError("API response is not a JSON object")
     return payload

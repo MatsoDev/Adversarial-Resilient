@@ -8,9 +8,22 @@
     '"': '&quot;',
     "'": '&#39;',
   }[char]));
-  const pct = value => value == null ? 'Unavailable' : `${(value * 100).toFixed(2)}%`;
-  const number = (value, maxFractionDigits = 5) =>
-    Number(value).toLocaleString('en-US', {maximumFractionDigits: maxFractionDigits});
+  const unavailable = () => {
+    const translate = typeof window !== 'undefined' ? window.ARSM?.translate : null;
+    return typeof translate === 'function' ? translate('Unavailable') : 'Unavailable';
+  };
+  const pct = value => {
+    if (value == null || value === '') return unavailable();
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? `${(numeric * 100).toFixed(2)}%` : unavailable();
+  };
+  const number = (value, maxFractionDigits = 5) => {
+    if (value == null || value === '') return unavailable();
+    const numeric = Number(value);
+    return Number.isFinite(numeric)
+      ? numeric.toLocaleString('en-US', {maximumFractionDigits: maxFractionDigits})
+      : unavailable();
+  };
   const setBusy = (target, busy) => {
     const element = typeof target === 'string' && typeof document !== 'undefined'
       ? document.getElementById(target)

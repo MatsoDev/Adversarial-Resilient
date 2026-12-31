@@ -47,6 +47,55 @@ def test_python_layers_follow_dependency_direction(layer, forbidden):
     assert not violations, "\n".join(violations)
 
 
+def _unsafe_np_load_calls(source: str) -> list[str]:
+    violations = []
+    for node in ast.walk(ast.parse(source)):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "load"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id in {"np", "numpy"}
+        ):
+            explicitly_disabled = any(
+                kw.arg == "allow_pickle"
+                and isinstance(kw.value, ast.Constant)
+                and kw.value.value is False
+                for kw in node.keywords
+            )
+            if not explicitly_disabled:
+                violations.append(f"line {node.lineno}: {ast.unparse(node)}")
+    return violations
+
+
+def test_np_load_calls_disable_pickle():
+    violations = []
+    for folder in ("src", "api", "dashboard", "scripts"):
+        for path in sorted((ROOT / folder).rglob("*.py")):
+            violations.extend(
+                f"{path.relative_to(ROOT)}: {error}"
+                for error in _unsafe_np_load_calls(path.read_text(encoding="utf-8"))
+            )
+    assert not violations, "\n".join(violations)
+
+
+@pytest.mark.parametrize(
+    "source, rejected",
+    [
+        ('np.load("a.npy")', True),
+        ('numpy.load("a.npy", mmap_mode="r")', True),
+        ('np.load("a.npy", allow_pickle=True)', True),
+        ('np.load("a.npy", allow_pickle=flag)', True),
+        ('np.load("a.npy", allow_pickle=False)', False),
+        ('numpy.load("a.npy", allow_pickle=False, mmap_mode="r+")', False),
+        ("json.load(handle)", False),
+        ('message = "np.load(x)"', False),
+    ],
+)
+def test_np_load_checker_requires_explicit_false_keyword(source, rejected):
+    assert bool(_unsafe_np_load_calls(source)) is rejected
+
+
 @pytest.mark.parametrize(
     "source, rejected",
     [

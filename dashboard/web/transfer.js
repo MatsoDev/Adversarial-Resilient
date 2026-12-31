@@ -73,7 +73,7 @@
       // Only same known authoritative HTTPS hosts; never insert artifact-selected URLs.
       let url; try { url = new URL(ref.url); } catch (_) { return ''; }
       if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password) return '';
-      return `<p><a href="${esc(url.href)}" rel="noreferrer">${esc(ref.name)} · ${esc(ref.version)}</a> · <code>${esc(ref.revision)}</code></p>`;
+      return `<p><a href="${esc(url.href)}" rel="noopener noreferrer">${esc(ref.name)} · ${esc(ref.version)}</a> · <code>${esc(ref.revision)}</code></p>`;
     }).join('') + '<p>OWASP ML07 transfer learning is not adversarial-example transfer. ATLAS evasion intent does not establish executable evasion.</p>';
   }
   if (typeof module !== 'undefined') module.exports = {renderReport,renderMappings,ratio};

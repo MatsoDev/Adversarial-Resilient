@@ -55,11 +55,22 @@ class FrozenBaseline:
         record = json.loads(path.read_text(encoding="utf-8"))
         if record["schema_version"] != 1 or record["preprocessing"] != PREPROCESSING:
             raise ValueError("Incompatible bundle")
+        manifest_sha = record.get("manifest_sha256")
+        if (
+            not isinstance(manifest_sha, str)
+            or len(manifest_sha) != 64
+            or not all(c in "0123456789abcdef" for c in manifest_sha)
+        ):
+            raise ValueError("Invalid manifest identity")
+        generated_at = record.get("generated_at")
+        if not isinstance(generated_at, str) or not generated_at.strip():
+            raise ValueError("Invalid bundle timestamp")
         if require_frozen and (
             record["model_version"] != "baseline_v1"
             or record["status"] != "frozen"
             or record.get("subset") is not False
             or record.get("test_evaluated") is not True
+            or not isinstance(record.get("test_operating_point"), dict)
             or not 0.93 <= record.get("test_metrics", {}).get("accuracy", 0) <= 1
             or not 0.93 <= record.get("validation_metrics", {}).get("accuracy", 0) <= 1
         ):

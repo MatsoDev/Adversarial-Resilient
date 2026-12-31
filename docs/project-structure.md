@@ -161,8 +161,8 @@ The demo CLI has no output-redirection flag: use its isolated pytest smoke test
 or Python `run_demo(output_dir=...)` for checks that must not replace evidence.
 The training demo generator defaults to the committed trace path; pass
 `--synthetic` and `--output <tmp_path>` for isolated runs that must not replace
-evidence. `make clean` removes caches **and `mlruns/`**; it is not a harmless
-validation step.
+evidence. `make clean` deletes Python/tool caches (`.pytest_cache`,
+`.ruff_cache`, `.mypy_cache`, `__pycache__`) and preserves `mlruns/`.
 
 ## Dependency and naming conventions
 

@@ -36,7 +36,7 @@ def test_dashboard_html_and_assets_keep_separate_csp():
     page = client.get("/dashboard/")
     assert page.status_code == 200
     assert 'class="official-logo"' in page.text
-    assert 'src="arsm-logo.png"' in page.text
+    assert re.search(r'src="arsm-logo\.png\?v=[0-9a-f]{8}"', page.text)
     assert 'alt="ARSM — Adversarial-Resilient Security Models"' in page.text
     logo = client.get("/dashboard/arsm-logo.png")
     assert logo.status_code == 200

@@ -83,3 +83,19 @@ def test_invalid_target_tpr_is_rejected(target):
 def test_operating_point_requires_both_classes():
     with pytest.raises(ValueError):
         threshold_at_tpr(np.array([1, 1]), np.array([0.1, 0.9]))
+
+
+def test_threshold_at_tpr_rejects_nonfinite_threshold(monkeypatch):
+    import src.evaluation.binary as binary
+
+    monkeypatch.setattr(
+        binary,
+        "roc_curve",
+        lambda y, scores, drop_intermediate=False: (
+            np.array([0.0, 1.0]),
+            np.array([0.96, 1.0]),
+            np.array([np.inf, 0.1]),
+        ),
+    )
+    with pytest.raises(ValueError, match="Could not determine finite operating threshold"):
+        threshold_at_tpr(np.array([0, 1]), np.array([0.1, 0.9]))
