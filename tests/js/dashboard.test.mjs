@@ -242,6 +242,11 @@ test('attacks heatmap, grouped bars, filters, qualification, CW-L2, and defense 
   assert.match(effect, /1\/122 flipped/);
   assert.match(effect, /data-heat="0"/);
   assert.match(effect, /data-heat="4"/);
+  // Roving tabindex: exactly one cell starts at tabindex="0", remaining 19 at "-1".
+  assert.equal((effect.match(/class="heatmap-cell" tabindex="0"/g) || []).length, 1);
+  assert.equal((effect.match(/class="heatmap-cell" tabindex="-1"/g) || []).length, 19);
+  assert.match(effect, /data-row="0" data-col="0"/);
+  assert.match(effect, /data-row="4" data-col="3"/);
   for (const label of [
     'FGSM',
     'PGD · step 0.01 · 10it',
@@ -276,8 +281,11 @@ test('attacks heatmap, grouped bars, filters, qualification, CW-L2, and defense 
   // Real 1-sparse reference data has L2 === Linf bit-for-bit; chart notes why.
   assert.equal(attacks.normsMatchExactly(report.results.filter(r => r.norm === 'Linf')), true);
   assert.match(l2, /1-sparse perturbation implies L2 = L∞/);
+  assert.match(l2, /class="axis-info-link" data-chart-mode="Linf">Compare Mean L∞ norm/);
   assert.match(linf, /1-sparse perturbation implies L2 = L∞/);
+  assert.match(linf, /class="axis-info-link" data-chart-mode="L2">Compare Mean L2 norm/);
   assert.ok(!l0.includes('1-sparse perturbation implies'));
+  assert.ok(!l0.includes('axis-info-link'));
 
   // Explicit binding sanity check: distinct L2 vs Linf must plot their own series.
   const distinctRows = [

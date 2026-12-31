@@ -270,6 +270,38 @@ try {
   assert.match(attacksCheck.asrText, /0\.82%/, 'ASR heatmap should show ASR percentage');
   assert.equal(attacksCheck.openedCount, attacksCheck.total, 'beforeprint must open all details');
   assert.equal(attacksCheck.closedCount, attacksCheck.total, 'afterprint must restore closed details');
+
+  // Verify roving tabindex + Arrow-key grid navigation on the heatmap (respects RTL/LTR)
+  const gridNavCheck = await cdp.eval(`(() => {
+    const isRtl = document.documentElement.dir === 'rtl';
+    const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+    const first = document.querySelector('.heatmap-cell[data-row="0"][data-col="0"]');
+    const initialZero = document.querySelectorAll('.heatmap-cell[tabindex="0"]').length;
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent('keydown', {key: nextKey, bubbles: true}));
+    const afterNext = document.activeElement;
+    afterNext.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}));
+    const afterDown = document.activeElement;
+    afterDown.dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true}));
+    const afterEnd = document.activeElement;
+    afterEnd.dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true}));
+    const afterHome = document.activeElement;
+    return {
+      isRtl,
+      initialZero,
+      afterNext: afterNext.dataset.row + ':' + afterNext.dataset.col,
+      afterDown: afterDown.dataset.row + ':' + afterDown.dataset.col,
+      afterEnd: afterEnd.dataset.row + ':' + afterEnd.dataset.col,
+      afterHome: afterHome.dataset.row + ':' + afterHome.dataset.col,
+      finalZero: document.querySelectorAll('.heatmap-cell[tabindex="0"]').length,
+    };
+  })()`);
+  assert.equal(gridNavCheck.initialZero, 1, 'heatmap should use roving tabindex (1 tab stop)');
+  assert.equal(gridNavCheck.afterNext, '0:1');
+  assert.equal(gridNavCheck.afterDown, '1:1');
+  assert.equal(gridNavCheck.afterEnd, '1:3');
+  assert.equal(gridNavCheck.afterHome, '1:0');
+  assert.equal(gridNavCheck.finalZero, 1, 'roving tabindex must keep exactly 1 cell at 0');
   await saveShot('desktop-attacks-heatmap-ar');
 
   const barsCheck = await cdp.eval(`(() => {
@@ -284,30 +316,41 @@ try {
       const tooltip = document.querySelector('[data-chart-tooltip]');
       const tooltipVisible = Boolean(tooltip && !tooltip.hidden);
       const tooltipRows = tooltip?.querySelectorAll('.attack-tooltip-row').length || 0;
-      out[mode] = {bars, legendBtns, hasInfo, tooltipVisible, tooltipRows};
+      out[mode] = {bars, legendBtns, hasInfo, tooltipVisible, tooltipRows, search: location.search};
     }
+    const compareBtn = document.querySelector('.axis-info-link[data-chart-mode="L2"]');
+    const hadCompareBtn = Boolean(compareBtn);
+    compareBtn?.click();
+    const afterCompareSearch = location.search;
     const secondLegend = document.querySelectorAll('.attack-legend-btn')[1];
     secondLegend?.click();
     const soloPressed = secondLegend?.getAttribute('aria-pressed');
     const dimmedAfterSolo = document.querySelectorAll('.bar-series-group[data-dimmed="true"]').length;
     secondLegend?.click();
     const dimmedAfterReset = document.querySelectorAll('.bar-series-group[data-dimmed="true"]').length;
-    return {out, soloPressed, dimmedAfterSolo, dimmedAfterReset};
+    return {out, hadCompareBtn, afterCompareSearch, soloPressed, dimmedAfterSolo, dimmedAfterReset};
   })()`);
   for (const mode of ['L2', 'L0', 'Linf']) {
     assert.equal(barsCheck.out[mode].bars, 20, `${mode} should render 20 grouped bars`);
     assert.equal(barsCheck.out[mode].legendBtns, 5, `${mode} should render 5 legend buttons`);
     assert.equal(barsCheck.out[mode].tooltipVisible, true, `${mode} hover should display tooltip`);
     assert.equal(barsCheck.out[mode].tooltipRows, 5, `${mode} tooltip should list all 5 configs`);
+    assert.equal(barsCheck.out[mode].search, `?tab=${mode}`, `${mode} tab should sync URL ?tab=`);
   }
+  assert.equal(barsCheck.hadCompareBtn, true, 'Linf Data check banner should link to L2');
+  assert.equal(barsCheck.afterCompareSearch, '?tab=L2', 'Compare button should switch tab and URL');
   assert.equal(barsCheck.out.L2.hasInfo, true, 'L2 should explain 1-sparse L2 = Linf match');
   assert.equal(barsCheck.out.Linf.hasInfo, true, 'Linf should explain 1-sparse L2 = Linf match');
   assert.equal(barsCheck.out.L0.hasInfo, false, 'L0 should not show L2 = Linf note');
   assert.equal(barsCheck.soloPressed, 'true', 'clicking legend should mark button pressed');
   assert.equal(barsCheck.dimmedAfterSolo, 16, 'soloing 1 of 5 series across 4 epsilons should dim 16 bar groups');
   assert.equal(barsCheck.dimmedAfterReset, 0, 'clicking soloed legend again should un-dim all bars');
+  // Direct deep-link loads requested tab from URL
+  await goto(`${BASE}/dashboard/attacks.html?tab=asr`);
+  const deepLinkMode = await cdp.eval(`document.querySelector('[data-chart-mode][aria-pressed="true"]')?.dataset.chartMode`);
+  assert.equal(deepLinkMode, 'asr', 'direct ?tab=asr link should activate ASR tab');
   await saveShot('desktop-attacks-bars-ar');
-  console.log(`OK attacks.html 5-tab heatmap + grouped bars + tooltip + legend solo + beforeprint/afterprint (${attacksCheck.openedCount}/${attacksCheck.total} details)`);
+  console.log(`OK attacks.html 5-tab heatmap + arrow nav + URL ?tab= + grouped bars + tooltip + legend solo + beforeprint/afterprint (${attacksCheck.openedCount}/${attacksCheck.total} details)`);
 
   // Verify training-demo full-run chart context and diverging attribution bars
   await goto(`${BASE}/dashboard/training-demo.html`);

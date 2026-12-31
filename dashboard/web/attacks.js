@@ -150,11 +150,12 @@
       const colTie = eps > 0 && tied.has(eps) ? '<span class="heatmap-col-tie">tied</span>' : '';
       return `<th scope="col"><span class="heatmap-col-eps" dir="ltr">ε = ${esc(eps)}</span>${colTie}</th>`;
     }).join('');
-    const bodyRows = groups.map((values, i) => {
+    let firstFocusable = true;
+    const bodyRows = groups.map((values, rowIdx) => {
       const label = seriesLabel(values[0]);
-      const colorIdx = i % 5;
+      const colorIdx = rowIdx % 5;
       const byEps = new Map(values.map(r => [r.parameters.epsilon, r]));
-      const cells = epsilons.map(eps => {
+      const cells = epsilons.map((eps, colIdx) => {
         const row = byEps.get(eps);
         if (!row) {
           return '<td class="heatmap-td heatmap-missing"><span class="heatmap-empty">—</span></td>';
@@ -178,7 +179,9 @@
         const detail = isDelta
           ? `${label} · ε ${eps} · ${primaryText} (${pct(m.clean_accuracy)} → ${pct(m.attacked_accuracy)}) · ASR ${asrText} · L0 ${number(m.mean_norms.L0)} · L2 ${number(m.mean_norms.L2)} · L∞ ${number(m.mean_norms.Linf)}`
           : `${label} · ε ${eps} · ASR ${asrText} · Δ accuracy ${deltaText} · L0 ${number(m.mean_norms.L0)} · L2 ${number(m.mean_norms.L2)} · L∞ ${number(m.mean_norms.Linf)}`;
-        return `<td class="heatmap-td" data-heat="${level}"><button type="button" class="heatmap-cell" data-detail="${esc(detail)}" title="${esc(detail)}" aria-label="${esc(`${label}, epsilon ${eps}: ${primaryText}, ${flipText}`)}"><span class="heatmap-value" dir="ltr">${esc(primaryText)}</span><span class="heatmap-sub" dir="ltr">${esc(flipText)}</span></button></td>`;
+        const tabindex = firstFocusable ? '0' : '-1';
+        firstFocusable = false;
+        return `<td class="heatmap-td" data-heat="${level}"><button type="button" class="heatmap-cell" tabindex="${tabindex}" data-row="${rowIdx}" data-col="${colIdx}" data-detail="${esc(detail)}" title="${esc(detail)}" aria-label="${esc(`${label}, epsilon ${eps}: ${primaryText}, ${flipText}`)}"><span class="heatmap-value" dir="ltr">${esc(primaryText)}</span><span class="heatmap-sub" dir="ltr">${esc(flipText)}</span></button></td>`;
       }).join('');
       return `<tr><th scope="row"><span class="heatmap-row-label"><span class="bar-swatch b${colorIdx}" aria-hidden="true"></span><span>${esc(label)}</span></span></th>${cells}</tr>`;
     }).join('');
@@ -314,8 +317,10 @@
       return `<button type="button" class="attack-legend-btn" data-series-index="${i}" aria-pressed="false"><span class="bar-swatch b${colorIdx}" aria-hidden="true"></span><span>${esc(label)}</span></button>`;
     }).join('');
     const legend = `<div class="attack-legend attack-legend-interactive" role="group" aria-label="Chart series legend (click to solo)">${legendItems}</div>`;
+    const otherNorm = metric === 'L2' ? 'Linf' : 'L2';
+    const otherNormText = otherNorm === 'Linf' ? 'Mean L∞ norm' : 'Mean L2 norm';
     const matchNote = (metric === 'L2' || metric === 'Linf') && normsMatchExactly(eligible)
-      ? `<p class="axis-info">Data check: mean L2 and mean L∞ are identical on these rows because at most 1 feature coordinate changes per sample (1-sparse perturbation implies L2 = L∞).</p>`
+      ? `<p class="axis-info"><span>Data check: mean L2 and mean L∞ are identical on these rows because at most 1 feature coordinate changes per sample (1-sparse perturbation implies L2 = L∞).</span> <button type="button" class="axis-info-link" data-chart-mode="${otherNorm}">Compare ${otherNormText}</button></p>`
       : '';
     const note = `Average ${normName} perturbation magnitude across evaluated rows in signed-log1p standardized model coordinates. Click a legend item to solo that series; click again to show all.`;
     return `<p class="attack-chart-note">${esc(note)}</p>${matchNote}${legend}<div class="attack-chart-scroll attack-bar-scroll" tabindex="0" role="region" aria-label="Scrollable grouped bar chart"><svg class="attack-chart attack-bar-chart" viewBox="0 0 800 326" role="img" aria-label="${esc(ariaLabel)}">${body}</svg><div class="attack-tooltip" data-chart-tooltip hidden role="tooltip"></div></div><p class="point-detail" data-point-detail role="status" dir="auto">Hover or focus an epsilon cluster to compare exact ${esc(normName)} values across all attack configurations.</p><p class="chart-scroll-hint">Scroll the chart horizontally for all epsilon values. Exact values are in the table below.</p>`;
@@ -600,7 +605,23 @@
   }
   if (typeof document === 'undefined') return;
   const get = id => document.getElementById(id);
-  let reports = [], request = 0, viewMode = 'accuracy-change', soloSeries = null;
+  const VALID_TABS = new Set(['accuracy-change', 'asr', 'L2', 'L0', 'Linf']);
+  function readTabFromUrl() {
+    if (typeof location === 'undefined' || !location.search) return 'accuracy-change';
+    const requested = new URLSearchParams(location.search).get('tab');
+    return requested && VALID_TABS.has(requested) ? requested : 'accuracy-change';
+  }
+  function syncTabUrl() {
+    if (typeof history === 'undefined' || !history.replaceState || typeof location === 'undefined') return;
+    const params = new URLSearchParams(location.search || '');
+    if (viewMode === 'accuracy-change') params.delete('tab');
+    else params.set('tab', viewMode);
+    const query = params.toString();
+    const next = `${location.pathname || ''}${query ? `?${query}` : ''}`;
+    if (next === `${location.pathname || ''}${location.search || ''}`) return;
+    history.replaceState(null, '', next);
+  }
+  let reports = [], request = 0, viewMode = readTabFromUrl(), soloSeries = null;
   function updateReset() {
     const reset = get('attack-reset');
     if (!reset) return;
@@ -683,18 +704,76 @@
     if (!container?.querySelectorAll) return;
     container.querySelectorAll('[data-chart-mode]').forEach(button => {
       button.onclick = () => {
-        viewMode = button.dataset.chartMode;
+        const nextMode = button.dataset.chartMode;
+        if (!VALID_TABS.has(nextMode)) return;
+        viewMode = nextMode;
+        syncTabUrl();
         render();
       };
     });
     const detail = container.querySelector('[data-point-detail]');
     const showDetail = text => { if (detail && text) detail.textContent = text; };
-    container.querySelectorAll('.attack-point, .heatmap-cell').forEach(el => {
+    container.querySelectorAll('.attack-point').forEach(el => {
       const show = () => showDetail(el.dataset.detail || '');
       el.onmouseenter = show;
       el.onfocus = show;
       el.onclick = show;
     });
+    const heatCells = Array.from(container.querySelectorAll('.heatmap-cell'));
+    if (heatCells.length) {
+      const cellMap = new Map();
+      const rowKeys = new Map();
+      heatCells.forEach(cell => {
+        const r = Number(cell.dataset.row);
+        const c = Number(cell.dataset.col);
+        cellMap.set(`${r}:${c}`, cell);
+        if (!rowKeys.has(r)) rowKeys.set(r, []);
+        rowKeys.get(r).push(c);
+      });
+      const sortedRows = [...rowKeys.keys()].sort((a, b) => a - b);
+      rowKeys.forEach(cols => cols.sort((a, b) => a - b));
+      const focusHeatCell = target => {
+        heatCells.forEach(cell => { cell.tabIndex = cell === target ? 0 : -1; });
+        target.focus?.();
+        showDetail(target.dataset.detail || '');
+      };
+      heatCells.forEach(cell => {
+        const show = () => showDetail(cell.dataset.detail || '');
+        cell.onmouseenter = show;
+        cell.onfocus = () => {
+          heatCells.forEach(other => { other.tabIndex = other === cell ? 0 : -1; });
+          show();
+        };
+        cell.onclick = show;
+        cell.onkeydown = event => {
+          const r = Number(cell.dataset.row);
+          const c = Number(cell.dataset.col);
+          const rIdx = sortedRows.indexOf(r);
+          const cols = rowKeys.get(r) || [];
+          const cIdx = cols.indexOf(c);
+          const isRtl = document.documentElement?.dir === 'rtl';
+          const moveHoriz = step => {
+            const nextC = cols[cIdx + step];
+            return nextC != null ? cellMap.get(`${r}:${nextC}`) : null;
+          };
+          const moveVert = step => {
+            const nextR = sortedRows[rIdx + step];
+            if (nextR == null) return null;
+            return cellMap.get(`${nextR}:${c}`) || null;
+          };
+          let target = null;
+          if (event.key === 'ArrowRight') target = moveHoriz(isRtl ? -1 : 1);
+          else if (event.key === 'ArrowLeft') target = moveHoriz(isRtl ? 1 : -1);
+          else if (event.key === 'ArrowDown') target = moveVert(1);
+          else if (event.key === 'ArrowUp') target = moveVert(-1);
+          else if (event.key === 'Home') target = event.ctrlKey ? heatCells[0] : cellMap.get(`${r}:${cols[0]}`);
+          else if (event.key === 'End') target = event.ctrlKey ? heatCells[heatCells.length - 1] : cellMap.get(`${r}:${cols[cols.length - 1]}`);
+          else return;
+          event.preventDefault?.();
+          if (target) focusHeatCell(target);
+        };
+      });
+    }
     const scrollWrap = container.querySelector('.attack-bar-scroll');
     const tooltip = container.querySelector('[data-chart-tooltip]');
     if (scrollWrap && tooltip) {
@@ -820,6 +899,7 @@
     get('attack-method').value = 'all';
     viewMode = 'accuracy-change';
     soloSeries = null;
+    syncTabUrl();
     render();
   };
   get('attack-refresh').onclick = load;

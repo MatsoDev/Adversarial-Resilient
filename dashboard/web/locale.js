@@ -415,6 +415,8 @@
     ['Hover or focus a matrix cell to inspect exact scores, flip counts, and perturbation norms.','مرّر المؤشر أو ركّز على خلية في المصفوفة لفحص الدرجات الدقيقة وأعداد القرارات المقلوبة ومعايير التعديل.'],
     ['Scroll horizontally to view all epsilon columns. Exact values are in the table below.','مرّر أفقيًا لعرض جميع أعمدة ε. القيم الدقيقة موجودة في الجدول أدناه.'],
     ['Data check: mean L2 and mean L∞ are identical on these rows because at most 1 feature coordinate changes per sample (1-sparse perturbation implies L2 = L∞).','تحقّق من البيانات: يتطابق متوسط L2 ومتوسط L∞ في هذه الصفوف لأن خاصية واحدة على الأكثر تتغيّر في كل عينة (تعديل أحادي الخاصية يعني L2 = L∞).'],
+    ['Compare Mean L∞ norm','قارن بمتوسط معيار L∞'],
+    ['Compare Mean L2 norm','قارن بمتوسط معيار L2'],
     ['Chart series legend (click to solo)','وسيلة إيضاح سلاسل الرسم (انقر للعزل)'],
     ['Scrollable grouped bar chart','مخطّط أعمدة مجمّعة قابل للتمرير'],
     ['ASR versus epsilon','معدّل نجاح الهجوم (ASR) مقابل ε'],
