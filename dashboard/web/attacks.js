@@ -655,17 +655,26 @@
     });
     tooltip.replaceChildren(heading, list);
     tooltip.hidden = false;
-    // Clamp tooltip inside the scrollable chart container so it never clips or overflows.
+    // Place tooltip in upper open whitespace opposite the hovered cluster so neighbor bars stay readable.
     const wrapRect = scrollWrap.getBoundingClientRect();
     const targetRect = target.getBoundingClientRect();
     const tipWidth = tooltip.offsetWidth || 230;
     const tipHeight = tooltip.offsetHeight || 130;
-    let left = targetRect.left - wrapRect.left + scrollWrap.scrollLeft + targetRect.width / 2 + 14;
-    if (left + tipWidth > scrollWrap.scrollLeft + wrapRect.width - 8) {
-      left = Math.max(scrollWrap.scrollLeft + 8, targetRect.left - wrapRect.left + scrollWrap.scrollLeft - tipWidth - 10);
-    }
+    const maxLeft = Math.max(8, scrollWrap.scrollLeft + wrapRect.width - tipWidth - 8);
     const maxTop = Math.max(8, wrapRect.height - tipHeight - 8);
-    const top = Math.min(maxTop, Math.max(8, targetRect.top - wrapRect.top + 8));
+    let left;
+    let top;
+    if (wrapRect.width < 520) {
+      left = scrollWrap.scrollLeft + 8;
+      top = 8;
+    } else {
+      const targetCenter = targetRect.left - wrapRect.left + targetRect.width / 2;
+      const onRightHalf = targetCenter > wrapRect.width * 0.52;
+      left = onRightHalf
+        ? Math.min(maxLeft, Math.max(scrollWrap.scrollLeft + 8, scrollWrap.scrollLeft + 68))
+        : Math.min(maxLeft, Math.max(scrollWrap.scrollLeft + 8, scrollWrap.scrollLeft + wrapRect.width - tipWidth - 18));
+      top = Math.min(maxTop, 8);
+    }
     tooltip.style.left = `${Math.round(left)}px`;
     tooltip.style.top = `${Math.round(top)}px`;
   }

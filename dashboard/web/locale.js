@@ -405,6 +405,7 @@
     ['Accuracy change is clean minus attacked accuracy (percentage points, pp) on identical selected rows. Positive values show accuracy lost; shading scales relative to the maximum value in this view.','تغيّر الدقة هو الدقة قبل الهجوم ناقص الدقة بعده (نقاط مئوية pp) على الصفوف المختارة نفسها. تُظهر القيم الموجبة الدقة المفقودة؛ ويتدرّج التظليل نسبةً إلى أعلى قيمة في هذا العرض.'],
     ['Attack success rate (ASR) counts initially correct rows flipped by the attack (both benign and malicious). Shading scales relative to the maximum value in this view.','يحصي معدّل نجاح الهجوم (ASR) الصفوف الصحيحة أصلًا التي قلب الهجوم قرارها (السليمة والضارة معًا). ويتدرّج التظليل نسبةً إلى أعلى قيمة في هذا العرض.'],
     ['Clean baseline:','خط الأساس النظيف:'],
+    ['All','جميع'],
     ['attack series tied at','سلاسل هجوم متساوية عند'],
     ['Relative magnitude','الشدّة النسبية'],
     ['Configuration','الإعداد'],

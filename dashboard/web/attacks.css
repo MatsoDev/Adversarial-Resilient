@@ -148,10 +148,18 @@
   font-weight: 700;
 }
 .attack-heatmap thead th.heatmap-corner {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
   width: 13.5rem;
   min-width: 11.5rem;
   border-inline-start: 0;
   text-align: start;
+  box-shadow: inset -1px 0 0 var(--border-subtle);
+}
+html[dir="rtl"] .attack-heatmap thead th.heatmap-corner,
+html[dir="rtl"] .attack-heatmap tbody th[scope="row"] {
+  box-shadow: inset 1px 0 0 var(--border-subtle);
 }
 .heatmap-col-eps { display: inline-block; font-family: var(--font-mono); color: var(--text-primary); white-space: nowrap; }
 .heatmap-col-tie {
@@ -169,6 +177,9 @@
 }
 .attack-heatmap tbody tr:hover { background: transparent; }
 .attack-heatmap tbody th[scope="row"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
   padding: .55rem .85rem;
   border-block-end: 1px solid var(--border-subtle);
   background: var(--bg-surface);
@@ -179,6 +190,7 @@
   text-align: start;
   vertical-align: middle;
   white-space: nowrap;
+  box-shadow: inset -1px 0 0 var(--border-subtle);
 }
 .attack-heatmap tbody tr:last-child th[scope="row"],
 .attack-heatmap tbody tr:last-child td { border-block-end: 0; }
@@ -414,6 +426,8 @@
 }
 @media (max-width: 760px) {
   .attack-filters, .identity-grid, .norm-grid { grid-template-columns: minmax(0, 1fr); }
+  .attack-heatmap thead th.heatmap-corner { width: auto; min-width: 10.5rem; }
+  .attack-heatmap tbody th[scope="row"] { padding-inline: .6rem; font-size: var(--text-2xs); }
   .chart-scroll-hint { display: block; }
 }
 @media (forced-colors: active) {
