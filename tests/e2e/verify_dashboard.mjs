@@ -226,32 +226,88 @@ try {
   await saveShot('desktop-index-ar');
   console.log(`OK Arabic catalogue search 'ناجح' => ${arCheck.itemCount} items (${arCheck.countText})`);
 
-  // Verify attacks.html defaults to effect size, keeps zoom + print behavior
+  // Verify attacks.html 5-tab heatmap matrix + grouped bar chart + legend solo + print behavior
   await goto(`${BASE}/dashboard/attacks.html`);
   const attacksCheck = await cdp.eval(`(() => {
+    const modeButtons = [...document.querySelectorAll('[data-chart-mode]')].map(b => b.dataset.chartMode);
     const defaultMode = document.querySelector('[data-chart-mode][aria-pressed="true"]')?.dataset.chartMode;
     const legacyFull = Boolean(document.querySelector('[data-chart-mode="accuracy-full"]'));
+    const legacyZoom = Boolean(document.querySelector('[data-chart-mode="accuracy-zoom"]'));
     const asrButton = document.querySelector('[data-chart-mode="asr"]')?.textContent || '';
-    const effectText = document.querySelector('.attack-chart')?.textContent || '';
-    document.querySelector('[data-chart-mode="accuracy-zoom"]')?.click();
-    const hasTrunc = Boolean(document.querySelector('.axis-warning'));
+    const heatRows = document.querySelectorAll('.attack-heatmap tbody tr').length;
+    const heatCols = document.querySelectorAll('.attack-heatmap thead th:not(.heatmap-corner)').length;
+    const baselineChip = document.querySelector('.heatmap-chip')?.textContent || '';
+    const tieBadge = document.querySelector('.heatmap-tie-badge')?.textContent || '';
+    const heatText = document.querySelector('.attack-heatmap')?.textContent || '';
+    document.querySelector('[data-chart-mode="asr"]')?.click();
+    const asrText = document.querySelector('.attack-heatmap')?.textContent || '';
     const allDetails = [...document.querySelectorAll('main details')];
     allDetails.forEach(d => d.open = false);
     window.dispatchEvent(new Event('beforeprint'));
     const openedCount = allDetails.filter(d => d.open).length;
     window.dispatchEvent(new Event('afterprint'));
     const closedCount = allDetails.filter(d => !d.open).length;
-    return {defaultMode, legacyFull, asrButton, effectText, hasTrunc, total: allDetails.length, openedCount, closedCount};
+    document.querySelector('[data-chart-mode="accuracy-change"]')?.click();
+    return {
+      modeButtons, defaultMode, legacyFull, legacyZoom, asrButton,
+      heatRows, heatCols, baselineChip, tieBadge, heatText, asrText,
+      total: allDetails.length, openedCount, closedCount,
+    };
   })()`);
-  assert.equal(attacksCheck.defaultMode, 'accuracy-change', 'effect-size chart should be default');
+  assert.deepEqual(attacksCheck.modeButtons, ['accuracy-change', 'asr', 'L2', 'L0', 'Linf'], 'expected 5 chart tabs');
+  assert.equal(attacksCheck.defaultMode, 'accuracy-change', 'effect-size heatmap should be default');
   assert.equal(attacksCheck.legacyFull, false, 'full-scale accuracy mode should be removed');
+  assert.equal(attacksCheck.legacyZoom, false, 'zoomed accuracy mode should be removed');
   assert.ok(!/Attack success rate/.test(attacksCheck.asrButton), 'English ASR label should not be expanded in place');
-  assert.match(attacksCheck.effectText, /pp/, 'default chart should use percentage-point effect values');
-  assert.equal(attacksCheck.hasTrunc, true, 'zoom toggle should show truncated axis warning');
+  assert.equal(attacksCheck.heatRows, 5, 'expected 5 attack config rows');
+  assert.equal(attacksCheck.heatCols, 4, 'expected 4 epsilon columns');
+  assert.match(attacksCheck.baselineChip, /95\.31%/, 'baseline chip should show clean accuracy');
+  assert.match(attacksCheck.baselineChip, /122\/128/, 'baseline chip should show fraction');
+  assert.match(attacksCheck.tieBadge, /5/, 'tie badge should report all 5 tied configs');
+  assert.match(attacksCheck.tieBadge, /0\.05/, 'tie badge should report epsilon threshold');
+  assert.match(attacksCheck.heatText, /0\.78 pp/, 'default heatmap should show percentage-point effect');
+  assert.match(attacksCheck.heatText, /1\/122/, 'default heatmap should show flip count');
+  assert.match(attacksCheck.asrText, /0\.82%/, 'ASR heatmap should show ASR percentage');
   assert.equal(attacksCheck.openedCount, attacksCheck.total, 'beforeprint must open all details');
   assert.equal(attacksCheck.closedCount, attacksCheck.total, 'afterprint must restore closed details');
-  await saveShot('desktop-attacks-zoom-ar');
-  console.log(`OK attacks.html effect default + zoom + beforeprint/afterprint (${attacksCheck.openedCount}/${attacksCheck.total} details)`);
+  await saveShot('desktop-attacks-heatmap-ar');
+
+  const barsCheck = await cdp.eval(`(() => {
+    const out = {};
+    for (const mode of ['L2', 'L0', 'Linf']) {
+      document.querySelector(\`[data-chart-mode="\${mode}"]\`)?.click();
+      const bars = document.querySelectorAll('.bar-rect').length;
+      const legendBtns = document.querySelectorAll('.attack-legend-btn').length;
+      const hasInfo = Boolean(document.querySelector('.axis-info'));
+      const firstBar = document.querySelector('.bar-rect[data-cluster-eps="0.2"]');
+      firstBar?.dispatchEvent(new MouseEvent('mouseenter', {bubbles: false}));
+      const tooltip = document.querySelector('[data-chart-tooltip]');
+      const tooltipVisible = Boolean(tooltip && !tooltip.hidden);
+      const tooltipRows = tooltip?.querySelectorAll('.attack-tooltip-row').length || 0;
+      out[mode] = {bars, legendBtns, hasInfo, tooltipVisible, tooltipRows};
+    }
+    const secondLegend = document.querySelectorAll('.attack-legend-btn')[1];
+    secondLegend?.click();
+    const soloPressed = secondLegend?.getAttribute('aria-pressed');
+    const dimmedAfterSolo = document.querySelectorAll('.bar-series-group[data-dimmed="true"]').length;
+    secondLegend?.click();
+    const dimmedAfterReset = document.querySelectorAll('.bar-series-group[data-dimmed="true"]').length;
+    return {out, soloPressed, dimmedAfterSolo, dimmedAfterReset};
+  })()`);
+  for (const mode of ['L2', 'L0', 'Linf']) {
+    assert.equal(barsCheck.out[mode].bars, 20, `${mode} should render 20 grouped bars`);
+    assert.equal(barsCheck.out[mode].legendBtns, 5, `${mode} should render 5 legend buttons`);
+    assert.equal(barsCheck.out[mode].tooltipVisible, true, `${mode} hover should display tooltip`);
+    assert.equal(barsCheck.out[mode].tooltipRows, 5, `${mode} tooltip should list all 5 configs`);
+  }
+  assert.equal(barsCheck.out.L2.hasInfo, true, 'L2 should explain 1-sparse L2 = Linf match');
+  assert.equal(barsCheck.out.Linf.hasInfo, true, 'Linf should explain 1-sparse L2 = Linf match');
+  assert.equal(barsCheck.out.L0.hasInfo, false, 'L0 should not show L2 = Linf note');
+  assert.equal(barsCheck.soloPressed, 'true', 'clicking legend should mark button pressed');
+  assert.equal(barsCheck.dimmedAfterSolo, 16, 'soloing 1 of 5 series across 4 epsilons should dim 16 bar groups');
+  assert.equal(barsCheck.dimmedAfterReset, 0, 'clicking soloed legend again should un-dim all bars');
+  await saveShot('desktop-attacks-bars-ar');
+  console.log(`OK attacks.html 5-tab heatmap + grouped bars + tooltip + legend solo + beforeprint/afterprint (${attacksCheck.openedCount}/${attacksCheck.total} details)`);
 
   // Verify training-demo full-run chart context and diverging attribution bars
   await goto(`${BASE}/dashboard/training-demo.html`);

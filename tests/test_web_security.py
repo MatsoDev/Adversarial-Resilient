@@ -90,7 +90,7 @@ assert.ok(!html.includes('javascript:'));
     )
 
 
-def test_attacks_chart_modes_handle_zoom_asr_and_norms():
+def test_attacks_chart_modes_handle_heatmap_asr_and_grouped_norms():
     _run_node(
         r"""
 const assert = require('node:assert/strict');
@@ -101,19 +101,29 @@ const effect = ui.renderReport(report, 'Linf', 'all');
 assert.ok(effect.includes('<details open>'));
 assert.ok(effect.includes('aria-pressed="true">Accuracy change (pp)'));
 assert.ok(effect.includes('0.78 pp'));
-assert.ok(effect.includes('1/122'));
+assert.ok(effect.includes('1/122 flipped'));
+assert.ok(effect.includes('Clean baseline: <strong>95.31%</strong> (122/128)'));
+assert.ok(effect.includes('All 5 attack series tied at ε ≥ 0.05'));
 assert.ok(!effect.includes('accuracy-full'));
+assert.ok(!effect.includes('accuracy-zoom'));
+assert.ok(!effect.includes('Accuracy (zoomed)'));
 assert.ok(!effect.includes('Accuracy (0–100%)'));
+assert.ok(!/\bstyle="/.test(effect));
 const legacyFull = ui.renderReport(report, 'Linf', 'all', 'accuracy-full');
 assert.ok(legacyFull.includes('aria-pressed="true">Accuracy change (pp)'));
 assert.ok(!legacyFull.includes('Accuracy (0–100%)'));
-const zoomed = ui.renderReport(report, 'Linf', 'all', 'accuracy-zoom');
-assert.ok(zoomed.includes('Truncated Y-axis'));
-assert.ok(!zoomed.includes('Full 0–100%'));
+const legacyZoom = ui.renderReport(report, 'Linf', 'all', 'accuracy-zoom');
+assert.ok(legacyZoom.includes('aria-pressed="true">Accuracy change (pp)'));
+assert.ok(!legacyZoom.includes('Truncated Y-axis'));
 const asr = ui.renderReport(report, 'Linf', 'all', 'asr');
-assert.ok(asr.includes('1/122'));
+assert.ok(asr.includes('0.82%'));
+assert.ok(asr.includes('1/122 flipped'));
 const l2 = ui.renderReport(report, 'Linf', 'all', 'L2');
+assert.ok(l2.includes('attack-bar-chart'));
 assert.ok(l2.includes('mean L2'));
+assert.ok(!/\bstyle="/.test(l2));
+const linf = ui.renderReport(report, 'Linf', 'all', 'Linf');
+assert.ok(linf.includes('mean L∞'));
 const cw = ui.renderReport(report, 'L2', 'all');
 assert.ok(cw.includes('CW-L2 · L2 DISTORTION'));
 """

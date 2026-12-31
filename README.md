@@ -30,8 +30,9 @@ see the [development guide](docs/development.md).
 
 ![Attack comparison showing cohort statistics and the default accuracy-change-versus-epsilon effect chart](docs/figures/dashboard/attack-comparison.png)
 
-The attack comparison defaults to accuracy change from clean in percentage points,
-with optional zoomed-accuracy, ASR and perturbation-norm views.
+The attack comparison defaults to an accuracy-change heatmap matrix (with
+baseline and tie indicators), alongside an ASR heatmap and grouped bar charts
+for mean L2, L0, and L∞ perturbation norms.
 
 Follow the [Phase 1 walkthrough](docs/sprint8_demo.md) to replay cases and export the cohort CSV.
 The overview also links a **Before & after training demo**

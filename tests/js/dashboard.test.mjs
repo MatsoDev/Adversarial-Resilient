@@ -207,7 +207,7 @@ test('locale CLDR Arabic plurals, isolate, translate, and Western-numeral time',
   assert.deepEqual(collisions, [], `Expected exact EN->AR->EN round-trips, got: ${JSON.stringify(collisions)}`);
 });
 
-test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
+test('attacks heatmap, grouped bars, filters, qualification, CW-L2, and defense delta', () => {
   const report = JSON.parse(fs.readFileSync('docs/results/attack_reference.json', 'utf8'));
   assert.equal(attacks.selectRows(report, 'Linf', 'FGSM').length, 4);
   assert.equal(attacks.selectRows(report, 'L2', 'all').length, 1);
@@ -215,7 +215,7 @@ test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
 
   const effect = attacks.renderReport(report, 'Linf', 'all');
   const legacyFull = attacks.renderReport(report, 'Linf', 'all', 'accuracy-full');
-  const zoomed = attacks.renderReport(report, 'Linf', 'all', 'accuracy-zoom');
+  const legacyZoom = attacks.renderReport(report, 'Linf', 'all', 'accuracy-zoom');
   const asr = attacks.renderReport(report, 'Linf', 'all', 'asr');
   const l2 = attacks.renderReport(report, 'Linf', 'all', 'L2');
   const l0 = attacks.renderReport(report, 'Linf', 'all', 'L0');
@@ -223,20 +223,99 @@ test('attacks curves, filters, qualification, CW-L2, and defense delta', () => {
   const cw = attacks.renderReport(report, 'L2', 'all');
   const empty = attacks.renderReport(report, 'Linf', 'CW-L2');
 
-  assert.match(effect, /Accuracy change versus epsilon/);
-  assert.match(effect, /aria-pressed="true">Accuracy change \(pp\)/);
-  assert.match(effect, /0\.78 pp/);
-  assert.match(effect, /ASR 0\.82% \(1\/122\)/);
+  // Exactly 5 tabs; redundant zoomed-accuracy tab removed.
+  assert.equal((effect.match(/data-chart-mode="/g) || []).length, 5);
+  assert.ok(!effect.includes('accuracy-zoom'));
+  assert.ok(!effect.includes('Accuracy (zoomed)'));
   assert.ok(!effect.includes('accuracy-full'));
   assert.ok(!effect.includes('Accuracy (0–100%)'));
   assert.match(legacyFull, /aria-pressed="true">Accuracy change \(pp\)/);
-  assert.match(zoomed, /Truncated Y-axis/);
-  assert.ok(!zoomed.includes('Full 0–100%'));
-  assert.match(asr, /1\/122/);
-  assert.match(l2, /mean L2/);
-  assert.match(l0, /mean L0/);
-  assert.match(linf, /mean L∞/);
+  assert.match(legacyZoom, /aria-pressed="true">Accuracy change \(pp\)/);
+
+  // Outcome heatmap: accuracy change
+  assert.match(effect, /Accuracy change versus epsilon/);
+  assert.match(effect, /aria-pressed="true">Accuracy change \(pp\)/);
+  assert.match(effect, /<table class="attack-heatmap">/);
+  assert.match(effect, /Clean baseline: <strong>95\.31%<\/strong> \(122\/128\)/);
+  assert.match(effect, /All 5 attack series tied at ε ≥ 0\.05/);
+  assert.match(effect, /0\.78 pp/);
+  assert.match(effect, /1\/122 flipped/);
+  assert.match(effect, /data-heat="0"/);
+  assert.match(effect, /data-heat="4"/);
+  for (const label of [
+    'FGSM',
+    'PGD · step 0.01 · 10it',
+    'PGD · step 0.01 · 20it',
+    'PGD · step 0.025 · 10it',
+    'PGD · step 0.025 · 20it',
+  ]) {
+    assert.ok(effect.includes(label), `missing row label ${label}`);
+  }
+  for (const eps of ['ε = 0', 'ε = 0.05', 'ε = 0.1', 'ε = 0.2']) {
+    assert.ok(effect.includes(eps), `missing epsilon header ${eps}`);
+  }
+  assert.ok(!/\bstyle="/.test(effect), 'heatmap must not emit inline style attributes');
+
+  // Outcome heatmap: ASR
+  assert.match(asr, /<table class="attack-heatmap">/);
+  assert.match(asr, /0\.82%/);
+  assert.match(asr, /1\/122 flipped/);
+  assert.match(asr, /All 5 attack series tied at ε ≥ 0\.05/);
+  assert.ok(!asr.includes('Clean baseline:'));
+
+  // Grouped bar charts: L2, L0, Linf
+  for (const [html, normLabel] of [[l2, 'mean L2'], [l0, 'mean L0'], [linf, 'mean L∞']]) {
+    assert.match(html, /attack-bar-chart/);
+    assert.match(html, new RegExp(normLabel));
+    assert.equal((html.match(/class="bar-rect /g) || []).length, 20);
+    assert.equal((html.match(/class="attack-legend-btn"/g) || []).length, 5);
+    assert.match(html, /data-chart-tooltip/);
+    assert.ok(!/\bstyle="/.test(html), 'grouped bar chart must not emit inline style attributes');
+  }
   assert.match(linf, /Mean L∞ norm/);
+  // Real 1-sparse reference data has L2 === Linf bit-for-bit; chart notes why.
+  assert.equal(attacks.normsMatchExactly(report.results.filter(r => r.norm === 'Linf')), true);
+  assert.match(l2, /1-sparse perturbation implies L2 = L∞/);
+  assert.match(linf, /1-sparse perturbation implies L2 = L∞/);
+  assert.ok(!l0.includes('1-sparse perturbation implies'));
+
+  // Explicit binding sanity check: distinct L2 vs Linf must plot their own series.
+  const distinctRows = [
+    {
+      ...report.results[0],
+      parameters: {epsilon: 0.1, random_start: false},
+      metrics: {...report.results[0].metrics, mean_norms: {L0: 12, L2: 0.91234, Linf: 0.08765}},
+    },
+    {
+      ...report.results[8],
+      parameters: {epsilon: 0.1, step_size: 0.01, iterations: 10, random_start: false},
+      metrics: {...report.results[8].metrics, mean_norms: {L0: 25, L2: 1.54321, Linf: 0.09876}},
+    },
+  ];
+  assert.equal(attacks.normsMatchExactly(distinctRows), false);
+  const distinctL2 = attacks.groupedBarChart(distinctRows, {metric: 'L2', yLabel: 'mean L2'});
+  const distinctLinf = attacks.groupedBarChart(distinctRows, {metric: 'Linf', yLabel: 'mean L∞'});
+  assert.ok(distinctL2.includes('0.91234') && !distinctL2.includes('0.08765'));
+  assert.ok(distinctLinf.includes('0.08765') && !distinctLinf.includes('0.91234'));
+  assert.ok(!distinctLinf.includes('1-sparse perturbation implies'));
+
+  // Non-contiguous ties list explicit epsilons instead of >=.
+  const nonContig = [0.05, 0.1, 0.2].flatMap((eps, idx) => [
+    {
+      ...report.results[0],
+      parameters: {epsilon: eps, random_start: false},
+      metrics: {...report.results[0].metrics, clean_accuracy: 0.9, attacked_accuracy: 0.8},
+    },
+    {
+      ...report.results[8],
+      parameters: {epsilon: eps, step_size: 0.01, iterations: 10, random_start: false},
+      metrics: {...report.results[8].metrics, clean_accuracy: 0.9, attacked_accuracy: idx === 1 ? 0.7 : 0.8},
+    },
+  ]);
+  const nonContigHtml = attacks.outcomeHeatmap(nonContig, {metric: 'accuracy-change'});
+  assert.match(nonContigHtml, /All 2 attack series tied at ε = 0\.05, 0\.2/);
+
+  // CW-L2 still uses legacy line-chart guard; empty state intact; defense delta intact.
   assert.match(cw, /CW-L2 · L2 DISTORTION/);
   assert.match(cw, /No epsilon curve applies/);
   assert.match(empty, /No completed results match these filters/);
