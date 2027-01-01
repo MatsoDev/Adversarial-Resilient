@@ -269,6 +269,7 @@ def run_experiment(
         "experiment_stage": "development_candidate_not_frozen"
         if allow_candidate
         else "frozen_baseline",
+        "evidence_stage": "candidate_exploratory" if allow_candidate else "frozen_baseline",
         "candidate_reason": candidate_reason if allow_candidate else None,
         "transfer_authorization": transfer_authorization if source is not None else None,
         "baseline_qualification": {
