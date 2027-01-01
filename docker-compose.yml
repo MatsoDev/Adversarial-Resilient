@@ -15,6 +15,7 @@ services:
       - ALL
     pids_limit: 512
     volumes:
+      - ./dashboard:/app/dashboard:ro
       - ./docs:/app/docs:ro
       - ./models:/app/models:ro
       - prediction-history:/app/data/external
@@ -28,36 +29,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-
-  dashboard:
-    build: .
-    command: python -m uvicorn api.main:app --port 8501 --host 0.0.0.0 --no-server-header --no-proxy-headers
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:${DASHBOARD_PORT:-8501}:8501"
-    env_file:
-      - .env
-    depends_on:
-      - api
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    pids_limit: 512
-    volumes:
-      - ./dashboard:/app/dashboard:ro
-      - ./docs:/app/docs:ro
-      - ./models:/app/models:ro
-      - prediction-history:/app/data/external
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/dashboard/', timeout=8)"
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 15s
 
   # cap_drop: ALL and no-new-privileges:true are set; a hardcoded non-root
   # user: is intentionally omitted unless host ./mlruns ownership is configured

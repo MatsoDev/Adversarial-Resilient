@@ -37,40 +37,32 @@ def test_dockerfile_pins_base_and_drops_root():
 def test_compose_defaults_are_loopback_and_least_privilege():
     compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
     services = compose["services"]
-    assert set(services) == {"api", "dashboard", "mlflow"}
+    assert set(services) == {"api", "mlflow"}
     for service in services.values():
         port = service["ports"][0]
         assert str(port).startswith("${BIND_ADDR:-127.0.0.1}:")
         assert "no-new-privileges:true" in service["security_opt"]
     assert "ALL" in services["api"]["cap_drop"]
-    assert "ALL" in services["dashboard"]["cap_drop"]
     assert "@sha256:" in services["mlflow"]["image"]
     assert "MLFLOW_ALLOW_FILE_STORE=true" in services["mlflow"]["environment"]
-    assert services["dashboard"]["volumes"] == [
+    assert services["api"]["volumes"] == [
         "./dashboard:/app/dashboard:ro",
         "./docs:/app/docs:ro",
         "./models:/app/models:ro",
         "prediction-history:/app/data/external",
     ]
-    assert "prediction-history:/app/data/external" in services["api"]["volumes"]
     assert "./mlruns:/app/mlruns" not in services["api"]["volumes"]
     assert "prediction-history" in compose["volumes"]
-    assert "./models:/app/models:ro" in services["api"]["volumes"]
     assert services["api"]["pids_limit"] == 512
-    assert services["dashboard"]["pids_limit"] == 512
 
 
-def test_compose_dashboard_serves_html_with_page_healthcheck():
+def test_compose_api_serves_dashboard_with_no_legacy_streamlit_url():
     compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
-    dashboard = compose["services"]["dashboard"]
-    assert dashboard["command"].startswith("python -m uvicorn api.main:app")
-    assert "--no-server-header" in dashboard["command"]
-    assert not any("API_URL" in value for value in dashboard.get("environment", []))
-
-    healthcheck = dashboard["healthcheck"]["test"]
-    probe = healthcheck[-1]
-    assert "/dashboard/" in probe
-    assert "/_stcore/health" not in probe
+    api = compose["services"]["api"]
+    assert api["command"].startswith("uvicorn api.main:app")
+    assert "--no-server-header" in api["command"]
+    assert "--no-proxy-headers" in api["command"]
+    assert not any("API_URL" in value for value in api.get("environment", []))
 
 
 def test_makefile_has_dashboard_entrypoint():
@@ -87,9 +79,7 @@ def test_server_entrypoints_preserve_socket_peer_for_prediction_limits(tmp_path,
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     command = json.loads(re.search(r"^CMD (.+)$", dockerfile, re.MULTILINE)[1])
     compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
-    commands = [command] + [
-        shlex.split(compose["services"][name]["command"]) for name in ("api", "dashboard")
-    ]
+    commands = [command, shlex.split(compose["services"]["api"]["command"])]
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     commands.append(shlex.split(re.search(r"^dashboard:\n\t(.+)$", makefile, re.MULTILINE)[1]))
     for args in commands:
