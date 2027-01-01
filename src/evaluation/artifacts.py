@@ -40,7 +40,9 @@ REPORTS = {
     "sprint11": "sprint11_report.md",
     "sprint12": "sprint12_report.md",
     "sprint13": "sprint13_report.md",
+    "sprint14": "sprint14_report.md",
     "comparison-v1": "comparison_report_v1.md",
+    "final-threat-analysis": "security/final_threat_analysis.md",
     "ember-literature": "literature/anderson_2018_ember.md",
     "cicids-literature": "literature/sharafaldin_2018_cicids2017.md",
 }

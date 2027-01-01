@@ -16,7 +16,7 @@ services:
     pids_limit: 512
     volumes:
       - ./docs:/app/docs:ro
-      - ./models/sprint4:/app/models/sprint4:ro
+      - ./models:/app/models:ro
       - prediction-history:/app/data/external
     healthcheck:
       test:
@@ -46,7 +46,7 @@ services:
     volumes:
       - ./dashboard:/app/dashboard:ro
       - ./docs:/app/docs:ro
-      - ./models/sprint4:/app/models/sprint4:ro
+      - ./models:/app/models:ro
       - prediction-history:/app/data/external
     healthcheck:
       test:

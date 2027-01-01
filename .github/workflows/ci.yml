@@ -44,6 +44,8 @@ jobs:
         run: make js-check
       - name: JavaScript unit tests with coverage
         run: make js-test
+      - name: Sprint 14 deterministic attack and defense regression gate
+        run: python -m pytest tests/test_sprint14_e2e_fixtures.py -q
       - name: Tests with coverage
         run: make coverage
   security:

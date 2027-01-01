@@ -49,13 +49,15 @@ def test_compose_defaults_are_loopback_and_least_privilege():
     assert services["dashboard"]["volumes"] == [
         "./dashboard:/app/dashboard:ro",
         "./docs:/app/docs:ro",
-        "./models/sprint4:/app/models/sprint4:ro",
+        "./models:/app/models:ro",
         "prediction-history:/app/data/external",
     ]
     assert "prediction-history:/app/data/external" in services["api"]["volumes"]
     assert "./mlruns:/app/mlruns" not in services["api"]["volumes"]
     assert "prediction-history" in compose["volumes"]
-    assert "./models/sprint4:/app/models/sprint4:ro" in services["api"]["volumes"]
+    assert "./models:/app/models:ro" in services["api"]["volumes"]
+    assert services["api"]["pids_limit"] == 512
+    assert services["dashboard"]["pids_limit"] == 512
 
 
 def test_compose_dashboard_serves_html_with_page_healthcheck():
@@ -159,6 +161,7 @@ def test_ci_runs_the_coverage_target_and_pytest_cov_is_pinned():
 
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert "make coverage" in ci
+    assert "tests/test_sprint14_e2e_fixtures.py" in ci
 
     dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
     assert re.search(r"^pytest-cov==\S+$", dev, re.MULTILINE)
