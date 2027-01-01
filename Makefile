@@ -15,6 +15,7 @@ PYTHON := $(if $(wildcard $(VENV_PY)),$(VENV_PY),$(PY))
 TARGETS := src scripts tests api
 
 setup:
+	@$(PY) -c "import sys; raise SystemExit(0 if (3, 11) <= sys.version_info[:2] <= (3, 12) else f'Python 3.11 or 3.12 required, found {sys.version.split()[0]}')"
 	$(PY) -m venv $(VENV)
 	$(VENV_PY) -m pip install --upgrade pip
 	$(VENV_PY) -m pip install -r requirements-dev.txt
@@ -35,7 +36,7 @@ js-check:
 	@for file in dashboard/web/*.js; do node --check "$$file" || exit 1; done
 
 js-test:
-	node --test --experimental-test-coverage tests/js/*.test.mjs
+	node --test --experimental-test-coverage --test-coverage-lines=75 tests/js/*.test.mjs
 
 test:
 	$(PYTHON) -m pytest
@@ -59,7 +60,7 @@ demo:
 	$(PYTHON) scripts/art_quickstart.py --fast
 
 dashboard:
-	$(PYTHON) -m uvicorn api.main:app --host 127.0.0.1 --port 8501 --no-proxy-headers
+	$(PYTHON) -m uvicorn api.main:app --host 127.0.0.1 --port 8501 --no-proxy-headers --no-server-header
 
 data:
 	$(PYTHON) scripts/preprocess.py --dataset all

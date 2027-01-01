@@ -4,7 +4,7 @@
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = ["src", "scripts", "tests", "api", "dashboard"]
+src = ["src", "scripts", "tests", "api"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -16,7 +16,7 @@ addopts = "-q"
 
 [tool.coverage.run]
 branch = true
-source = ["src", "api", "dashboard", "scripts"]
+source = ["src", "api", "scripts"]
 
 [tool.coverage.report]
 fail_under = 85
