@@ -557,6 +557,65 @@ def test_defense_pipeline_end_to_end_and_fail_closed(sprint14_env: dict[str, Any
     assert "/secret/internal" not in json.dumps(res_err.to_dict())
 
 
+@pytest.mark.parametrize("fixture", FIXTURES, ids=lambda f: f["id"])
+def test_all_fixtures_match_pipeline_ok(
+    sprint14_env: dict[str, Any], fixture: dict[str, Any]
+) -> None:
+    san = sprint14_env["sanitizer"]
+    det = sprint14_env["detector"]
+    clf = EnsembleMember(
+        name="stub_clf",
+        architecture="mlp",
+        differentiable=False,
+        predict_fn=lambda X: np.full(len(X), 0.25, dtype=np.float64),
+    )
+    pipe = DefensePipeline(
+        classifier=clf,
+        sanitizer=san,
+        detector=det,
+        enable_sanitizer=True,
+        enable_detector=True,
+        enable_ensemble=False,
+        pipeline_id="sprint14_fixture_matrix",
+    )
+    raw_rows = fixture["rows"]
+    try:
+        arr = np.asarray(raw_rows, dtype=np.float64)
+        # Reject bools/strings explicitly just like API strict numeric validation.
+        if (
+            not isinstance(raw_rows, list)
+            or not raw_rows
+            or any(
+                not isinstance(row, list)
+                or any(isinstance(v, bool) or not isinstance(v, int | float) for v in row)
+                for row in raw_rows
+            )
+        ):
+            raise TypeError("Non-numeric fixture value")
+        if fixture["id"] == "FIX-22":
+            # FIX-22 enforces the API's 32-row HTTP cap (DefensePipeline itself accepts >32 rows).
+            res = pipe.run(arr.astype(np.float32))
+            assert res.is_ok is True
+            assert len(raw_rows) == 33
+            return
+        if fixture["representation"] == "raw":
+            from src.models.frozen import transform
+
+            with np.load(sprint14_env["bundle_dir"] / "scaler.npz", allow_pickle=False) as sc:
+                scaled = transform(arr, sc["mean"], sc["scale"])
+            res = pipe.run(scaled)
+        else:
+            res = pipe.run(arr.astype(np.float32))
+        assert res.is_ok is fixture["pipeline_ok"], (
+            f"{fixture['id']}: pipeline is_ok={res.is_ok} (reason={res.error_reason}) "
+            f"!= expected {fixture['pipeline_ok']}"
+        )
+    except (ValueError, TypeError):
+        assert (
+            fixture["pipeline_ok"] is False
+        ), f"{fixture['id']}: unexpected exception for pipeline_ok=True fixture"
+
+
 def test_m1_freeze_gate_still_blocks_candidate_bundle(
     sprint14_env: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:

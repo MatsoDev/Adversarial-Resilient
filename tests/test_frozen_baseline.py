@@ -83,10 +83,10 @@ def test_bundle_manifest_escape_and_oversized_manifest(tmp_path):
         ({"preprocessing_sha256": "0" * 64}, "Invalid preprocessing identity"),
         ({"temperature": 0.0}, "Invalid calibration"),
         ({"temperature": -1.0}, "Invalid calibration"),
-        ({"temperature": float("nan")}, "Invalid calibration"),
-        ({"temperature": float("inf")}, "Invalid calibration"),
-        ({"operating_threshold": float("nan")}, "Invalid threshold"),
-        ({"operating_threshold": float("inf")}, "Invalid threshold"),
+        ({"temperature": float("nan")}, "Nonfinite JSON constant"),
+        ({"temperature": float("inf")}, "Nonfinite JSON constant"),
+        ({"operating_threshold": float("nan")}, "Nonfinite JSON constant"),
+        ({"operating_threshold": float("inf")}, "Nonfinite JSON constant"),
     ],
 )
 def test_bundle_metadata_validation(tmp_path, change, message):

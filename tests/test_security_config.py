@@ -28,10 +28,22 @@ def test_torch_index_is_scoped_and_cpu_pinned():
 def test_makefile_has_dashboard_entrypoint():
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert re.search(
-        r"^dashboard:\n\t\$\(PYTHON\) -m uvicorn api.main:app --host 127\.0\.0\.1 --port 8501 --no-proxy-headers$",
+        r"^dashboard:\n\t\$\(PYTHON\) -m uvicorn api\.main:app --host 127\.0\.0\.1 --port 8501 --no-proxy-headers --no-server-header$",
         makefile,
         re.MULTILINE,
     )
+
+
+def test_ci_e2e_uses_no_server_header_and_checks_readiness():
+    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "--no-proxy-headers --no-server-header" in ci
+    assert "Server failed to become ready on /health" in ci
+    assert "cat /tmp/arsm-e2e.log" in ci
+
+
+def test_makefile_setup_guards_python_version():
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "(3, 11) <= sys.version_info[:2] <= (3, 12)" in makefile
 
 
 def test_dashboard_entrypoint_preserves_socket_peer_for_prediction_limits(tmp_path, monkeypatch):

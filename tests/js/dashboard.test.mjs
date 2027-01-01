@@ -14,6 +14,7 @@ const prediction = require('../../dashboard/web/prediction.js');
 const trainingDemo = require('../../dashboard/web/training-demo.js');
 const defenses = require('../../dashboard/web/defenses.js');
 const viz = require('../../dashboard/web/viz-engine.js');
+const appJs = require('../../dashboard/web/app.js');
 
 function fakeDocument() {
   function node(tag) {
@@ -1473,4 +1474,36 @@ test('upgraded UI: transfer flow, static defense inspector, and Arabic status', 
     if (prevViz === undefined) delete globalThis.window.ARSM_VIZ;
     else globalThis.window.ARSM_VIZ = prevViz;
   }
+});
+
+test('Sprint 12 KPIs map undefended_baseline vs full_stacked_nodae (no swap) and style FPR regressions negative', () => {
+  const d12 = JSON.parse(fs.readFileSync('docs/results/defense_sprint12_comparison_v1.json', 'utf8'));
+  const html = defenses.renderDefenseReport(d12, {ablationMode: 'adaptive'});
+  assert.ok(html.includes('Baseline clean acc (n=256)'));
+  assert.ok(html.includes('91.41%'));
+  assert.ok(html.includes('Stacked no-DAE clean acc (n=256)'));
+  assert.ok(html.includes('80.86%'));
+  assert.ok(html.includes('defense-delta-neg" dir="ltr">-10.55 pp'));
+  assert.ok(html.includes('defense-delta-neg" dir="ltr">+10.87 pp'));
+  assert.ok(!html.includes('>+9.77 pp'));
+  assert.ok(!html.includes('>-10.87 pp'));
+});
+
+test('app.js learningCurveSvg uses viz.css classes instead of attacks.css-only classes', () => {
+  const svg = appJs.learningCurveSvg([
+    {epoch: 1, train_loss: 0.52, val_loss: 0.48},
+    {epoch: 2, train_loss: 0.31, val_loss: 0.33},
+  ]);
+  assert.ok(svg.includes('class="viz-svg"'));
+  assert.ok(svg.includes('class="viz-gridline"'));
+  assert.ok(svg.includes('class="viz-series viz-c0"'));
+  assert.ok(svg.includes('class="viz-series viz-c1"'));
+  assert.ok(!svg.includes('class="series '));
+  assert.ok(!svg.includes('class="gridline"'));
+  assert.ok(!svg.includes('attack-chart'));
+  assert.ok(!/\bstyle="/.test(svg));
+  assert.equal(appJs.learningCurveSvg([]), '');
+  assert.ok(appJs.chartMarkup().includes('id="performance"'));
+  assert.ok(appJs.panel('Title', '<p>Body</p>', 'TAG').includes('TAG'));
+  assert.ok(appJs.stat('Metric', '91.4%', 'note', true).includes('class="accent"'));
 });

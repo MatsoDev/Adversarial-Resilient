@@ -34,8 +34,75 @@ MARKDOWN_FILES = sorted(
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})([^\n]*)$")
 INLINE_CODE = re.compile(r"`[^`\n]*`")
+HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "tel:")
+
+
+def _heading_slug(raw_heading: str) -> str:
+    """Compute a GitHub-style anchor slug from a Markdown heading."""
+    text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", raw_heading)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = text.replace("`", "")
+    text = text.strip().lower()
+    text = re.sub(r"[^\w\s-]", "", text)
+    text = re.sub(r"\s", "-", text)
+    return text
+
+
+def _heading_slugs(markdown_file: Path) -> set[str]:
+    prose = _without_fenced_code(markdown_file.read_text(encoding="utf-8"))
+    counts: dict[str, int] = {}
+    slugs: set[str] = set()
+    for heading in HEADING.findall(prose):
+        base = _heading_slug(heading)
+        if not base:
+            continue
+        idx = counts.get(base, 0)
+        counts[base] = idx + 1
+        slugs.add(base if idx == 0 else f"{base}-{idx}")
+    return slugs
+
+
+def _raw_link_parts(raw: str) -> tuple[str, str] | None:
+    target = raw.strip()
+    if not target:
+        return None
+    if target.startswith("<") and ">" in target:
+        target = target[1 : target.index(">")]
+    else:
+        target = target.split(maxsplit=1)[0]
+    if target.startswith(EXTERNAL_PREFIXES):
+        return None
+    file_part, sep, anchor_part = target.partition("#")
+    return unquote(file_part), unquote(anchor_part) if sep else ""
+
+
+def _broken_anchors(markdown_file: Path, *, root: Path = ROOT) -> list[str]:
+    text = _without_fenced_code(markdown_file.read_text(encoding="utf-8"))
+    text = INLINE_CODE.sub("", text)
+    broken = []
+    cache: dict[Path, set[str]] = {}
+    for raw in LINK.findall(text):
+        parts = _raw_link_parts(raw)
+        if parts is None:
+            continue
+        file_part, anchor = parts
+        if not anchor:
+            continue
+        target_doc = (
+            markdown_file if not file_part else (markdown_file.parent / file_part).resolve()
+        )
+        try:
+            target_doc.relative_to(root.resolve())
+        except ValueError:
+            continue
+        if not target_doc.is_file() or target_doc.suffix.lower() != ".md":
+            continue
+        slugs = cache.setdefault(target_doc, _heading_slugs(target_doc))
+        if anchor not in slugs:
+            broken.append(raw)
+    return broken
 
 
 def _local_target(raw: str) -> str | None:
@@ -100,6 +167,12 @@ def _broken_links(markdown_file: Path, *, root: Path = ROOT) -> list[str]:
 def test_relative_links_resolve(markdown_file: Path) -> None:
     broken = _broken_links(markdown_file)
     assert not broken, f"broken relative links in {markdown_file.relative_to(ROOT)}: {broken}"
+
+
+@pytest.mark.parametrize("markdown_file", MARKDOWN_FILES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_relative_anchors_resolve(markdown_file: Path) -> None:
+    broken = _broken_anchors(markdown_file)
+    assert not broken, f"broken anchors in {markdown_file.relative_to(ROOT)}: {broken}"
 
 
 def test_documentation_is_reachable_from_index():

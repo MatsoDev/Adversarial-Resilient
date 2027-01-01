@@ -544,6 +544,9 @@ def test_sprint13_latency_report_matches_committed_json() -> None:
     assert report["onnx_export"]["status"] in doc
     assert set(report["models"]) == {"cpu_candidate_v1", "hardened_v1"}
     for model, entry in report["models"].items():
+        assert entry["max_abs_logit_diff"] == 0.0
+        assert entry["max_abs_prob_diff"] == 0.0
+        assert entry["parity_passed"] is True
         for batch in (1, 8, 32):
             eager = entry["latency_ms"]["eager_pytorch"][str(batch)]
             torchscript = entry["latency_ms"]["torchscript"][str(batch)]
@@ -555,9 +558,21 @@ def test_sprint13_latency_report_matches_committed_json() -> None:
                     f"| {batch} |",
                 ),
                 [
+                    "`0.0` / `0.0` (pass)",
                     f"`{eager['p50_ms']:.4f}` / `{eager['p95_ms']:.4f}` / `{eager['p99_ms']:.4f}`",
                     f"`{torchscript['p50_ms']:.4f}` / `{torchscript['p95_ms']:.4f}` / `{torchscript['p99_ms']:.4f}`",
                     f"`{torchscript['throughput_rows_per_sec']:.2f}`",
                 ],
                 source=f"sprint13 latency row {model} batch {batch}",
             )
+
+
+def test_progress_and_committed_m1_m2_artifacts_agree() -> None:
+    progress = _doc("progress.md")
+    m1_cpu = _load_json("sprint4_m1_attempt.json")
+    assert f"{m1_cpu['validation_metrics']['accuracy'] * 100:.4f}%" in progress
+    ext = _load_json("sprint4_extended_10epochs.json")
+    assert f"{ext['validation_metrics']['accuracy'] * 100:.2f}%" in progress
+    transfer = _load_json("transfer_reference.json")
+    assert transfer["evidence_stage"] == "candidate_exploratory"
+    assert "Transfer recorded" in progress or "Transfer reference" in progress

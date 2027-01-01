@@ -131,10 +131,37 @@ try {
     '/dashboard/training-demo.html',
   ];
 
+  const allRuntimeErrors = [];
+  const allConsoleErrors = [];
+  let eventCursor = 0;
+
+  function drainNewErrors(label) {
+    const fresh = cdp.events.slice(eventCursor);
+    eventCursor = cdp.events.length;
+    for (const evt of fresh) {
+      if (evt.method === 'Runtime.exceptionThrown') {
+        const msg = evt.params?.exceptionDetails?.text || JSON.stringify(evt.params);
+        allRuntimeErrors.push({page: label, message: msg});
+      } else if (evt.method === 'Log.entryAdded' && evt.params?.entry?.level === 'error') {
+        const entry = evt.params.entry;
+        allConsoleErrors.push({
+          page: label,
+          source: entry.source,
+          text: entry.text,
+          url: entry.url || '',
+        });
+      }
+    }
+    const pageRuntime = allRuntimeErrors.filter(e => e.page === label);
+    const pageConsole = allConsoleErrors.filter(e => e.page === label);
+    assert.equal(pageRuntime.length, 0, `Runtime exception on ${label}: ${JSON.stringify(pageRuntime)}`);
+    assert.equal(pageConsole.length, 0, `Error log on ${label}: ${JSON.stringify(pageConsole)}`);
+  }
+
   async function goto(url) {
-    cdp.events.length = 0;
     await cdp.send('Page.navigate', {url});
     await new Promise(r => setTimeout(r, 900));
+    drainNewErrors(url);
   }
 
   async function saveShot(name) {
@@ -241,6 +268,7 @@ try {
   assert.equal(heroCheck.hasHero3d, false, 'hero 3D schematic should be removed');
   assert.equal(heroCheck.highlights, 3, 'index.html should show 3 evidence highlight cards');
   assert.equal(heroCheck.flowSteps, 5, 'index.html should show 5 research flow steps');
+  assert.equal(heroCheck.hasScoreSvg, true, 'index.html should render score ruler SVG');
   await saveShot('desktop-index-en');
   console.log(`OK index.html editorial hero + ${heroCheck.highlights} highlights + ${heroCheck.flowSteps} flow steps`);
 
@@ -460,6 +488,31 @@ try {
   await saveShot('desktop-training-demo-en');
   console.log(`OK training-demo full curves + diverging attribution bars (${trainingCheck.attrBars} rows, 3D toy removed)`);
 
+  // Verify research.html models view + MLP learning-curve SVG styling (non-black fill: none)
+  await goto(`${BASE}/dashboard/research.html?view=models`);
+  await new Promise(r => setTimeout(r, 400));
+  const modelsCheck = await cdp.eval(`(() => {
+    const series = [...document.querySelectorAll('#view .viz-series')].map(el => ({
+      fill: getComputedStyle(el).fill,
+      stroke: getComputedStyle(el).stroke,
+      strokeWidth: parseFloat(getComputedStyle(el).strokeWidth),
+    }));
+    const grids = [...document.querySelectorAll('#view .viz-gridline')].map(el => getComputedStyle(el).stroke);
+    const badClasses = document.querySelectorAll('#view .series, #view .gridline, #view .attack-chart').length;
+    return {series, grids, badClasses, hasTable: Boolean(document.querySelector('#view table'))};
+  })()`);
+  assert.equal(modelsCheck.hasTable, true, 'research.html?view=models should render model table');
+  assert.equal(modelsCheck.badClasses, 0, 'research.html?view=models must not emit attacks.css-only classes');
+  for (const s of modelsCheck.series) {
+    assert.equal(s.fill, 'none', `learning-curve SVG series must have fill: none, got ${s.fill}`);
+    assert.notEqual(s.stroke, 'none', 'learning-curve SVG series must have visible stroke');
+    assert.ok(s.strokeWidth > 0, 'learning-curve SVG series must have positive strokeWidth');
+  }
+  for (const g of modelsCheck.grids) {
+    assert.notEqual(g, 'none', 'learning-curve SVG gridlines must have visible stroke');
+  }
+  console.log(`OK research.html?view=models (${modelsCheck.series.length} curve series, ${modelsCheck.grids.length} gridlines)`);
+
   // Verify research.html datasets interactive EDA charts
   await goto(`${BASE}/dashboard/research.html?view=datasets`);
   await new Promise(r => setTimeout(r, 500));
@@ -500,10 +553,11 @@ try {
   assert.equal(rmCheck, true, 'reduced-motion media query should match');
   console.log('OK prefers-reduced-motion verified');
 
-  // Reset language back to EN and check console exceptions
+  // Reset language back to EN and verify zero accumulated runtime/console errors
   await cdp.eval(`localStorage.removeItem('arsm-language')`);
-  const runtimeErrors = cdp.events.filter(e => e.method === 'Runtime.exceptionThrown');
-  assert.equal(runtimeErrors.length, 0, `Runtime exceptions: ${JSON.stringify(runtimeErrors)}`);
+  drainNewErrors('final');
+  assert.equal(allRuntimeErrors.length, 0, `Runtime exceptions: ${JSON.stringify(allRuntimeErrors)}`);
+  assert.equal(allConsoleErrors.length, 0, `Console/log errors: ${JSON.stringify(allConsoleErrors)}`);
   console.log('ALL HEADLESS CHROMIUM E2E CHECKS PASSED');
   cdp.close();
 } finally {
