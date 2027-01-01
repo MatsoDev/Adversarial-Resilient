@@ -934,3 +934,107 @@ test('defenses.js renders candidate banner, clean/FPR table, replayed vs adaptiv
   assert.ok(!/\bstyle="/.test(html), 'defenses view must not emit inline style attributes');
   assert.ok(defenses.typeBadge('adaptive_policy').includes('Adaptive (fresh)'));
 });
+
+test('defenses.js renders Sprint 10 ensemble votes vs probabilities, 3x3 matrix, distillation, and escapes HTML', () => {
+  const m3 = {
+    schema_version: 1,
+    sprint: 10,
+    defense: 'ensemble_and_distillation',
+    evidence_stage: 'candidate_exploratory',
+    baseline_frozen: false,
+    candidate_reason: 'M1 blocked < 93%',
+    protocol_id: 'phase2-ember2018-val256-v1',
+    protocol: {
+      id: 'phase2-ember2018-val256-v1',
+      split: 'val',
+      cohort: 'operating_validation',
+      cohort_size: 256,
+      seed: 42,
+      cohort_indices_sha256: '4'.repeat(64),
+      epsilons: [0.01, 0.05, 0.1],
+      policy_sha256: '8'.repeat(64),
+      policy_feature_count: 18,
+      policy_problem_space_validated: false,
+    },
+    models: {
+      cpu_candidate_v1: {
+        model_version: 'cand',
+        architecture: 'mlp',
+        operating_val_accuracy_full: 0.909467,
+        clean_metrics: {accuracy: 0.914, precision: 0.96, recall: 0.90, f1: 0.93, false_positive_rate: 0.065, confusion_matrix: [[86, 6], [16, 148]]},
+      },
+      ensemble_3_hard: {
+        model_version: 'ensemble_3_hard_v1',
+        architecture: 'ensemble_3_majority_vote',
+        clean_metrics: {accuracy: 0.89, precision: 0.94, recall: 0.88, f1: 0.91, false_positive_rate: 0.08, confusion_matrix: [[84, 8], [20, 144]]},
+      },
+    },
+    evaluations: [],
+    stress_checks: [],
+    ensemble: {
+      members: [
+        {name: 'hardened_mlp', architecture: 'mlp_madry_at', differentiable: true, source_bundle: 'models/sprint9/hardened_v1'},
+        {name: 'tabular_cnn', architecture: 'cnn_1d', differentiable: true, source_bundle: 'models/sprint10/tabular_cnn'},
+        {name: 'hist_gbdt', architecture: 'hist_gbdt', differentiable: false, source_bundle: 'models/sprint10/hist_gbdt'},
+      ],
+      hard_vote_rule: 'majority_2_of_3 <x>',
+      soft_average_rule: 'mean_probs',
+      clean_agreement: {unanimous_0: 80, split_1_of_3: 10, split_2_of_3: 12, unanimous_3: 154, disagreement_rate: 22/256},
+    },
+    transfer_matrices: {
+      unconstrained_pgd_eps0p1: {
+        attack: 'PGD',
+        scope: 'unconstrained_linf_box',
+        epsilon: 0.1,
+        iterations: 10,
+        sources: ['hardened_mlp', 'tabular_cnn', 'hist_gbdt'],
+        targets: ['hardened_mlp', 'tabular_cnn', 'hist_gbdt'],
+        matrix: [
+          [
+            {status: 'measured', is_white_box: true, attacked_accuracy: 0.63, attack_success_rate: 0.22},
+            {status: 'measured', is_white_box: false, attacked_accuracy: 0.80, attack_success_rate: 0.05},
+            {status: 'measured', is_white_box: false, attacked_accuracy: 0.88, attack_success_rate: 0.02},
+          ],
+          [
+            {status: 'measured', is_white_box: false, attacked_accuracy: 0.78, attack_success_rate: 0.08},
+            {status: 'measured', is_white_box: true, attacked_accuracy: 0.10, attack_success_rate: 0.90},
+            {status: 'measured', is_white_box: false, attacked_accuracy: 0.86, attack_success_rate: 0.04},
+          ],
+          [
+            {status: 'n/a_non_differentiable', is_white_box: false, attacked_accuracy: null, attack_success_rate: null},
+            {status: 'n/a_non_differentiable', is_white_box: false, attacked_accuracy: null, attack_success_rate: null},
+            {status: 'n/a_non_differentiable', is_white_box: true, attacked_accuracy: null, attack_success_rate: null},
+          ],
+        ],
+      },
+    },
+    distillation: {
+      train_temperature: 20,
+      inference_temperature: 1,
+      soft_target_stats: {mean: 0.52, std: 0.04, min: 0.41, max: 0.63},
+      gradient_stats: {
+        distilled_student_T1: {temperature: 1, mean_grad_l2: 0.0012, median_grad_l2: 0.0005, frac_below_1e6: 0.1, frac_below_1e10: 0.0},
+      },
+      logit_cw_l2_probes: {
+        distilled_student: {
+          metrics: {samples: 256, attacked_correct: 50, successful_attacks: 170, asr_denominator: 220, attack_success_rate: 170/220, attacked_accuracy: 50/256, mean_norms: {L0: 2381, L2: 1.5, Linf: 0.1}},
+          classification: {false_positive_rate: 0.6},
+        },
+      },
+      student_rescaled_T20_pgd_stress: [],
+    },
+    training: {training_seconds: 120, history: []},
+    runtime: {total_seconds: 180},
+    notes: [],
+  };
+  const html = defenses.renderDefenseReport(m3);
+  assert.ok(html.includes('Diverse 3-model ensemble: votes vs probabilities'));
+  assert.ok(html.includes('majority_2_of_3 &lt;x&gt;'));
+  assert.ok(html.includes('not</strong> a calibrated probability'));
+  assert.ok(html.includes('3×3 intra-ensemble transferability matrix'));
+  assert.ok(html.includes('n/a (non-differentiable)'));
+  assert.ok(html.includes('Defensive distillation: temperature and CW-L2 diagnostic'));
+  assert.ok(html.includes('T=20'));
+  assert.ok(html.includes('full op-val:'));
+  assert.ok(!/\bstyle="/.test(html), 'M3 defenses view must not emit inline style attributes');
+});

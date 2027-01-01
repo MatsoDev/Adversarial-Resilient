@@ -179,4 +179,65 @@ def validate_defense_report(report: dict[str, Any]) -> dict[str, Any]:
         if "classification" in row:
             check_classification(row["classification"], n)
 
+    # Optional Sprint 10+ sections (strictly backward-compatible with Sprint 9 reports).
+    def check_transfer_matrix(tm: Any, label: str) -> None:
+        require(isinstance(tm, dict), f"{label} must be an object")
+        sources = tm.get("sources")
+        targets = tm.get("targets")
+        grid = tm.get("matrix")
+        require(
+            isinstance(sources, list) and len(sources) >= 2 and isinstance(targets, list),
+            f"{label} must define sources and targets",
+        )
+        require(
+            isinstance(grid, list) and len(grid) == len(sources),
+            f"{label} matrix row count mismatch",
+        )
+        for row_idx, row in enumerate(grid):
+            require(
+                isinstance(row, list) and len(row) == len(targets),
+                f"{label} matrix column count mismatch at row {row_idx}",
+            )
+            for cell in row:
+                require(isinstance(cell, dict), f"{label} cell must be an object")
+                status = cell.get("status")
+                require(
+                    status in {"measured", "n/a_non_differentiable"},
+                    f"Invalid {label} cell status",
+                )
+                if status == "measured":
+                    acc = cell.get("attacked_accuracy")
+                    require(
+                        isinstance(acc, int | float) and not isinstance(acc, bool) and 0 <= acc <= 1
+                    )
+                    asr = cell.get("attack_success_rate")
+                    if asr is not None:
+                        require(
+                            isinstance(asr, int | float)
+                            and not isinstance(asr, bool)
+                            and 0 <= asr <= 1
+                        )
+                else:
+                    require(cell.get("attacked_accuracy") is None)
+                    require(cell.get("attack_success_rate") is None)
+
+    transfer_matrices = report.get("transfer_matrices")
+    if transfer_matrices is not None:
+        require(isinstance(transfer_matrices, dict), "transfer_matrices must be an object")
+        for key, tm in transfer_matrices.items():
+            check_transfer_matrix(tm, f"transfer_matrices.{key}")
+    elif "transfer_matrix" in report:
+        check_transfer_matrix(report["transfer_matrix"], "transfer_matrix")
+
+    distillation = report.get("distillation")
+    if distillation is not None:
+        require(isinstance(distillation, dict), "distillation must be an object")
+        for temp_key in ("train_temperature", "inference_temperature"):
+            if temp_key in distillation:
+                tval = distillation[temp_key]
+                require(
+                    isinstance(tval, int | float) and not isinstance(tval, bool) and tval > 0,
+                    f"Invalid distillation.{temp_key}",
+                )
+
     return report

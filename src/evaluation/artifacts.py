@@ -8,6 +8,7 @@ import heapq
 import json
 import math
 import os
+import re
 import stat
 import threading
 import time
@@ -35,6 +36,7 @@ REPORTS = {
     "phase1": "sprint8_phase1_report.md",
     "phase2-protocol": "phase2_evaluation_protocol.md",
     "sprint9": "sprint9_report.md",
+    "sprint10": "sprint10_report.md",
     "ember-literature": "literature/anderson_2018_ember.md",
     "cicids-literature": "literature/sharafaldin_2018_cicids2017.md",
 }
@@ -51,6 +53,7 @@ FIGURES = (
     "sprint7_accuracy_vs_eps",
     "sprint7_perturbation_norms",
     "sprint9_adv_training",
+    "sprint10_m3_comparison",
 )
 LIMIT = 2 * 1024 * 1024
 RUN_RESPONSE_LIMIT = 4 * 1024 * 1024
@@ -217,13 +220,17 @@ class ArtifactStore:
                         entries.append((path.name, -1, -1))
             return (tuple(entries),)
 
+        def _sprint_sort_key(path: Path) -> tuple[int, str]:
+            match = re.match(r"defense_sprint(\d+)_", path.name)
+            return (int(match.group(1)) if match else 0, path.name)
+
         def _load() -> dict:
             reports, unavailable, total, truncated = [], 0, 0, False
             paths = (
                 heapq.nlargest(
                     MAX_BATCHES + 1,
                     directory.glob("defense_sprint*.json"),
-                    key=lambda p: p.name,
+                    key=_sprint_sort_key,
                 )
                 if directory.resolve().is_relative_to(self.root)
                 else []
