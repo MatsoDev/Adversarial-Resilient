@@ -1,4 +1,4 @@
-"""Train Sprint 3 baselines on processed feature datasets; no downloads."""
+"""Train baseline classifiers on processed feature datasets; no downloads."""
 
 from __future__ import annotations
 

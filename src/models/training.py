@@ -1,4 +1,4 @@
-"""Reproducible classical/MLP baselines; validation only in Sprint 3.
+"""Reproducible classical and MLP baselines (validation split only).
 
 Never opens the held-out test split. Models and scalers stay outside Git.
 """

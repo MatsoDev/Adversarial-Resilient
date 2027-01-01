@@ -205,14 +205,18 @@ def test_openapi_json_gets_no_store_and_api_csp(client):
     _assert_security_headers(response)
 
 
-def test_dashboard_html_versions_images_and_webp_assets(client):
+def test_dashboard_html_versions_local_assets(client):
     import re
+
+    from api.main import _version_dashboard_html
 
     page = client.get("/dashboard/")
     assert page.status_code == 200
     assert re.search(r'src="arsm-logo\.png\?v=[0-9a-f]{8}"', page.text)
-    webp_matches = re.findall(r'src="(assets/[a-zA-Z0-9._-]+\.webp\?v=[0-9a-f]{8})"', page.text)
-    assert webp_matches
+    assert re.search(r'src="viz-engine\.js\?v=[0-9a-f]{8}"', page.text)
+    assert re.search(r'href="viz\.css\?v=[0-9a-f]{8}"', page.text)
+    missing = _version_dashboard_html(b'<img src="assets/missing.webp">').decode("utf-8")
+    assert missing == '<img src="assets/missing.webp">'
 
 
 def test_unhandled_exception_strips_control_chars_in_log(caplog):

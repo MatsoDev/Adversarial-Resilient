@@ -34,7 +34,6 @@ def _forbidden_imports(source: str, forbidden: set[str]) -> list[str]:
     [
         ("src", {"api", "dashboard", "scripts", "tests"}),
         ("api", {"dashboard"}),
-        ("dashboard", {"api"}),
     ],
 )
 def test_python_layers_follow_dependency_direction(layer, forbidden):
@@ -70,7 +69,7 @@ def _unsafe_np_load_calls(source: str) -> list[str]:
 
 def test_np_load_calls_disable_pickle():
     violations = []
-    for folder in ("src", "api", "dashboard", "scripts"):
+    for folder in ("src", "api", "scripts"):
         for path in sorted((ROOT / folder).rglob("*.py")):
             violations.extend(
                 f"{path.relative_to(ROOT)}: {error}"

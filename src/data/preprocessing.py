@@ -1,4 +1,4 @@
-"""Shared deterministic preprocessing helpers for the Sprint 2 datasets.
+"""Shared deterministic preprocessing helpers for EMBER 2018 v2 and CIC-IDS-2017.
 
 The helpers here are deliberately small and framework-free (numpy, pandas,
 scikit-learn): atomic writes, hashing/manifest utilities, train-only scaler

@@ -155,18 +155,6 @@ def test_cli_reads_predeclared_regularized_trials(tmp_path, monkeypatch):
     assert calls[0]["device"] == "cpu"
 
 
-def test_existing_torch_launcher_rejects_missing_package_without_replacing_torch(tmp_path):
-    import sys
-
-    from scripts import tune_with_existing_torch
-
-    existing = sys.modules["torch"]
-    with pytest.raises(SystemExit) as error:
-        tune_with_existing_torch.main(["--torch-package", str(tmp_path / "missing")])
-    assert error.value.code == 2
-    assert sys.modules["torch"] is existing
-
-
 def test_subset_search_never_opens_test_and_reproduces(ember, tmp_path):
     (ember / "test_X.npy").unlink()
     args = dict(trials=(Trial(hidden=(8,), epochs=2, batch_size=16),), log_mlflow=False)

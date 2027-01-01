@@ -1,4 +1,4 @@
-"""CPU tabular MLP for the Sprint 3 binary EMBER baseline."""
+"""CPU tabular MLP and CNN architectures for binary EMBER classification."""
 
 from __future__ import annotations
 

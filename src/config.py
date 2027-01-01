@@ -20,7 +20,6 @@ EXTERNAL_DIR: Path = DATA_DIR / "external"
 PREDICTION_HISTORY_PATH: Path = EXTERNAL_DIR / "prediction_history.sqlite3"
 
 MODELS_DIR: Path = ROOT / "models"
-NOTEBOOKS_DIR: Path = ROOT / "notebooks"
 DOCS_DIR: Path = ROOT / "docs"
 FIGURES_DIR: Path = DOCS_DIR / "figures"
 RESULTS_DIR: Path = DOCS_DIR / "results"

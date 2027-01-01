@@ -1,4 +1,4 @@
-"""Sprint 4: validation-only search, independent calibration, one-shot test and M1 gate."""
+"""Validation-only search, independent calibration, one-shot test, and M1 freeze gate."""
 
 from __future__ import annotations
 

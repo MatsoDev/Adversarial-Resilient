@@ -1,9 +1,7 @@
-"""FastAPI research artifacts and gated Sprint 4 feature prediction.
+"""FastAPI research artifacts and gated feature prediction.
 
-Later sprints add /attack and /defend endpoints. This module
-establishes the HTTP security baseline all endpoints inherit:
-validated Host headers, no-store/cache-free JSON responses, and standard
-browser security headers.
+Establishes the HTTP security baseline all endpoints inherit: validated Host
+headers, no-store JSON responses, and standard browser security headers.
 """
 
 from __future__ import annotations
@@ -102,7 +100,7 @@ def health() -> dict[str, str]:
 
 def root() -> dict[str, str]:
     """Return a short service message; use /health for the liveness probe."""
-    return {"message": "Adversarial-Resilient API placeholder (Sprint 1). See /health."}
+    return {"message": "Adversarial-Resilient Security Models API. See /health and /dashboard/."}
 
 
 def _is_docs_request(path: str) -> bool:
@@ -152,7 +150,7 @@ def create_app(
     docs_enabled = _env_flag("API_DOCS_ENABLED", default=True)
     app = FastAPI(
         title="Adversarial-Resilient API",
-        version="0.1.0",
+        version="1.0.0",
         docs_url="/docs" if docs_enabled else None,
         redoc_url="/redoc" if docs_enabled else None,
         openapi_url="/openapi.json" if docs_enabled else None,

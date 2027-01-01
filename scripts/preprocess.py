@@ -1,4 +1,4 @@
-"""Reproducible Sprint 2 preprocessing for EMBER2018 and CIC-IDS-2017.
+"""Reproducible preprocessing for EMBER2018 and CIC-IDS-2017.
 
 Examples
 --------

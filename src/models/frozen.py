@@ -1,4 +1,4 @@
-"""Verified, CPU-only Sprint 4 neural bundles and explicit feature representations.
+"""Verified, CPU-only neural bundles and explicit feature representations.
 
 Only operator-controlled local bundles are loaded, never HTTP-supplied paths.
 Hashes detect corruption, not an untrusted publisher: keep models/ trusted.

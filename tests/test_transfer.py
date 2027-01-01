@@ -347,18 +347,3 @@ def test_artifact_store_loads_committed_transfer_reference(transfer_inputs, tmp_
         assert transfers["experiments"] == [report]
         status = client.get("/v1/status").json()
         assert status["transfer_experiments"] == 1
-
-
-def test_summary_is_generated_from_exact_evidence_and_refuses_overwrite(transfer_inputs, tmp_path):
-    from scripts.summarize_attacks import main, summary
-
-    report = run(transfer_inputs)
-    text = summary(transfer_inputs.output)
-    assert report["compatibility_id"] in text
-    assert sha256_file(transfer_inputs.output) in text
-    assert "black-box transfer" in text and "surrogate white-box" in text
-    output = tmp_path / "summary.md"
-    args = ["--input", str(transfer_inputs.output), "--output", str(output)]
-    assert main(args) == 0 and output.read_text() == text
-    with pytest.raises(SystemExit):
-        main(args)

@@ -1,5 +1,5 @@
-"""Demo-era model exports; training/tuning modules expose their own interfaces."""
+"""Demo classifier exports; training and tuning modules expose their own interfaces."""
 
-from src.models.baseline_mlp import BaselineMLP, SmallCNN
+from src.models.baseline_mlp import SmallCNN
 
-__all__ = ["BaselineMLP", "SmallCNN"]
+__all__ = ["SmallCNN"]

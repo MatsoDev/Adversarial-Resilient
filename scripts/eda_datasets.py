@@ -1,4 +1,4 @@
-"""Deterministic EDA for EMBER2018 and CIC-IDS-2017 (Sprint 2).
+"""Deterministic EDA for EMBER2018 and CIC-IDS-2017.
 
 Default outputs:
   docs/results/data_eda.json

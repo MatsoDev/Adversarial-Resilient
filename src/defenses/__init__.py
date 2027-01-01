@@ -1,4 +1,4 @@
-"""Phase 2 defenses and locked evaluation protocol (Sprint 9+)."""
+"""Phase 2 defenses and locked evaluation protocol."""
 
 from src.defenses.adversarial_training import (
     AdversarialTrainer,

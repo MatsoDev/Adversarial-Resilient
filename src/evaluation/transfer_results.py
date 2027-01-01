@@ -1,4 +1,4 @@
-"""Validate the optional Sprint 6 extension without relaxing historical reports."""
+"""Validate transfer-attack report extensions without relaxing historical schemas."""
 
 from __future__ import annotations
 

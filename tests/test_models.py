@@ -1,19 +1,10 @@
-"""Shape/contract tests for the baseline models."""
+"""Shape/contract tests for the demo CNN model."""
 
 from __future__ import annotations
 
 import pytest
 import torch
-from src.models.baseline_mlp import BaselineMLP, SmallCNN
-
-
-def test_baseline_mlp_accepts_flat_and_image_inputs():
-    model = BaselineMLP(input_dim=28 * 28, hidden=16, num_classes=5)
-    flat = model(torch.zeros(3, 28 * 28))
-    images = model(torch.zeros(3, 1, 28, 28))
-    assert tuple(flat.shape) == (3, 5)
-    assert tuple(images.shape) == (3, 5)
-    torch.testing.assert_close(flat, images)
+from src.models.baseline_mlp import SmallCNN
 
 
 def test_small_cnn_output_shape_and_custom_class_count():

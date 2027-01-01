@@ -353,7 +353,7 @@ def test_validator_handles_sprint12_sections_and_rejects_bad_payloads() -> None:
 
 def test_artifacts_registry_and_api_routes_for_sprint12(tmp_path: Path) -> None:
     assert "comparison-v1" in REPORTS
-    assert "sprint12" in REPORTS
+    assert "sprint12" not in REPORTS
     assert "sprint12_ablation" in FIGURES
     assert "sprint12_adaptive_vs_nonadaptive" in FIGURES
 
@@ -364,7 +364,6 @@ def test_artifacts_registry_and_api_routes_for_sprint12(tmp_path: Path) -> None:
         json.dumps(report), encoding="utf-8"
     )
     (docs / "comparison_report_v1.md").write_text("# Comparison Report v1\n", encoding="utf-8")
-    (docs / "sprint12_report.md").write_text("# Sprint 12 report\n", encoding="utf-8")
 
     app = create_app(store=ArtifactStore(docs))
     client = TestClient(app)
@@ -379,7 +378,3 @@ def test_artifacts_registry_and_api_routes_for_sprint12(tmp_path: Path) -> None:
     r_cmp = client.get("/v1/reports/comparison-v1")
     assert r_cmp.status_code == 200
     assert "Comparison Report v1" in r_cmp.json()["content"]
-
-    r_s12 = client.get("/v1/reports/sprint12")
-    assert r_s12.status_code == 200
-    assert "Sprint 12 report" in r_s12.json()["content"]

@@ -680,7 +680,6 @@ def test_detect_unavailable_and_api_artifact_routes_and_limits(
         # Missing artifacts return 503 cleanly.
         assert client.get("/v1/latency").status_code == 503
         assert client.get("/v1/reports/final-threat-analysis").status_code == 503
-        assert client.get("/v1/reports/sprint14").status_code == 503
 
         # Wrong Content-Type -> 415; oversized body -> 413; missing auth -> 401.
         assert client.post("/predict", content=b"{}", headers=auth).status_code == 415
@@ -688,7 +687,7 @@ def test_detect_unavailable_and_api_artifact_routes_and_limits(
         assert client.post("/predict", content=oversized, headers=json_headers).status_code == 413
         assert client.post("/detect", content=det_body).status_code == 401
 
-    # Live repo artifact store exposes defenses, latency, final threat analysis, and sprint14.
+    # Live repo artifact store exposes defenses, latency, and final threat analysis.
     with TestClient(create_app(history_path=tmp_path / "live.sqlite3")) as client:
         defenses = client.get("/v1/defenses")
         assert defenses.status_code == 200
@@ -704,7 +703,3 @@ def test_detect_unavailable_and_api_artifact_routes_and_limits(
         assert threat.json()["id"] == "final-threat-analysis"
         assert "92.5778%" in threat.json()["content"]
         assert "11.4" in threat.json()["content"]
-
-        s14 = client.get("/v1/reports/sprint14")
-        assert s14.status_code == 200
-        assert s14.json()["id"] == "sprint14"

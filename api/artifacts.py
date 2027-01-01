@@ -1,4 +1,4 @@
-"""Read-only Sprint 3 API. All file identifiers are allowlisted by the store."""
+"""Read-only research artifact API. All file identifiers are allowlisted by the store."""
 
 from fastapi import APIRouter, HTTPException
 from src.evaluation.artifacts import ArtifactStore, ArtifactUnavailable

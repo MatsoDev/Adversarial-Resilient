@@ -186,24 +186,6 @@ def test_fresh_checkout_reference_results_and_local_dedup(tmp_path):
     assert len(store.runs()["runs"]) == 4
 
 
-def test_models_page_renders_measured_results(trained, monkeypatch):
-    pytest.importorskip("streamlit", reason="Optional legacy dependencies unavailable")
-    import dashboard.client as client
-    from streamlit.testing.v1 import AppTest
-
-    docs, result = trained
-    monkeypatch.setattr(client, "fetch_json", lambda url, endpoint: ArtifactStore(docs).runs())
-    app = AppTest.from_file(
-        str(Path(__file__).resolve().parents[1] / "dashboard/app.py"), default_timeout=15
-    ).run()
-    app.radio[0].set_value("Models").run()
-    assert not app.exception
-    assert app.metric[0].value == f"{result['runs'][0]['metrics']['accuracy']:.2%}"
-    app.selectbox[1].set_value("mlp").run()
-    assert not app.exception
-    assert any(h.value == "MLP learning curve" for h in app.subheader)
-
-
 def test_mlflow_run_and_checkpoint_written(processed, tmp_path):
     import os
 

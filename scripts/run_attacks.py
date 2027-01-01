@@ -1,4 +1,4 @@
-"""Run offline Sprint 5 attacks; frozen baseline required by default.
+"""Run offline feature-space attacks; frozen baseline required by default.
 
 Explicit candidate mode accepts only verified full-data blocked candidates and
 their operating-validation rows. It does not freeze a model or enable prediction.

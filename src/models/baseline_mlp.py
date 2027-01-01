@@ -1,25 +1,9 @@
-"""MNIST demo classifiers; trained tabular architectures live in src.models.tabular."""
+"""MNIST SmallCNN demo classifier; trained tabular models live in src.models.tabular."""
 
 from __future__ import annotations
 
 import torch
 from torch import nn
-
-
-class BaselineMLP(nn.Module):
-    """Simple 2-layer MLP for 28x28 inputs (MNIST) or flat feature vectors."""
-
-    def __init__(self, input_dim: int = 28 * 28, hidden: int = 256, num_classes: int = 10) -> None:
-        super().__init__()
-        self.net = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(input_dim, hidden),
-            nn.ReLU(),
-            nn.Linear(hidden, num_classes),
-        )
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.net(x)
 
 
 class SmallCNN(nn.Module):
