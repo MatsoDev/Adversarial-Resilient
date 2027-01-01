@@ -8,7 +8,7 @@ Run commands from the repository root. See [configuration](configuration.md) for
 
 - **OS / Python:** Linux or Windows; Python **3.11 or 3.12 only** (CPU `torch`/`torchvision` pins have no native macOS wheels on the configured index).
 - **Disk:** ~3 GB for `.venv` + MNIST demo; full dataset storage estimates are in the [data guide](data/README.md).
-- **Optional tools:** GNU Make, Node **20+** (`make js-check`, `make js-test`), Node **22+** (headless Chromium E2E).
+- **Optional tools:** GNU Make.
 
 ```bash
 # Linux with Make (PY=python3.11 or PY=python3.12)
@@ -28,25 +28,22 @@ Activate with `source .venv/bin/activate` (Linux) or `.\.venv\Scripts\Activate.p
 | `make format` | Rewrite files with `ruff format` |
 | `make check` | `make lint` + `pytest` |
 | `make coverage` | Pytest with line/branch coverage (`fail_under = 85%`) |
-| `make js-check` | `node --check` over `dashboard/web/*.js` |
-| `make js-test` | Node helper tests with coverage |
 | `make security` | `pip-audit` (waives unfixed `pillow==13.0.0` `CVE-2026-137940`) + `bandit -ll` |
-| `node tests/e2e/verify_dashboard.mjs http://127.0.0.1:8000` | Headless Chromium CDP checks against a running server (Node 22+) |
 | `make clean` | Delete `.pytest_cache`, `.ruff_cache`, `.mypy_cache`, `__pycache__` (keeps `mlruns/`) |
 
 Without Make: `python -m ruff check src scripts tests api`, `python -m ruff format --check src scripts tests api`, `python -m pytest`. See [testing](testing.md) for focused runs and skip reasons.
 
-## Run API & Dashboard
+## Run API
 
 ```bash
-# Option A: port 8000 (Linux/Windows; keep --no-proxy-headers --no-server-header)
-.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-server-header
+# Option A: Make shortcut (port 8000; keeps --no-proxy-headers --no-server-header)
+make serve
 
-# Option B: port 8501 (Make shortcut)
-make dashboard
+# Option B: direct Uvicorn (Linux/Windows)
+.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-server-header
 ```
 
-Open **`http://127.0.0.1:8000/dashboard/`** (confirm **`v1.0.0 · Sprint 16`**). Native Uvicorn does **not** load `.env` automatically; export env vars or pass `--env-file .env`. Optional MLflow UI (`mlflow==3.19.0` requires explicit opt-in for local file stores):
+Open **`http://127.0.0.1:8000/docs`** for OpenAPI documentation. Native Uvicorn does **not** load `.env` automatically; export env vars or pass `--env-file .env`. Optional MLflow UI (`mlflow==3.19.0` requires explicit opt-in for local file stores):
 
 ```bash
 MLFLOW_ALLOW_FILE_STORE=true .venv/bin/python -m mlflow ui --host 127.0.0.1 --port 5000 --backend-store-uri ./mlruns

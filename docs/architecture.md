@@ -6,7 +6,7 @@ Dataset preprocessing, baseline training/tuning, gated feature inference, offlin
 
 ```mermaid
 flowchart LR
-    Browser[HTML/SVG dashboard in browser] -->|same-origin HTTP| API[FastAPI]
+    Client[HTTP API client] -->|loopback HTTP| API[FastAPI]
     API --> Store[src/evaluation/artifacts.py]
     Store --> Docs[Committed JSON/MD/PNG evidence]
     API -->|authenticated metadata / prediction| Frozen[src/models/frozen.py]
@@ -24,7 +24,7 @@ flowchart LR
     Attacks --> Docs
 ```
 
-FastAPI serves static HTML/CSS/pure-SVG assets under `dashboard/web/` at `/dashboard/` with zero frontend build step and strict self-only CSP. The browser never reads local arrays or checkpoints.
+FastAPI serves JSON research artifacts and gated prediction/detection endpoints under strict HTTP security headers (the former `dashboard/web/` UI has been removed).
 
 | Layer | Responsibilities |
 |---|---|
@@ -34,10 +34,10 @@ FastAPI serves static HTML/CSS/pure-SVG assets under `dashboard/web/` at `/dashb
 | Attacks | `src/attacks/`: `runner.py` (ART), `constraints.py` (scalar policy projection), `experiment.py` (offline gates), `examples.py`, `transfer.py`, `dataset.py` |
 | Defenses | `src/defenses/`: `protocol.py`, `integrity.py`, `adversarial_training.py`, `ensemble.py`, `distillation.py`, `sanitizer.py`, `detector.py`, `pipeline.py` |
 | Evaluation | `src/evaluation/`: `binary.py`, `attacks.py`, `attack_results.py`, `defense_results.py`, `transfer_results.py`, `threat_context.py`, `prediction_history.py` (SQLite), `pdf_report.py` (`%PDF-1.4`), `artifacts.py` |
-| HTTP | `api/main.py` (app factory, middleware, `/dashboard/`), `api/artifacts.py` (read-only `/v1/*`), `api/prediction.py` (bearer-gated `/v1/baseline`, `/predict`, `/detect`, `/upload`, `/history`, `/report`) |
+| HTTP | `api/main.py` (app factory, middleware), `api/artifacts.py` (read-only `/v1/*`), `api/prediction.py` (bearer-gated `/v1/baseline`, `/predict`, `/detect`, `/upload`, `/history`, `/report`) |
 | CLIs | `scripts/`: `setup_environment.py`, `art_quickstart.py`, `preprocess.py`, `eda_datasets.py`, `train_baselines.py`, `tune_baseline.py`, `run_attacks.py`, `generate_adversarial_dataset.py`, `run_defense_pipeline.py`, `run_sprint10_defenses.py`, `run_sprint11_defenses.py`, `run_sprint12_ablation.py`, `benchmark_inference.py`, `generate_training_demo.py` |
 
-See component READMEs: [API](../api/README.md), [Dashboard](../dashboard/README.md), [Data](../src/data/README.md), [Models](../src/models/README.md), [Attacks](../src/attacks/README.md), [Evaluation](../src/evaluation/README.md), [Defenses](../src/defenses/README.md).
+See component READMEs: [API](../api/README.md), [Data](../src/data/README.md), [Models](../src/models/README.md), [Attacks](../src/attacks/README.md), [Evaluation](../src/evaluation/README.md), [Defenses](../src/defenses/README.md).
 
 ## Key Flows
 
@@ -54,8 +54,7 @@ See component READMEs: [API](../api/README.md), [Dashboard](../dashboard/README.
 
 ## Architectural Rules
 
-1. `src/` never imports `api/`, `dashboard/`, `scripts/`, or `tests/`.
-2. `api/` and `dashboard/` never import each other (HTTP only).
-3. Paths/constants come from `src/config.py`; seeds from `src/utils/seed.py`; shared sampling from `src/models/sampling.py`.
-4. Python `3.11–3.12` only; CPU-compatible defaults; public feature datasets only (no live malware).
-5. Static boundaries, docs reachability, and ignore policy are enforced by `tests/test_architecture.py`, `tests/test_docs_links.py`, and `tests/test_repository_hygiene.py`.
+1. `src/` never imports `api/`, `scripts/`, or `tests/`.
+2. Paths/constants come from `src/config.py`; seeds from `src/utils/seed.py`; shared sampling from `src/models/sampling.py`.
+3. Python `3.11–3.12` only; CPU-compatible defaults; public feature datasets only (no live malware).
+4. Static boundaries, docs reachability, and ignore policy are enforced by `tests/test_architecture.py`, `tests/test_docs_links.py`, and `tests/test_repository_hygiene.py`.

@@ -46,7 +46,6 @@ def test_runtime_files_are_ignored_but_source_templates_and_evidence_are_not(tmp
         "data/external/.gitkeep",
         "models/.gitkeep",
         "src/models/sampling.py",
-        "dashboard/web/index.html",
         "docs/results/baseline_reference.json",
         "docs/results/art_quickstart_results.json",
         "docs/data/manifests/ember2018.json",

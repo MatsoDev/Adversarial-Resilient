@@ -1,6 +1,6 @@
 # AGENTS.md — repository map
 
-Adversarial-Resilient Security Models (ARSM): defensive ML research on EMBER2018 static malware detection (with CIC-IDS-2017 preprocessing/EDA retained) covering baselines, constrained feature-space adversarial attacks (FGSM/PGD/CW-L2), surrogate transfer evaluation, and multi-stage defenses (Sprints 9–12). Release **`v1.0.0 · Sprint 16`** (`dashboard/web/release.js`) is served by FastAPI at `/dashboard/` as a bilingual (EN/AR RTL) pure-HTML/CSS/SVG workbench under strict self-only CSP.
+Adversarial-Resilient Security Models (ARSM): defensive ML research on EMBER2018 static malware detection (with CIC-IDS-2017 preprocessing/EDA retained) covering baselines, constrained feature-space adversarial attacks (FGSM/PGD/CW-L2), surrogate transfer evaluation, and multi-stage defenses (Sprints 9–12). FastAPI serves read-only `/v1/*` research artifacts, `/detect`, and token-gated frozen-model prediction endpoints (the former `/dashboard/` UI has been removed).
 
 **Current research state:** M1 is **blocked** (`92.5778%` GPU / `92.18%` extended / `90.9467%` CPU operating-validation `< 93%`; official `200,000`-row EMBER2018 test split unopened). Phase 2 artifacts are `candidate_exploratory` (`baseline_frozen: false`). M4 is **`below_target`** (`91%`). Real black-box transfer is pending. `Alert ≠ Malware`, `unavailable != clean`, feature-space only. `POST /predict`, `POST /upload`, and `GET /v1/baseline` enforce `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
 
@@ -8,7 +8,7 @@ Adversarial-Resilient Security Models (ARSM): defensive ML research on EMBER2018
 
 1. [`README.md`](README.md) — overview, quick start, status.
 2. [`docs/README.md`](docs/README.md) — documentation index (every surviving doc is linked here).
-3. [`docs/development.md`](docs/development.md) — setup, verification, API/dashboard, `curl` checks, troubleshooting.
+3. [`docs/development.md`](docs/development.md) — setup, verification, API serving, `curl` checks, troubleshooting.
 4. [`docs/how_to_reproduce.md`](docs/how_to_reproduce.md) — clean-checkout reproduction of tests, attacks, defenses, and latency benchmarks.
 5. [`docs/configuration.md`](docs/configuration.md) — env vars and dataset resolution.
 6. [`docs/testing.md`](docs/testing.md) — test layout, conventions, optional real-data checks.
@@ -28,26 +28,22 @@ make test                         # pytest (synthetic fixtures; no datasets need
 make coverage                     # pytest + line/branch coverage (85% floor)
 make check                        # lint + test
 make security                     # pip-audit + bandit -ll
-make js-check                     # node --check over dashboard/web/*.js
-make js-test                      # Node helper tests with coverage
 make demo                         # scripts/art_quickstart.py --fast (MNIST)
 make data / make data-smoke / make eda
-make dashboard                    # FastAPI + HTML dashboard on 127.0.0.1:8501
-python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
-node tests/e2e/verify_dashboard.mjs http://127.0.0.1:8000
+make serve                        # FastAPI API on 127.0.0.1:8000
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-server-header
 python -m scripts.generate_training_demo
 python -m pytest tests/test_architecture.py tests/test_docs_links.py tests/test_repository_hygiene.py tests/test_results_docs_consistency.py -q
 ```
 
-CI (`.github/workflows/ci.yml`) runs `make lint`, `make js-check`, `make js-test`, `make coverage` (Python 3.11/3.12), `make security`, and Node 22 headless Chromium E2E.
+CI (`.github/workflows/ci.yml`) runs `make lint`, Sprint 14 regression fixtures, `make coverage` (Python 3.11/3.12), and `make security`.
 
 ## Architectural & Security Rules
 
-- **Dependency direction:** `api/`, `dashboard/`, `scripts/`, `tests/` may import `src/`; `src/` must never import them. `api/` and `dashboard/` do not import each other.
+- **Dependency direction:** `api/`, `scripts/`, `tests/` may import `src/`; `src/` must never import them.
 - **Paths & seeds:** `src/config.py` and `src/utils/seed.py`. **Shared sampling:** `src/models/sampling.py`.
 - **Canonical placement:** reusable library code → `src/<concern>/`; runnable CLIs → `scripts/`; flat tests → `tests/test_<area>.py` (use `tmp_path`); docs → `docs/` (linked from `docs/README.md`).
-- **UI & CSP (`dashboard/web/`):** Pure HTML/CSS/JS + pure-SVG empirical charts (plus one 2D `<canvas>` bar chart on `research.html`; no Canvas 3D, no WebGL, no `assets/` illustrations, no `visuals.css`, no external URLs/CDNs, no inline `<script>`/`<style>`/`style="..."`/`on*=`, no hard-coded hex/rgb/hsl outside `theme.css`). Every JS button has `type="button"`. Maintain ARIA labels, keyboard controls, and `prefers-reduced-motion`.
-- **No legacy UI/extras:** Do not reintroduce Streamlit (`dashboard/app.py`), `requirements-legacy.txt`, `requirements-cleverhans.txt`, `notebooks/`, or container/Compose configuration (`Dockerfile`, `docker-compose.yml`).
+- **No legacy UI/extras:** The former `dashboard/` UI, Streamlit (`dashboard/app.py`), `requirements-legacy.txt`, `requirements-cleverhans.txt`, `notebooks/`, and container/Compose configuration (`Dockerfile`, `docker-compose.yml`) are removed/excluded.
 - **Docs integrity:** `tests/test_docs_links.py` enforces valid relative links and 100% reachability from `docs/README.md`. `tests/test_results_docs_consistency.py` guards measured tables in `docs/sprint{9,10,11,13}_report.md` and `docs/comparison_report_v1.md`.
 
 ## Hard Constraints

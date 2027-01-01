@@ -20,7 +20,6 @@ DOCS = ROOT / "docs"
 
 COMPONENT_READMES = [
     ROOT / "api/README.md",
-    ROOT / "dashboard/README.md",
     *sorted((ROOT / "src").rglob("README.md")),
 ]
 MARKDOWN_FILES = sorted(

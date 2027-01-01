@@ -1,6 +1,6 @@
 # api/ — FastAPI Service
 
-Serves read-only research artifacts, the bilingual HTML/CSS/pure-SVG dashboard (`/dashboard/`), standalone adversarial detection (`/detect`), and token-gated frozen-model feature inference (`/predict`, `/upload`, `/history`, `/report`). Training, attack generation, and defense fitting run offline only.
+Serves read-only research artifacts, standalone adversarial detection (`/detect`), and token-gated frozen-model feature inference (`/predict`, `/upload`, `/history`, `/report`). Training, attack generation, and defense fitting run offline only.
 
 ## Run Locally
 
@@ -8,15 +8,14 @@ Serves read-only research artifacts, the bilingual HTML/CSS/pure-SVG dashboard (
 .venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload --no-proxy-headers --no-server-header
 ```
 
-Open <http://localhost:8000/dashboard/>. Native Uvicorn does **not** load `.env` automatically; export variables or pass `--env-file .env`. See [configuration](../docs/configuration.md) and [development & curl checks](../docs/development.md#quick-api-verification-curl).
+Open <http://127.0.0.1:8000/docs> for OpenAPI documentation. Native Uvicorn does **not** load `.env` automatically; export variables or pass `--env-file .env`. See [configuration](../docs/configuration.md) and [development & curl checks](../docs/development.md#quick-api-verification-curl).
 
 ## Endpoints
 
 | Method | Path | Auth | Contract |
 |---|---|---|---|
 | `GET` | `/health` | No | `{"status":"ok"}` (liveness only) |
-| `GET` | `/` | No | Retained API root JSON; use `/dashboard/` for UI |
-| `GET` | `/dashboard/` | No | HTML dashboard and local CSS/JS assets (self-only CSP) |
+| `GET` | `/` | No | Service message JSON; see `/health` and `/docs` |
 | `GET` | `/v1/datasets/{name}` | No | Manifest/EDA summary, SHA-256, `local_verification: "not_checked"` |
 | `GET` | `/v1/runs` | No | Validated baseline comparison runs (`4 MiB` aggregate cap) |
 | `GET` | `/v1/status` | No | Live artifact-driven research-maturity flags |
@@ -80,4 +79,4 @@ Reuses bearer auth, rate limit, `Content-Type`, and `2 MiB` / `15 s` limits (`mo
 
 - Default `API_ALLOWED_HOSTS`: `localhost,127.0.0.1,api,testserver`. No CORS grant, conditional HSTS, suppressed `Server` header, generic `500` JSON.
 - Loopback-first deployment only; shared exposure requires TLS, multi-user auth, and distributed rate limiting. See [SECURITY_AUDIT.md](../docs/security/SECURITY_AUDIT.md).
-- Regression suites: `tests/test_api_security.py`, `test_artifact_security.py`, `test_prediction_streaming.py`, `test_sprint4.py`, `test_sprint14_e2e_fixtures.py`, `test_html_dashboard.py`, `test_training_demo.py`.
+- Regression suites: `tests/test_api_security.py`, `test_artifact_security.py`, `test_prediction_streaming.py`, `test_sprint4.py`, `test_sprint14_e2e_fixtures.py`, `test_training_demo.py`.

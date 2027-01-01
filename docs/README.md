@@ -3,7 +3,7 @@
 | Task | Guides |
 |---|---|
 | Start & run locally | [Quick start](../README.md#quick-start) · [Development & ops](development.md) · [How to reproduce](how_to_reproduce.md) · [Configuration](configuration.md) |
-| Architecture & conventions | [Architecture](architecture.md) · [Project structure](project-structure.md) · [Testing](testing.md) · [Design system](../DESIGN.md) · [Contributing](../CONTRIBUTING.md) · [Agent map](../AGENTS.md) |
+| Architecture & conventions | [Architecture](architecture.md) · [Project structure](project-structure.md) · [Testing](testing.md) · [Contributing](../CONTRIBUTING.md) · [Agent map](../AGENTS.md) |
 | Current status & decisions | [Progress](progress.md) · [Decisions (ADRs)](DECISIONS.md) · [Security audit](security/SECURITY_AUDIT.md) |
 | Data & background | [Data guide](data/README.md) · [EMBER feature layout](data/ember_feature_layout.md) · [EDA report](data/eda_report.md) · [Literature notes](literature/README.md) |
 | Threat model & scope | [Threat model v1.0](threat_model_v1.0.md) · [Final threat analysis](security/final_threat_analysis.md) · [Feature feasibility](feature_feasibility.md) · [Reviewed scalar policy](sprint8_reviewed_scalar_policy.json) |
@@ -11,8 +11,7 @@
 
 ## Component References
 
-[API](../api/README.md) · [Dashboard](../dashboard/README.md) ·
-[Data](../src/data/README.md) · [Models](../src/models/README.md) ·
+[API](../api/README.md) · [Data](../src/data/README.md) · [Models](../src/models/README.md) ·
 [Attacks](../src/attacks/README.md) · [Evaluation](../src/evaluation/README.md) ·
 [Defenses](../src/defenses/README.md)
 

@@ -6,26 +6,24 @@ Placement reference for contributors and coding agents. See [docs index](README.
 
 ```text
 Adversarial-Resilient/
-├── README.md, AGENTS.md, DESIGN.md, CONTRIBUTING.md, LICENSE
+├── README.md, AGENTS.md, CONTRIBUTING.md, LICENSE
 ├── Makefile, pyproject.toml, .env.example
 ├── requirements.txt, requirements-dev.txt, requirements-security.txt, requirements-torch.txt
 ├── .github/workflows/ci.yml
 ├── api/
-│   ├── main.py                  # app factory, security middleware, /dashboard mount
+│   ├── main.py                  # app factory, security middleware
 │   ├── artifacts.py             # read-only /v1/* routes
 │   └── prediction.py            # bearer-gated /v1/baseline, /predict, /detect, /upload, /history, /report
-├── dashboard/
-│   └── web/                     # pure HTML/CSS/JS/SVG dashboard, theme.css, viz-engine.js, locale.js, arsm-logo.png
-├── src/                         # shared library (never imports api/dashboard/scripts/tests)
+├── src/                         # shared library (never imports api/scripts/tests)
 │   ├── config.py                # central paths, SEED=42, dataset resolvers
 │   ├── utils/seed.py            # deterministic Python/NumPy/torch seeding
 │   ├── data/                    # ember.py, cicids2017.py, preprocessing.py, loader.py
 │   ├── models/                  # tabular.py, sampling.py, training.py, tuning.py, frozen.py, export.py
 │   ├── attacks/                 # runner.py, constraints.py, experiment.py, examples.py, transfer.py, dataset.py
 │   ├── defenses/                # protocol.py, integrity.py, adversarial_training.py, ensemble.py, distillation.py, sanitizer.py, detector.py, pipeline.py
-│   └── evaluation/              # binary.py, attacks.py, attack_results.py, defense_results.py, transfer_results.py, threat_context.py, prediction_history.py, pdf_report.py, artifacts.py
+│   └── evaluation/              # binary.py, attacks.py, attack_results.py, defense_results.py, transfer_results.py, threat_context.py, prediction_history.py, pdf_report.py, figures.py, artifacts.py
 ├── scripts/                     # runnable operator CLIs (setup, demo, preprocess, eda, train, tune, attacks, defenses, benchmark, training_demo)
-├── tests/                       # flat pytest suite + tests/js/ + tests/e2e/verify_dashboard.mjs
+├── tests/                       # flat pytest suite
 ├── docs/
 │   ├── data/                    # guide, ember_feature_layout.md, generated eda_report.md & manifests/
 │   ├── data_cards/              # ember2018.md, cicids2017.md, adversarial_ember_v1.md
@@ -34,7 +32,7 @@ Adversarial-Resilient/
 │   ├── presentation/            # slides_outline.md, demo_script_10min.md, defense_qa_guide.md
 │   ├── security/                # SECURITY_AUDIT.md, final_threat_analysis.md
 │   ├── thesis/                  # 8-chapter thesis draft
-│   ├── figures/                 # committed reference PNGs & dashboard screenshots
+│   ├── figures/                 # 18 curated publication PNGs + arsm-logo.png
 │   └── results/                 # committed measured JSON evidence (baselines/ & attacks/ ignored)
 ├── data/                        # ignored runtime data (raw/, processed/, adversarial/, external/)
 └── models/                      # ignored checkpoints/bundles (.gitkeep only)
@@ -49,8 +47,7 @@ Adversarial-Resilient/
 | `src/attacks/` | Offline attack adapters, scalar projection, transfer, dataset generation | HTTP execution or PE rewriting |
 | `src/defenses/` | Locked Phase 2 protocol, bundle integrity, AT/ensemble/distillation/sanitizer/detector/pipeline | HTTP transport |
 | `src/evaluation/` | Metrics, validators, SQLite history, PDF export, shared figure renderer (`figures.py`), bounded artifact readers | Model training |
-| `api/` | Routing, auth, rate limits, CSP/headers, static serving | Training or data processing |
-| `dashboard/web/` | Pure HTML/CSS/SVG UI, EN/AR RTL, same-origin HTTP calls | Build step, CDNs, local array/model loads |
+| `api/` | Routing, auth, rate limits, CSP/headers | Training or data processing |
 | `scripts/` | Operator CLIs (`python -m scripts.<name>` for Sprints 9–13) | Shared library APIs |
 | `tests/` | Flat `test_<area>.py`, synthetic fixtures, `tmp_path` outputs | Mutating `docs/` |
 | `docs/` | Indexed guides, ADRs, reports, model/data cards, committed evidence | Datasets, weights, secrets |
@@ -67,7 +64,7 @@ Adversarial-Resilient/
 
 ## Conventions
 
-- `src/` never imports `api/`, `dashboard/`, `scripts/`, or `tests/`; `api/` and `dashboard/` communicate via HTTP only.
+- `src/` never imports `api/`, `scripts/`, or `tests/`.
 - Ruff (`line-length = 100`), `snake_case` Python modules, `lower_snake_case.md` new docs (preserve existing names), logging instead of `print` in library code.
 - Link every new doc under `docs/` from `docs/README.md` (`tests/test_docs_links.py`).
 - `make clean` clears caches (`.pytest_cache`, `.ruff_cache`, `.mypy_cache`, `__pycache__`) and preserves `mlruns/`.

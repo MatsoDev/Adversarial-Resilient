@@ -1,4 +1,4 @@
-.PHONY: setup lint format format-check js-check js-test test coverage security check demo dashboard data data-smoke eda clean
+.PHONY: setup lint format format-check test coverage security check demo serve data data-smoke eda clean
 
 PY ?= python
 VENV ?= .venv
@@ -32,12 +32,6 @@ format:
 format-check:
 	$(PYTHON) -m ruff format --check $(TARGETS)
 
-js-check:
-	@for file in dashboard/web/*.js; do node --check "$$file" || exit 1; done
-
-js-test:
-	node --test --experimental-test-coverage --test-coverage-lines=75 tests/js/*.test.mjs
-
 test:
 	$(PYTHON) -m pytest
 
@@ -49,7 +43,7 @@ coverage:
 # Dependency and static security checks (also run in CI).
 # CVE-2026-137940 (Pillow==13.0.0 ImageMath DIV_I/MOD_I SIGFPE on mode-I TIFF)
 # has no upstream fix (`Fix Versions: none`) and PIL/ImageMath is unreachable
-# in API/dashboard paths. Remove `--ignore-vuln` once an upstream fix releases.
+# in API paths. Remove `--ignore-vuln` once an upstream fix releases.
 security:
 	$(PYTHON) -m pip_audit -r requirements-dev.txt --progress-spinner off --ignore-vuln CVE-2026-137940
 	$(PYTHON) -m bandit -q -r src scripts api -ll
@@ -59,8 +53,8 @@ check: lint test
 demo:
 	$(PYTHON) scripts/art_quickstart.py --fast
 
-dashboard:
-	$(PYTHON) -m uvicorn api.main:app --host 127.0.0.1 --port 8501 --no-proxy-headers --no-server-header
+serve:
+	$(PYTHON) -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-server-header
 
 data:
 	$(PYTHON) scripts/preprocess.py --dataset all

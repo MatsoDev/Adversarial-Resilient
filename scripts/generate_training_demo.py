@@ -1,4 +1,4 @@
-"""Offline educational training trace generator for the dashboard demo.
+"""Offline educational training trace generator.
 
 Produces a compact, deterministic JSON trace capturing a real CPU ``TabularMLP``
 before training, during a short mini-batch training loop, and after training on
@@ -607,7 +607,7 @@ def generate_training_trace(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Generate an offline educational TabularMLP training trace JSON for /dashboard/."
+        description="Generate an offline educational TabularMLP training trace JSON."
     )
     parser.add_argument(
         "--output",

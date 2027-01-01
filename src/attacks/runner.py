@@ -179,7 +179,7 @@ def generate(model, raw, y, mean, scale, policy, config, *, library="ART", seed=
         for _ in range(1 if config.attack == "FGSM" else config.iterations):
             result = project(attack.generate(result, y=y, mask=policy.mask))
         return result
-    # Optional imports are never made by API/dashboard startup.
+    # Optional imports are never made by API startup.
     from cleverhans.torch.attacks.carlini_wagner_l2 import carlini_wagner_l2
     from cleverhans.torch.attacks.fast_gradient_method import fast_gradient_method
     from cleverhans.torch.attacks.projected_gradient_descent import projected_gradient_descent

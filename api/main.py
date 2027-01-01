@@ -6,7 +6,6 @@ headers, no-store JSON responses, and standard browser security headers.
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 import re
@@ -14,8 +13,6 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
-from src.config import ROOT
 from src.evaluation.artifacts import ArtifactStore
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -29,44 +26,6 @@ logger = logging.getLogger(__name__)
 DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "api", "testserver")
 DOC_PATHS = ("/docs", "/redoc")
 _TRUTHY = {"1", "true", "yes", "on"}
-_DASHBOARD_DIR = ROOT / "dashboard" / "web"
-_LOCAL_ASSET_RE = re.compile(
-    r'(?P<attr>\b(?:href|src))="(?P<name>(?:assets/)?[a-zA-Z0-9._-]+\.(?:css|js|png|webp|svg))"'
-)
-_ASSET_HASH_CACHE: dict[str, tuple[int, int, str]] = {}
-
-
-def _asset_version(name: str) -> str | None:
-    """Return an 8-char SHA-256 tag for a local dashboard asset."""
-    root = _DASHBOARD_DIR.resolve()
-    path = (root / name).resolve()
-    if not path.is_relative_to(root):
-        return None
-    try:
-        stat = path.stat()
-    except OSError:
-        return None
-    cached = _ASSET_HASH_CACHE.get(name)
-    if cached and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
-        return cached[2]
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()[:8]
-    _ASSET_HASH_CACHE[name] = (stat.st_mtime_ns, stat.st_size, digest)
-    return digest
-
-
-def _version_dashboard_html(body: bytes) -> bytes:
-    """Append ``?v=<hash>`` to local CSS/JS links so cached assets never go stale."""
-
-    def _replace(match: re.Match[str]) -> str:
-        name = match.group("name")
-        version = _asset_version(name)
-        if not version:
-            return match.group(0)
-        return f'{match.group("attr")}="{name}?v={version}"'
-
-    return _LOCAL_ASSET_RE.sub(_replace, body.decode("utf-8")).encode("utf-8")
-
-
 _FALSEY = {"0", "false", "no", "off"}
 
 
@@ -100,7 +59,7 @@ def health() -> dict[str, str]:
 
 def root() -> dict[str, str]:
     """Return a short service message; use /health for the liveness probe."""
-    return {"message": "Adversarial-Resilient Security Models API. See /health and /dashboard/."}
+    return {"message": "Adversarial-Resilient Security Models API. See /health and /docs."}
 
 
 def _is_docs_request(path: str) -> bool:
@@ -167,33 +126,12 @@ def create_app(
     if detector_dir is not None:
         prediction_options["detector_dir"] = detector_dir
     app.include_router(prediction_router(**prediction_options))
-    app.mount("/dashboard", StaticFiles(directory=_DASHBOARD_DIR, html=True), name="dashboard")
 
     @app.middleware("http")
     async def security_headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         response = await call_next(request)
-        if (
-            request.method == "GET"
-            and request.url.path.startswith("/dashboard/")
-            and request.url.path.endswith(("/", ".html"))
-            and response.status_code == 200
-            and response.headers.get("content-type", "").startswith("text/html")
-        ):
-            chunks = [chunk async for chunk in response.body_iterator]
-            body = _version_dashboard_html(b"".join(chunks))
-            new_response = Response(
-                content=body,
-                status_code=response.status_code,
-                media_type=response.media_type,
-            )
-            new_response.raw_headers = [
-                (k, v)
-                for k, v in response.raw_headers
-                if k.lower() not in {b"content-length", b"etag"}
-            ] + [(b"content-length", str(len(body)).encode("latin-1"))]
-            response = new_response
         _add_security_headers(
             response,
             docs_request=(
@@ -203,14 +141,6 @@ def create_app(
             ),
             https=request.url.scheme == "https",
         )
-        if request.url.path.startswith("/dashboard/"):
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'none'; script-src 'self'; style-src 'self'; "
-                "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
-                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-            )
-            if response.status_code == 200 and not request.url.path.endswith(("/", ".html")):
-                response.headers["Cache-Control"] = "public, max-age=3600"
         return response
 
     app.add_exception_handler(Exception, _unhandled_exception)

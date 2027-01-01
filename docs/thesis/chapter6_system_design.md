@@ -47,16 +47,9 @@ Post-Sprint-14 commit `7f26982` addressed three subtle operational correctness r
 - **Backward-compatible `/history` filtering & pagination:** Calling `GET /history` with no query params preserves the legacy shape `{"batches": [...]}`. Supplying `limit` (`1–100`), `offset` (`≥ 0`), `model_version`, or `detector_flag` returns `{batches, total, limit, offset}` where SQL `NULL` / absent `detector_flag` never matches `false` (`unavailable != clean`).
 - **Stdlib `%PDF-1.4` & CSV export (`src/evaluation/pdf_report.py`):** Zero third-party PDF dependencies. Generates paginated `%PDF-1.4` binaries with exact `xref` byte offsets, ASCII sanitization, control-character neutralization, and escaped string literals (`\\`, `\(`, `\)`). Both `?format=csv` (with `_csv_safe` formula neutralization) and `?format=pdf` share `history_report_rows()`, guaranteeing verbatim row agreement; invalid formats return HTTP `422`.
 
-## 6.5 Bilingual Plain HTML/CSS/JS Dashboard
+## 6.5 Former Dashboard UI (Removed)
 
-`dashboard/web/` serves an accessible, framework-free UI in **English and Modern Standard Arabic (RTL, ADR-12)** (`locale.js`), covering the Phase 1 journey (`index.html`), educational training demo (`training-demo.html`), attack explorer (`attacks.html`), transfer & realism view (`transfer.html`), defense pipeline/ablation/latency view (`defenses.html`), and research/upload/history/detect view (`research.html`).
-- **Strict CSP:** `script-src 'self'`, zero inline scripts/styles, `frame-ancestors 'none'`, HTML escaping (`esc()`), DOM-only Markdown rendering restricting links to `https://github.com`, and `?v=<hash>` cache-busting on local static assets.
-- **UI design & retirement of legacy UI:** Plain HTML/CSS/pure-SVG dashboard under strict self-only CSP (`theme.css` tokens, zero inline scripts/styles, zero external CDNs). Legacy Streamlit UI is retired.
-- **UI release note:** `dashboard/web/release.js` publishes **`v1.0.0 · Sprint 16`** (`Final Release`) across every dashboard page.
-
-![Dashboard overview in Arabic RTL](../figures/dashboard/overview-arabic-rtl.png)
-
-![Dashboard attack comparison view](../figures/dashboard/attack-comparison.png)
+A framework-free bilingual HTML/CSS/JS dashboard previously lived under `dashboard/web/` (serving `index.html`, `training-demo.html`, `attacks.html`, `transfer.html`, `defenses.html`, and `research.html` over FastAPI `/dashboard/`). That UI and its screenshots (`docs/figures/dashboard/`) have been removed while retaining the FastAPI endpoints, committed JSON evidence, and 18 publication PNGs under `docs/figures/`. The ARSM logo is preserved at [`../figures/arsm-logo.png`](../figures/arsm-logo.png).
 
 ## 6.6 TorchScript Parity & Measured CPU Latency (Sprint 13)
 
@@ -82,10 +75,9 @@ Exported via `src/models/export.py` (`scripts/benchmark_inference.py`, `warmup=1
 - **Single shared token:** Prediction, detection, history, and export routes remain bearer-gated; shared/non-loopback exposure requires external TLS, multi-user auth, and distributed rate limiting.
 
 ### GitHub Actions CI (`.github/workflows/ci.yml`)
-SHA-pinned Actions with `permissions: contents: read` and 3 jobs:
-1. **`lint-test` (Python 3.11 & 3.12, Node 22):** `make lint`, `make js-check`, `make js-test`, **Sprint 14 deterministic regression gate** (`tests/test_sprint14_e2e_fixtures.py` — **28** synthetic fixtures `FIX-01`..`FIX-28`), and `make coverage`.
+SHA-pinned Actions with `permissions: contents: read` and 2 jobs:
+1. **`lint-test` (Python 3.11 & 3.12):** `make lint`, **Sprint 14 deterministic regression gate** (`tests/test_sprint14_e2e_fixtures.py` — **28** synthetic fixtures `FIX-01`..`FIX-28`), and `make coverage`.
 2. **`security` (Python 3.11):** `pip-audit` + `bandit` (`make security`).
-3. **`e2e` (Python 3.11, Node 22):** Headless Chromium CDP verification (`tests/e2e/verify_dashboard.mjs`).
 
 ### Sprint 14 Feature-Freeze Verification Summary
 

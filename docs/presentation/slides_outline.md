@@ -9,7 +9,7 @@
 
 ### Slide 1 — Title & Team Identity
 - **Key points:** Project title, Pharos University in Alexandria (2026–2027), 9-member cross-disciplinary structure (AI, DS, 2 CS, SS-A/B/C), M6/M7 defense scope.
-- **Visual:** Repository logo (`dashboard/web/arsm-logo.png`) + clean team badge bar.
+- **Visual:** Repository logo ([`../figures/arsm-logo.png`](../figures/arsm-logo.png)) + clean team badge bar.
 - **Speaker:** SS-C (Lead)
 - **Source:** [`../thesis/README.md`](../thesis/README.md)
 
@@ -51,7 +51,7 @@
 
 ### Slide 8 — Phase 1 White-Box Attacks & CleverHans Cross-Check
 - **Key points:** 21 ART configurations (`FGSM`, `PGD`, post-projected `CW-L2`) on 128-row cohort under single-feature `general.size` (`+64 KiB`) probe: **`122/128` (`95.31%`) → `121/128` (`94.53%`)** (`1` boundary flip: row `50020`, `0.5021 → 0.4996`). **21/21 CleverHans cross-checks: `100%` agreement.**
-- **Visual:** [`../figures/dashboard/attack-comparison.png`](../figures/dashboard/attack-comparison.png)
+- **Visual:** Summary table of the measured Phase 1 cohort from [`../results/attack_reference.json`](../results/attack_reference.json)
 - **Speaker:** AI
 - **Source:** [`../sprint8_phase1_report.md`](../sprint8_phase1_report.md), [`../results/attack_reference.json`](../results/attack_reference.json)
 
@@ -99,7 +99,7 @@
 
 ### Slide 16 — Bilingual Dashboard, TorchScript Latency & CI Verification
 - **Key points:** Plain HTML/CSS/JS EN/AR (RTL) dashboard, strict self-only CSP, zero inline scripts/styles. TorchScript parity **`max |Δ logit| = 0.0`**: `hardened_v1` b1 p50 **`0.9755 ms`** (`cpu_candidate_v1`: `1.0000 ms`; ONNX skipped). Loopback-bound Uvicorn serving (`--no-proxy-headers`, `--no-server-header`). Local verification: **`885 passed, 6 skipped`**, **`90.67%`** coverage, `19/19` JS tests (`--test-coverage-lines=75`); CI runs Node 22 headless Chromium CDP E2E (`tests/e2e/verify_dashboard.mjs`).
-- **Visual:** [`../figures/dashboard/overview-arabic-rtl.png`](../figures/dashboard/overview-arabic-rtl.png) & compact latency table
+- **Visual:** Compact TorchScript latency table from [`../results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json) (dashboard UI screenshots removed with `dashboard/`)
 - **Speaker:** CS-2
 - **Source:** [`../sprint13_report.md`](../sprint13_report.md), [`../progress.md`](../progress.md), [`../results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json)
 

@@ -1,4 +1,4 @@
-"""Bounded, allowlisted readers for dashboard artifacts; never loads models/data arrays."""
+"""Bounded, allowlisted readers for research artifacts; never loads models/data arrays."""
 
 from __future__ import annotations
 

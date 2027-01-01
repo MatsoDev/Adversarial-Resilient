@@ -25,20 +25,13 @@ def test_torch_index_is_scoped_and_cpu_pinned():
     assert re.search(r"^torchvision==\S+\+cpu$", torch, re.MULTILINE)
 
 
-def test_makefile_has_dashboard_entrypoint():
+def test_makefile_has_serve_entrypoint():
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert re.search(
-        r"^dashboard:\n\t\$\(PYTHON\) -m uvicorn api\.main:app --host 127\.0\.0\.1 --port 8501 --no-proxy-headers --no-server-header$",
+        r"^serve:\n\t\$\(PYTHON\) -m uvicorn api\.main:app --host 127\.0\.0\.1 --port 8000 --no-proxy-headers --no-server-header$",
         makefile,
         re.MULTILINE,
     )
-
-
-def test_ci_e2e_uses_no_server_header_and_checks_readiness():
-    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    assert "--no-proxy-headers --no-server-header" in ci
-    assert "Server failed to become ready on /health" in ci
-    assert "cat /tmp/arsm-e2e.log" in ci
 
 
 def test_makefile_setup_guards_python_version():
@@ -46,10 +39,10 @@ def test_makefile_setup_guards_python_version():
     assert "(3, 11) <= sys.version_info[:2] <= (3, 12)" in makefile
 
 
-def test_dashboard_entrypoint_preserves_socket_peer_for_prediction_limits(tmp_path, monkeypatch):
+def test_serve_entrypoint_preserves_socket_peer_for_prediction_limits(tmp_path, monkeypatch):
     monkeypatch.setenv("PREDICTION_API_TOKEN", "x" * 32)
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-    args = shlex.split(re.search(r"^dashboard:\n\t(.+)$", makefile, re.MULTILINE)[1])
+    args = shlex.split(re.search(r"^serve:\n\t(.+)$", makefile, re.MULTILINE)[1])
     # Exercise Uvicorn's actual wrapper, not only FastAPI's TestClient:
     # Uvicorn otherwise trusts forwarded headers from loopback by default.
     config = uvicorn.Config(
@@ -116,7 +109,7 @@ def test_ci_runs_the_coverage_target_and_pytest_cov_is_pinned():
     assert pyproject["tool"]["coverage"]["report"]["fail_under"] >= 85
 
 
-def test_ci_lint_test_matrix_covers_supported_python_and_node_22():
+def test_ci_lint_test_matrix_covers_supported_python():
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     lint_test = workflow["jobs"]["lint-test"]
     assert lint_test["strategy"]["fail-fast"] is False
@@ -124,8 +117,7 @@ def test_ci_lint_test_matrix_covers_supported_python_and_node_22():
     steps = lint_test["steps"]
     py_step = next(s for s in steps if s.get("uses", "").startswith("actions/setup-python@"))
     assert py_step["with"]["python-version"] == "${{ matrix.python-version }}"
-    node_step = next(s for s in steps if s.get("uses", "").startswith("actions/setup-node@"))
-    assert node_step["with"]["node-version"] == "22"
+    assert not any(s.get("uses", "").startswith("actions/setup-node@") for s in steps)
 
 
 def test_ci_checks_pull_requests_and_main_pushes_without_duplicate_branch_runs():
@@ -143,5 +135,5 @@ def test_ci_checks_pull_requests_and_main_pushes_without_duplicate_branch_runs()
 
 def test_ci_runs_only_expected_jobs_with_read_only_permissions():
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-    assert set(workflow["jobs"]) == {"lint-test", "security", "e2e"}
+    assert set(workflow["jobs"]) == {"lint-test", "security"}
     assert workflow["permissions"] == {"contents": "read"}
