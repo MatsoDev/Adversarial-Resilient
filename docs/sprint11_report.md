@@ -9,7 +9,7 @@
 Sprint 11 implements two modular, pickle-free runtime defense components under `src/defenses/`, evaluates them on the locked Phase 2 EMBER2018 cohort (`phase2-ember2018-val256-v1`, `n=256`, `cohort_indices_sha256: 44f3192eb8c7471def304686b4639634f7b2a6479f32c06e78e148a9edb5f955`, policy `docs/sprint8_reviewed_scalar_policy.json`), and exposes a token-protected standalone `POST /detect` endpoint without bypassing the M1 freeze gate.
 
 - **Measured report:** [`docs/results/defense_sprint11_sanitizer_detector.json`](results/defense_sprint11_sanitizer_detector.json)
-- **Measured figure:** [`docs/figures/sprint11_detector_roc.png`](figures/sprint11_detector_roc.png)
+- **Measured figures:** [`sprint11_sanitizer_clean_accuracy.png`](figures/sprint11_sanitizer_clean_accuracy.png) · [`sprint11_bpda_robustness.png`](figures/sprint11_bpda_robustness.png)
 - **Reproduce (CPU, ~51s):** `.venv/bin/python -m scripts.run_sprint11_defenses`
 
 Local ignored bundles are saved strictly under `models/sprint11/{sanitizer,detector}/` (JSON manifests with SHA-256 hashes, NPZ arrays loaded with `allow_pickle=False`, and `weights_only=True` PyTorch `.pt` state dicts).
@@ -42,6 +42,8 @@ Fitted strictly on **12,000** clean stratified EMBER2018 `train` rows (`assert_n
 | Full (`+DAE`) | 2381.0 / 2381 | 35.35 / 70.12 / 229.05 | 13.10 / 164.41 |
 
 **Key finding:** The non-DAE sanitizer (`clip+iqr_clamp+squeeze`) preserves benign FPR (**6.52%**) and retains **89.06%** clean accuracy (-2.34 pp vs raw baseline). By contrast, the 4-epoch bottleneck DAE introduces severe global reconstruction drift (`L2 mean = 35.35`), degrading clean accuracy by **-17.97 pp** and raising benign FPR to **33.70%** on `cpu_candidate_v1` (**39.13%** on `hardened_v1`).
+
+![Clean accuracy with input sanitization](figures/sprint11_sanitizer_clean_accuracy.png)
 
 ## 2. Standalone Adversarial Detector (`src/defenses/detector.py`)
 
@@ -86,6 +88,8 @@ Evaluates straight-through Backward Pass Differentiable Approximation (forward e
 - Light input sanitization (`clip+iqr_clamp+squeeze`) does **not** defend an unhardened MLP against adaptive BPDA PGD-10 (**7.42%** robust accuracy vs **5.47%** raw).
 - The heavy bottleneck DAE lifts BPDA-PGD-10 accuracy to **50.00%** (`cpu_candidate_v1`) and **69.14%** (`hardened_v1`), **but** only by imposing severe clean-accuracy and FPR degradation (**73.44%/33.70%** and **72.27%/39.13%**).
 - Because BPDA optimizes across all 2,381 features, the standalone detector flags **100.00%** of adaptive BPDA inputs at `1.56%` clean FPR — however, a detector-aware adaptive adversary optimizing specifically to minimize sanitizer residual remains out of scope for Sprint 11.
+
+![Robust accuracy under sanitizer-aware BPDA](figures/sprint11_bpda_robustness.png)
 
 ## 4. API & Audit History Integration
 

@@ -86,9 +86,9 @@ clean). Full `.npz` arrays stay in ignored
 `data/adversarial/ember2018_candidate_v1/` (6.1 MB, verified with
 `allow_pickle=False`). Both `FGSM` and `PGD` at `ε = 0.1` induce **1 / 234**
 malware evasion flip (**91.0156%** accuracy, **0.4274%** ASR); smaller budgets
-and post-projected `CW-L2` induce **0 / 234** flips. Real per-row distributions
-are committed as [accuracy vs. ε](figures/sprint7_accuracy_vs_eps.png) and
-[perturbation norm distributions](figures/sprint7_perturbation_norms.png).
+and post-projected `CW-L2` induce **0 / 234** flips. Per-row distributions
+and metrics remain recorded in the manifest and `.npz` artifacts (the earlier
+`sprint7_*.png` static figures were retired).
 
 ## Demo and review
 

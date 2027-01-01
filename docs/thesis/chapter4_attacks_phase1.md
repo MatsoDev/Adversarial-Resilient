@@ -99,10 +99,6 @@ Generated offline via `scripts/generate_adversarial_dataset.py` (`src/attacks/da
 
 Under `cw_l2_i20_bs3`, ART logged a **`5.86%`** pre-projection success rate inside the unconstrained solver box, which reverted completely to **`0 / 234`** flips after enforcing the 18-feature scalar policy projection. Note that `fgsm_eps0p01` and `pgd_eps0p01_i10` produced byte-identical SHA-256 outputs (`b1120636316c...`) because PGD uses `step_size = 0.01 == ε`.
 
-![Adversarial EMBER v1 accuracy vs epsilon](../figures/sprint7_accuracy_vs_eps.png)
-
-![Adversarial EMBER v1 perturbation norm distributions](../figures/sprint7_perturbation_norms.png)
-
 ## 4.7 Phase 1 Takeaway Motivating Phase 2
 
 The 18-feature scalar policy shows that bounded scalar edits rarely flip `cpu_candidate_v1` (`≤ 1/234` at `ε=0.10`). However, as Chapter 5 immediately reveals, when all `2,381` standardized coordinates are opened to gradient-based optimization (`linf_box`, `ε=0.10`), the exact same undefended baseline collapses from **`91.41%` down to `5.47%`** (`94.02%` conditional ASR) under `PGD-10` and **`8.98%`** under raw logit-margin `CW-L2` — proving that the baseline MLP possesses virtually no intrinsic adversarial margin.

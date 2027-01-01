@@ -65,7 +65,7 @@ curl -sSf http://127.0.0.1:8000/v1/threat-context | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/defenses | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/latency | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/reports/final-threat-analysis | head -c 400; echo
-curl -sSf http://127.0.0.1:8000/v1/figures/sprint12_ablation | head -c 200; echo
+curl -sSf http://127.0.0.1:8000/v1/figures/sprint12_ablation_accuracy | head -c 200; echo
 ```
 
 Authenticated checks (export `PREDICTION_API_TOKEN` with `≥ 32` non-whitespace chars; never commit real tokens):
@@ -115,7 +115,7 @@ rm -f /tmp/detect_smoke.json /tmp/predict_smoke.json
 
 ## Offline Tooling Demo, Training Trace & Data Pipeline
 
-- **ART MNIST demo:** `make demo` (or `python scripts/art_quickstart.py --fast`) downloads ~60 MB MNIST and writes [JSON results](results/art_quickstart_results.json), [sample images](figures/art_samples.png), [accuracy curves](figures/art_accuracy_vs_eps.png), and local MLflow runs. For isolated checks run `python -m pytest tests/test_art_quickstart_smoke.py`; callers can pass `output_dir` to `run_demo()`. Current `eval_attack()` defines ASR over clean-correct rows (empty denominator → `null`); historical MNIST JSON retains overall adversarial error rate under the ASR label.
+- **ART MNIST demo:** `make demo` (or `python scripts/art_quickstart.py --fast`) downloads ~60 MB MNIST and writes [JSON results](results/art_quickstart_results.json), [accuracy curves](figures/art_accuracy_vs_eps.png), and local MLflow runs. For isolated checks run `python -m pytest tests/test_art_quickstart_smoke.py`; callers can pass `output_dir` to `run_demo()`. Current `eval_attack()` defines ASR over clean-correct rows (empty denominator → `null`); historical MNIST JSON retains overall adversarial error rate under the ASR label.
 - **Training demo trace:** `python -m scripts.generate_training_demo` regenerates `docs/results/training_demo_trace.json` for `/dashboard/training-demo.html` (offline educational `TabularMLP` walkthrough, not the frozen baseline). Pass `--synthetic` for generated vectors or `--output <path>` for isolated runs.
 - **Data pipeline:** See [data guide](data/README.md) for EMBER2018 / CIC-IDS-2017 preprocessing, source resolution, checksums, and EDA. Verify processed arrays with `python scripts/preprocess.py --dataset all --verify-only`.
 

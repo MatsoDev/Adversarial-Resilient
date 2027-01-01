@@ -92,6 +92,18 @@ Cleaned multiclass counts are lower than source counts because duplicates are
 removed; for example DoS Hulk 231,073 → 172,784 and PortScan 158,930 → 90,130.
 The full cleaned counts are in the manifest.
 
+## Figures
+
+![CIC-IDS-2017 class distribution](../figures/data_cicids_class_counts.png)
+
+![CIC-IDS-2017 records per capture file](../figures/data_cicids_per_file.png)
+
+![Flow duration by traffic class](../figures/data_cicids_hist_flow_duration.png)
+
+![Flow bytes per second by traffic class](../figures/data_cicids_hist_flow_bytes.png)
+
+![Flow packets per second by traffic class](../figures/data_cicids_hist_flow_packets.png)
+
 ## Splits
 
 - 70/15/15, stratified on the binary target, seed 42.

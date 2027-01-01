@@ -3,7 +3,7 @@
 **Status:** `candidate_exploratory` (`baseline_frozen: false`) · **Protocol:** `phase2-ember2018-val256-v1`
 **Cohort:** 256 EMBER2018 operating-validation rows (`seed=42`, `cohort_indices_sha256`: `44f3192eb8c7471def304686b4639634f7b2a6479f32c06e78e148a9edb5f955`; 92 benign / 164 malicious; official test unopened).
 **Evidence JSON:** [`results/defense_sprint12_comparison_v1.json`](results/defense_sprint12_comparison_v1.json)
-**Figures:** [`figures/sprint12_ablation.png`](figures/sprint12_ablation.png) · [`figures/sprint12_adaptive_vs_nonadaptive.png`](figures/sprint12_adaptive_vs_nonadaptive.png)
+**Figures:** [`figures/sprint12_ablation_accuracy.png`](figures/sprint12_ablation_accuracy.png) · [`figures/sprint12_ablation_fpr.png`](figures/sprint12_ablation_fpr.png) · [`figures/sprint12_replay_vs_adaptive.png`](figures/sprint12_replay_vs_adaptive.png) · [`figures/sprint12_adaptive_gap.png`](figures/sprint12_adaptive_gap.png) · [`figures/sprint12_cnn_transfer.png`](figures/sprint12_cnn_transfer.png)
 
 > **Gate status:** M1 remains blocked at **92.5778%** unarchived owner-host GPU run (**92.18%** committed extended / **91.4311%** committed GPU / **90.9467%** CPU) full operating-validation accuracy (< **93%** freeze gate). All results below reuse saved Sprint 4–11 candidate/exploratory bundles read-only (no retraining, **49.12s** CPU evaluation runtime). Feature-space attacks are **not** problem-space PE-verified.
 >
@@ -64,7 +64,9 @@ All deltas (`Δ`) are computed relative to `undefended_baseline` on the identica
 - `ensemble_only`, `full_stacked_nodae`, and `full_stacked_dae` include non-differentiable `hist_gbdt`; their adaptive white-box attacks optimize gradients against the differentiable `hardened_v1` member (plus straight-through BPDA through the sanitizer where enabled), supplemented by `tabular_cnn` transfer attacks.
 - In `detector_only` and `full_stacked_nodae`, `detector_v1` extracts residual features from the full 4-stage sanitizer it was trained on, while the classifier/ensemble consumes raw (`detector_only`) or no-DAE sanitized (`full_stacked_nodae`) inputs.
 
-![Sprint 12 complete 8-configuration ablation matrix](figures/sprint12_ablation.png)
+![Accuracy across the eight defense configurations](figures/sprint12_ablation_accuracy.png)
+
+![False alarms on benign files](figures/sprint12_ablation_fpr.png)
 
 ---
 
@@ -82,7 +84,11 @@ Replaying baseline-crafted perturbations overstates robustness for differentiabl
 | `full_stacked_nodae` | 69.53% | 65.23% (BPDA) | +4.30 pp | Hardened + ensemble carry robustness; low FPR |
 | `full_stacked_dae` | 69.53% | 68.75% (BPDA) | +0.78 pp | Marginal +3.52 pp BPDA gain vs +34.78 pp FPR cost |
 
-![Sprint 12 adaptive versus non-adaptive evaluation gap](figures/sprint12_adaptive_vs_nonadaptive.png)
+![Replayed vs. adaptive attacks](figures/sprint12_replay_vs_adaptive.png)
+
+![Robustness overstated by non-adaptive evaluation](figures/sprint12_adaptive_gap.png)
+
+![Accuracy under cross-family transfer attack](figures/sprint12_cnn_transfer.png)
 
 ### Standalone Detector (`detector_v1`) Evaluation Against Hardened Attacks
 

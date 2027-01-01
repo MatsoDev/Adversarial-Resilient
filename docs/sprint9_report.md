@@ -2,7 +2,7 @@
 
 **Evidence stage:** `candidate_exploratory` (`baseline_frozen: false`).
 **M1 gate status:** Blocked at **92.5778%** historical GPU / **90.9467%** local CPU operating-validation accuracy (< **93%** freeze gate). The official EMBER2018 test split remains unopened.
-**Protocol ID:** [`phase2-ember2018-val256-v1`](phase2_evaluation_protocol.md) · **Committed JSON:** [`docs/results/defense_sprint9_hardened_v1.json`](results/defense_sprint9_hardened_v1.json) · **Figure:** [`docs/figures/sprint9_adv_training.png`](figures/sprint9_adv_training.png).
+**Protocol ID:** [`phase2-ember2018-val256-v1`](phase2_evaluation_protocol.md) · **Committed JSON:** [`docs/results/defense_sprint9_hardened_v1.json`](results/defense_sprint9_hardened_v1.json) · **Figures:** [`sprint9_policy_protocol.png`](figures/sprint9_policy_protocol.png) · [`sprint9_linf_stress.png`](figures/sprint9_linf_stress.png).
 
 ## Summary of Deliverables
 
@@ -87,7 +87,9 @@ Because the 18-feature scalar policy restricts mutations tightly in standardized
 
 Under strong unconstrained L∞ PGD-10 at `ε = 0.10`, Madry adversarial training raised robust accuracy from **5.47%** (`14/256`) to **63.28%** (`162/256`) (**+57.81 pp**) and reduced conditional ASR from **94.02%** to **22.49%**, while clearly exposing the clean-accuracy and FPR penalty incurred by training on a 25k-row CPU subset.
 
-![Sprint 9 adversarial training comparison](figures/sprint9_adv_training.png)
+![Baseline vs. adversarially trained detector (18-feature scalar policy)](figures/sprint9_policy_protocol.png)
+
+![Accuracy under unconstrained L∞ attacks](figures/sprint9_linf_stress.png)
 
 ## Reproduction
 

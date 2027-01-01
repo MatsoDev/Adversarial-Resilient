@@ -24,7 +24,9 @@ Implemented in `src/defenses/adversarial_training.py` and executed via `scripts/
 
 Madry adversarial training lifted unconstrained `PGD-10` (`ε=0.10`) robust accuracy by **`+57.81 pp`** (`5.47% → 63.28%`), cutting conditional ASR from `94.02%` to `22.49%`. Because it was trained from scratch on `25,000` rows (vs. `510,000` baseline rows), its `−9.77 pp` clean / `+10.87 pp` FPR cost meant it could not be deployed blindly without examining ensembles and complementary defenses.
 
-![Sprint 9 adversarial training results](../figures/sprint9_adv_training.png)
+![Baseline vs. adversarially trained detector](../figures/sprint9_policy_protocol.png)
+
+![Accuracy under unconstrained L∞ attacks](../figures/sprint9_linf_stress.png)
 
 ## 5.2 Diverse 3-Model Ensemble & 3×3 Transfer Matrix (Sprint 10 / M3)
 
@@ -64,7 +66,11 @@ Papernot-style distillation (`src/defenses/distillation.py`, `T = 20.0 → 1.0`,
 
 At `T=1`, the student's **median input-gradient L2 norm shrank `11.4×`** (`0.060839 → 0.005324`). Because `0.0%` of gradients fell strictly below `1e-6`, sign-based `PGD-10` still recovered exact ascent directions and dropped accuracy to **`4.30%`**—worse than the undefended baseline (`5.47%`). Under raw logit-margin `CW-L2`, the student collapsed to **`40.62%`** (`6.25%` in Sprint 12's CW-L2 probe). **Recommendation:** *drop defensive distillation from the defense stack.*
 
-![Sprint 10 M3 comparison, transfer matrix, and distillation diagnostic](../figures/sprint10_m3_comparison.png)
+![Clean performance and robustness by model family](../figures/sprint10_model_families.png)
+
+![Attack transfer within the ensemble](../figures/sprint10_transfer_heatmap.png)
+
+![Attack success against distilled models](../figures/sprint10_distillation.png)
 
 ## 5.4 Input Sanitization & Standalone Residual Detector (Sprint 11)
 
@@ -102,7 +108,9 @@ A lightweight `DetectorMLP` (`52` residual/bound/stage-delta stats → `64 → 3
 
 **Honest Blind Spot:** Global residual aggregation over `2,381` dimensions is near-chance (**AUC `0.50–0.52`**) against sparse 18-feature scalar-policy perturbations. Adding classifier prediction squeezing (`|p_raw − p_san|`) lifted TPR only to `3.91%–4.69%`. Note also that **no detector-aware adaptive adversary** jointly minimizing classifier loss and detector score was tested.
 
-![Sprint 11 detector ROC curves](../figures/sprint11_detector_roc.png)
+![Clean accuracy with input sanitization](../figures/sprint11_sanitizer_clean_accuracy.png)
+
+![Robust accuracy under sanitizer-aware BPDA](../figures/sprint11_bpda_robustness.png)
 
 ## 5.5 Full 5-Stage Pipeline & 8-Config Ablation (Sprint 12 / M4)
 
@@ -125,13 +133,19 @@ Reusing saved Sprint 4–11 bundles read-only (**zero retraining**, **`49.12s`**
 
 On attacked dense `PGD-10` / `BPDA` inputs, `detector_only`, `full_stacked_nodae`, and `full_stacked_dae` leave **`0`** adversarial rows silently labeled `Benign` (`full_stacked_nodae` pipeline label distribution `B / M / S / U`: clean `107 / 147 / 2 / 0`, attacked **`0 / 153 / 103 / 0`**).
 
-![Sprint 12 8-configuration ablation matrix](../figures/sprint12_ablation.png)
+![Accuracy across the eight defense configurations](../figures/sprint12_ablation_accuracy.png)
+
+![False alarms on benign files](../figures/sprint12_ablation_fpr.png)
 
 ### Adaptive vs. Non-Adaptive Evaluation Gap
 
 Replaying stale baseline-crafted perturbations overstated robustness most dramatically for `distilled_only` (`+9.77 pp` gap) and `adv_trained_only` (`+8.98 pp` gap), whereas diverse `ensemble_only` (`+1.56 pp`) and `full_stacked_nodae` (`+4.30 pp`) narrowed the gap considerably.
 
-![Sprint 12 adaptive vs non-adaptive evaluation gap](../figures/sprint12_adaptive_vs_nonadaptive.png)
+![Replayed vs. adaptive attacks](../figures/sprint12_replay_vs_adaptive.png)
+
+![Robustness overstated by non-adaptive evaluation](../figures/sprint12_adaptive_gap.png)
+
+![Accuracy under cross-family transfer attack](../figures/sprint12_cnn_transfer.png)
 
 ### Standalone Detector (`detector_v1`) Against Hardened Attacks
 - `BPDA-PGD-10` (no-DAE, hardened): **AUC `1.0000` / TPR `100.00%`** (`1.56%` clean FPR).

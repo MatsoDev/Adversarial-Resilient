@@ -65,11 +65,8 @@ reverted to **0 / 234** flips after enforcing the 18-feature scalar projection.
 
 ### Figures
 
-- [Accuracy vs. ε](../figures/sprint7_accuracy_vs_eps.png) (FGSM and PGD curves
-  coincide on accuracy across all three budgets while differing slightly in norm
-  distributions.)
-- [Perturbation norm distributions](../figures/sprint7_perturbation_norms.png)
-  (exact per-row L₀, L₂, and L∞ distributions across all seven configurations.)
+Static `sprint7_*.png` figures were retired; all exact per-row metrics remain
+recorded in the manifest JSON and verified `.npz` arrays.
 
 ## Limitations
 

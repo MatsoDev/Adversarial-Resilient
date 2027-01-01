@@ -31,17 +31,19 @@ During Sprint 2 verification, we caught and fixed a critical bug where an ascend
 
 *Note:* September 2018 appears in both train and validation because `appeared` has monthly resolution; zero exact `sha256` hashes overlap across splits. The natural shift toward a higher malicious share in validation (`64.0%` vs. `47.5%` in train) reflects real-world temporal drift.
 
-![EMBER2018 label counts](../figures/data_ember_label_counts.png)
-
-![EMBER2018 appeared timestamp distribution by label](../figures/data_ember_appeared_by_label.png)
-
-![EMBER2018 feature group magnitudes and sparsity](../figures/data_ember_feature_groups.png)
-
 ### Archived Secondary Dataset: CIC-IDS-2017
 
 Sprint 2 also preprocessed and manifested `CIC-IDS-2017` ([`docs/data_cards/cicids2017.md`](../data_cards/cicids2017.md), `docs/data/manifests/cicids2017.json`, `17` verified artifacts): `2,830,743` raw rows (`2,273,097` BENIGN / `557,646` attack), `77` features after dropping duplicate `Fwd Header Length.1`, `4,376` `Inf` values, `1,358` `NaN` values, `2,867` invalid rows dropped (`0.1013%`), `330,614` `float32` duplicates dropped (`307,775` raw `float64`), yielding `2,497,262` cleaned rows (`1,748,083` train / `374,589` val / `374,590` test; stratified 70/15/15). Because rare class *Heartbleed* (`11` rows) had zero validation examples and no time-based split or IDS model was authorized, CIC-IDS-2017 remains **inactive** in Phase 1 and Phase 2.
 
 ![CIC-IDS-2017 class distribution](../figures/data_cicids_class_counts.png)
+
+![CIC-IDS-2017 records per capture file](../figures/data_cicids_per_file.png)
+
+![Flow duration by traffic class](../figures/data_cicids_hist_flow_duration.png)
+
+![Flow bytes per second by traffic class](../figures/data_cicids_hist_flow_bytes.png)
+
+![Flow packets per second by traffic class](../figures/data_cicids_hist_flow_packets.png)
 
 ## 3.2 Signed-Log1p Feature Scaling
 

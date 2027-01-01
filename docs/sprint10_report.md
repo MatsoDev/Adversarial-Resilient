@@ -2,7 +2,7 @@
 
 **Evidence stage:** `candidate_exploratory` (`baseline_frozen: false`).
 **M1 gate status:** Blocked at **92.5778%** historical GPU / **90.9467%** local CPU operating-validation accuracy (< **93%** freeze gate). The official EMBER2018 test split remains unopened.
-**Protocol ID:** [`phase2-ember2018-val256-v1`](phase2_evaluation_protocol.md) · **Committed JSON:** [`docs/results/defense_sprint10_m3.json`](results/defense_sprint10_m3.json) · **Figure:** [`docs/figures/sprint10_m3_comparison.png`](figures/sprint10_m3_comparison.png).
+**Protocol ID:** [`phase2-ember2018-val256-v1`](phase2_evaluation_protocol.md) · **Committed JSON:** [`docs/results/defense_sprint10_m3.json`](results/defense_sprint10_m3.json) · **Figures:** [`sprint10_model_families.png`](figures/sprint10_model_families.png) · [`sprint10_transfer_heatmap.png`](figures/sprint10_transfer_heatmap.png) · [`sprint10_distillation.png`](figures/sprint10_distillation.png).
 
 ## Summary of Deliverables
 
@@ -13,7 +13,7 @@
    - Explicitly separates discrete majority votes (`vote_fraction`: `0`, `1/3`, `2/3`, `1`) from continuous member probabilities.
 2. **3×3 Intra-Ensemble Transferability Evaluation:** Measures both primary 18-feature scalar policy (`PGD-10`, `ε=0.10`) and diagnostic unconstrained `linf_box` (`FGSM` and `PGD-10`, `ε=0.10`) transfer across all three members. Non-differentiable `hist_gbdt` is explicitly marked `n/a_non_differentiable` as a white-box source and evaluated as a black-box transfer target only.
 3. **Defensive Distillation (`src/defenses/distillation.py`):** Teacher → student `TabularMLP` (`25,000` train rows, `5` epochs each, `seed=42`, teacher trained at `T=1.0` BCE-with-logits, soft targets extracted at `T=20.0`, evaluated at `T=1.0`, `99.05s` CPU: teacher `49.92s`, student `49.13s`), with hash-verified local bundles, input-gradient L2 norm diagnostics, ART policy-constrained `CW-L2` (`i=15, bs=3`), unconstrained logit-margin `CW-L2` probes (`c=1.0` here; note Sprint 12 uses `c=10.0`), and temperature-rescaled `T=20` stress checks.
-4. **One-Command Pipeline, Validator, API & Dashboard:** `scripts/run_sprint10_defenses.py` (`461.16s` total CPU runtime), optional Sprint 10 schema validation in torch-free `src/evaluation/defense_results.py`, numeric sprint sorting in `ArtifactStore.defenses()`, `sprint10` / `sprint10_m3_comparison` registration in `src/evaluation/artifacts.py`, and CSP-safe bilingual M3 sections in `/dashboard/defenses.html`.
+4. **One-Command Pipeline, Validator, API & Dashboard:** `scripts/run_sprint10_defenses.py` (`461.16s` total CPU runtime), optional Sprint 10 schema validation in torch-free `src/evaluation/defense_results.py`, numeric sprint sorting in `ArtifactStore.defenses()`, `sprint10` / Sprint 10 figure IDs (`sprint10_model_families`, `sprint10_transfer_heatmap`, `sprint10_distillation`) registration in `src/evaluation/artifacts.py`, and CSP-safe bilingual M3 sections in `/dashboard/defenses.html`.
 5. **Local Ignored Bundles (`models/sprint10/`):** `tabular_cnn/`, `hist_gbdt/` (hash-verified local `joblib` only, never committed), `distilled_teacher/`, `distilled_student/`, and `ensemble_3/ensemble.json`, ready for Sprint 12 reuse.
 
 ## Model-Family Comparison (`n = 256` Locked Cohort + Full `22,500`-Row Op-Val)
@@ -96,7 +96,11 @@ All rows enforce [`docs/sprint8_reviewed_scalar_policy.json`](sprint8_reviewed_s
 - **Temperature-rescaled `T = 20` student stress check (`ε = 0.10`):** FGSM **5.08%** (`93.98% ASR`, `203/216`), PGD-10 **4.30%** (`94.91% ASR`, `205/216`).
 - **Interpretation:** Although median gradient norms on `distilled_student` shrink **11.4×** relative to `cpu_candidate_v1` at `T=1` (with `0.0%` exactly under `1e-6`, so sign-based PGD still finds direction), **defensive distillation provides no genuine robustness improvement over baseline or Sprint 9 adversarial training**: it falls to **4.30%** under unconstrained PGD-10 and **40.62%** under raw logit-margin CW-L2 (**worse** than `cpu_candidate_v1` at `63.67%` and far behind `hardened_v1` at `63.28%` PGD-10). This matches Carlini & Wagner (2017): defensive distillation should **not** be relied upon as a standalone robustness defense.
 
-![Sprint 10 M3 comparison, 3x3 transfer heatmap, and distillation diagnostic](figures/sprint10_m3_comparison.png)
+![Clean performance and robustness by model family](figures/sprint10_model_families.png)
+
+![Attack transfer within the ensemble](figures/sprint10_transfer_heatmap.png)
+
+![Attack success against distilled models](figures/sprint10_distillation.png)
 
 ## Milestone M3 Assessment & Next Steps (Sprints 11–12)
 

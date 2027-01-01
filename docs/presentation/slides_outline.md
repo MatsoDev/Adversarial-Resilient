@@ -33,7 +33,7 @@
 
 ### Slide 5 — Dataset: Clean-Room EMBER2018 v2 Pipeline
 - **Key points:** `1,000,000` records, `2,381` static PE features, clean-room vectorizer (AGPL `elastic/ember` not vendored), `signed-log1p-standardize-v1` (max `|z|` `158.6M → 392.06`, rows `>1,000`: `21 → 0`), latest-15% chronological split (`510k` train / `90k` val / `200k` official test **unopened**), SHA-256 manifest (`14` artifacts verified).
-- **Visual:** [`../figures/data_ember_appeared_by_label.png`](../figures/data_ember_appeared_by_label.png)
+- **Visual:** Split-distribution summary table from [`../data_cards/ember2018.md`](../data_cards/ember2018.md)
 - **Speaker:** DS
 - **Source:** [`../data_cards/ember2018.md`](../data_cards/ember2018.md), [`../data/README.md`](../data/README.md), [`../model_cards/baseline_candidate.md`](../model_cards/baseline_candidate.md)
 
@@ -57,37 +57,37 @@
 
 ### Slide 9 — Surrogate Transfer & Versioned Adversarial Dataset
 - **Key points:** `cpu_surrogate_v1` (`TabularCNN`, `73.62%` op-val) → `cpu_candidate_v1` (`TabularMLP`, `90.95%`): **`0/89`** source flips, **`0/119`** transferred target flips under 18-feature policy (vs. `1/119` white-box). Versioned `adversarial_ember_v1` (`n=256`, `6.1 MB`, manifest SHA-256 verified): `1/234` flip (`0.4274%` ASR) at `ε=0.10`.
-- **Visual:** [`../figures/sprint7_accuracy_vs_eps.png`](../figures/sprint7_accuracy_vs_eps.png) and [`../figures/sprint7_perturbation_norms.png`](../figures/sprint7_perturbation_norms.png)
+- **Visual:** Summary table from [`../data_cards/adversarial_ember_v1.md`](../data_cards/adversarial_ember_v1.md)
 - **Speaker:** AI
 - **Source:** [`../sprint8_phase1_report.md`](../sprint8_phase1_report.md), [`../data_cards/adversarial_ember_v1.md`](../data_cards/adversarial_ember_v1.md)
 
 ### Slide 10 — Phase 2 Defense 1: Madry Adversarial Training (`hardened_v1`)
 - **Key points:** `25k` train rows, `5` epochs, `linf_box` PGD-5 (`127.45s` CPU). Unconstrained `PGD-10` (`ε=0.10`): **`5.47% → 63.28%` (`+57.81 pp`)**, ASR `94.02% → 22.49%`. Honest cost: clean cohort **`91.41% → 81.64%` (`−9.77 pp`)**, benign FPR **`6.52% → 17.39%` (`+10.87 pp`)**.
-- **Visual:** [`../figures/sprint9_adv_training.png`](../figures/sprint9_adv_training.png)
+- **Visual:** [`../figures/sprint9_policy_protocol.png`](../figures/sprint9_policy_protocol.png) and [`../figures/sprint9_linf_stress.png`](../figures/sprint9_linf_stress.png)
 - **Speaker:** AI
 - **Source:** [`../sprint9_report.md`](../sprint9_report.md), [`../results/defense_sprint9_hardened_v1.json`](../results/defense_sprint9_hardened_v1.json)
 
 ### Slide 11 — Phase 2 Defenses 2 & 3: Diverse Ensemble & Distillation Collapse
 - **Key points:** 3-family ensemble (`hardened_mlp` + `tabular_cnn` + non-diff `hist_gbdt`, **`28.91%`** clean disagreement); `hist_gbdt` hit **`89.81%`** op-val (**`7.61%`** FPR) on `25k` rows; cross-family transfer ASR `2.39%–19.11%` vs. `92.09%` WB on CNN. **Defensive distillation (`T=20→1`) FAILED:** median gradient shrank **`11.4×`**, yet collapsed to **`4.30%`** adaptive `PGD-10` and **`40.62%`** unconstrained `CW-L2` → **dropped.**
-- **Visual:** [`../figures/sprint10_m3_comparison.png`](../figures/sprint10_m3_comparison.png)
+- **Visual:** [`../figures/sprint10_model_families.png`](../figures/sprint10_model_families.png), [`../figures/sprint10_transfer_heatmap.png`](../figures/sprint10_transfer_heatmap.png), and [`../figures/sprint10_distillation.png`](../figures/sprint10_distillation.png)
 - **Speaker:** DS
 - **Source:** [`../sprint10_report.md`](../sprint10_report.md), [`../results/defense_sprint10_m3.json`](../results/defense_sprint10_m3.json)
 
 ### Slide 12 — Phase 2 Defenses 4 & 5: Sanitizer Trade-off & Detector Blind Spot
 - **Key points:** No-DAE (`clip+iqr+squeeze`): preserves **`6.52%`** FPR (`89.06%` clean) but collapses to **`7.42%`** `BPDA-PGD-10`. 4-epoch DAE: `69.14%` BPDA on `hardened_v1` but **`33.70%–39.13%`** clean FPR (`L2` drift `35.35`). Standalone pickle-free `detector_v1`: **`AUC 1.0000 / TPR 100.00%`** on dense/transfer/BPDA & **`0.9550 / 91.41%`** unseen CW-L2 (`1.56%` clean FPR), **blind spot `AUC 0.50–0.52`** on sparse 18-feature policy!
-- **Visual:** [`../figures/sprint11_detector_roc.png`](../figures/sprint11_detector_roc.png)
+- **Visual:** [`../figures/sprint11_sanitizer_clean_accuracy.png`](../figures/sprint11_sanitizer_clean_accuracy.png) and [`../figures/sprint11_bpda_robustness.png`](../figures/sprint11_bpda_robustness.png)
 - **Speaker:** DS
 - **Source:** [`../sprint11_report.md`](../sprint11_report.md), [`../results/defense_sprint11_sanitizer_detector.json`](../results/defense_sprint11_sanitizer_detector.json)
 
 ### Slide 13 — Integrated 5-Stage Pipeline & 8-Config Ablation (M4)
 - **Key points:** Fail-closed flow: `Sanitizer → Detector → Classifier → Ensemble vote → Result engine`. Recommended **`full_stacked_nodae`**: **`80.86%`** clean, **`17.39%`** FPR, **`65.23%`** `BPDA-PGD-10`, **`75.00%`** logit `CW-L2`, **`100.00%`** dense detection (`1.56%` FPR), **`0` silently `Benign`** attacked dense rows, **`1.038 ms/sample`** CPU. `full_stacked_dae`: `68.75%` BPDA but **`52.17%`** FPR.
-- **Visual:** [`../figures/sprint12_ablation.png`](../figures/sprint12_ablation.png)
+- **Visual:** [`../figures/sprint12_ablation_accuracy.png`](../figures/sprint12_ablation_accuracy.png) and [`../figures/sprint12_ablation_fpr.png`](../figures/sprint12_ablation_fpr.png)
 - **Speaker:** AI + DS
 - **Source:** [`../comparison_report_v1.md`](../comparison_report_v1.md), [`../results/defense_sprint12_comparison_v1.json`](../results/defense_sprint12_comparison_v1.json)
 
 ### Slide 14 — Adaptive vs. Non-Adaptive Gap & M4 Checkpoint Decision
 - **Key points:** Replay overstates robustness (`distilled_only`: **`+9.77 pp`**, `adv_trained_only`: **`+8.98 pp`**). M4 `91%` checkpoint: **`below_target`** (`90.625%` policy, `68.75%` / `65.23%` `L∞`). Scope decision: stay single-domain EMBER2018, keep `full_stacked_nodae`, drop distillation, keep 4-epoch DAE off default path.
-- **Visual:** [`../figures/sprint12_adaptive_vs_nonadaptive.png`](../figures/sprint12_adaptive_vs_nonadaptive.png)
+- **Visual:** [`../figures/sprint12_replay_vs_adaptive.png`](../figures/sprint12_replay_vs_adaptive.png), [`../figures/sprint12_adaptive_gap.png`](../figures/sprint12_adaptive_gap.png), and [`../figures/sprint12_cnn_transfer.png`](../figures/sprint12_cnn_transfer.png)
 - **Speaker:** AI
 - **Source:** [`../comparison_report_v1.md`](../comparison_report_v1.md)
 

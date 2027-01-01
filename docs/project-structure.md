@@ -48,7 +48,7 @@ Adversarial-Resilient/
 | `src/models/` | Architectures, sampling, training, tuning, frozen inference, TorchScript export | Routes, UI, CLI parsing |
 | `src/attacks/` | Offline attack adapters, scalar projection, transfer, dataset generation | HTTP execution or PE rewriting |
 | `src/defenses/` | Locked Phase 2 protocol, bundle integrity, AT/ensemble/distillation/sanitizer/detector/pipeline | HTTP transport |
-| `src/evaluation/` | Metrics, validators, SQLite history, PDF export, bounded artifact readers | Model training |
+| `src/evaluation/` | Metrics, validators, SQLite history, PDF export, shared figure renderer (`figures.py`), bounded artifact readers | Model training |
 | `api/` | Routing, auth, rate limits, CSP/headers, static serving | Training or data processing |
 | `dashboard/web/` | Pure HTML/CSS/SVG UI, EN/AR RTL, same-origin HTTP calls | Build step, CDNs, local array/model loads |
 | `scripts/` | Operator CLIs (`python -m scripts.<name>` for Sprints 9–13) | Shared library APIs |
@@ -58,11 +58,11 @@ Adversarial-Resilient/
 ## Generated vs. Maintained
 
 **Generated / measured — never hand-edit (regenerate with scripts):**
-- `docs/results/art_quickstart_results.json`, `docs/figures/art_*.png` (`make demo`)
-- `docs/data/eda_report.md`, `docs/results/data_eda.json`, `docs/figures/data_*.png` (`make eda`)
+- `docs/results/art_quickstart_results.json`, `docs/figures/art_accuracy_vs_eps.png` (`make demo`)
+- `docs/data/eda_report.md`, `docs/results/data_eda.json`, `docs/figures/data_cicids_*.png` (`make eda`)
 - `docs/data/manifests/*.json` (full default `scripts/preprocess.py` runs)
 - `docs/results/training_demo_trace.json` (`python -m scripts.generate_training_demo`)
-- `docs/results/baseline_reference.json`, `attack_reference.json`, `transfer_reference.json`, `defense_sprint*.json`, `sprint13_inference_latency.json`, `sprint4_*.json`, `docs/figures/sprint*.png`
+- `docs/results/baseline_reference.json`, `attack_reference.json`, `transfer_reference.json`, `defense_sprint*.json`, `sprint13_inference_latency.json`, `sprint4_*.json`, `docs/figures/sprint*.png` (rendered via `src/evaluation/figures.py`)
 - Maintained policy inputs: `docs/sprint8_reviewed_scalar_policy.json`, `docs/sprint5_size_probe_policy.json`
 
 ## Conventions

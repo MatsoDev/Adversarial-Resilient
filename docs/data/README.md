@@ -225,6 +225,6 @@ commit raw or processed data, weights, baseline result files, or MLflow runs.
 - [`manifests/`](manifests/) — generated full-run manifests (do not hand-edit).
 - [`../data_cards/`](../data_cards/) — datasheets, licenses, limitations.
 - [`../results/data_eda.json`](../results/data_eda.json) and
-  `../figures/data_*.png` — generated EDA artifacts (committed on purpose).
+  `../figures/data_cicids_*.png` — generated EDA artifacts (curated CIC-IDS-2017 figures rendered via `src/evaluation/figures.py`).
 
 Regenerate EDA outputs with `make eda`; never edit them by hand.
