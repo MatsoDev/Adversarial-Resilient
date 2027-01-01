@@ -194,6 +194,18 @@ test('markdown renderer handles all block types and blocks unsafe links/HTML', (
   assert.equal(markdown.safeUrl('https://evil.example/path'), null);
   assert.equal(markdown.safeUrl('https://user:pass@github.com/org/repo'), null);
   assert.equal(markdown.safeUrl('not-a-url'), null);
+  const figSample = [
+    '![Local chart](figures/sprint12_ablation_accuracy.png)',
+    '![Card chart](../figures/data_cicids_class_counts.png)',
+    '![Blocked remote](https://evil.example/a.png)',
+    '![Blocked traversal](../../etc/passwd.png)',
+  ].join('\n');
+  const figFrag = markdown.renderMarkdownToFragment(figSample, doc);
+  const figures = collectTags(figFrag, 'figure');
+  assert.equal(figures.length, 2);
+  assert.equal(figures[0].attrs['data-figure-id'], 'sprint12_ablation_accuracy');
+  assert.equal(figures[1].attrs['data-figure-id'], 'data_cicids_class_counts');
+  assert.equal(collectTags(figFrag, 'img').length, 0);
 });
 
 test('locale CLDR Arabic plurals, isolate, translate, and Western-numeral time', () => {

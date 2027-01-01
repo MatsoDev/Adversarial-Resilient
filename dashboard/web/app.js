@@ -500,7 +500,15 @@ async function datasetsPage(name = 'ember2018', force = false) {
   const interactiveCharts = name === 'ember2018'
     ? buildEmberTimelinePanel(data.eda) + buildEmberGroupStatsPanel(data.eda)
     : buildCicidsImbalancePanel(data.eda, cicidsScale);
-  const figureSlot = '';
+  const figureSlot = name === 'cicids2017'
+    ? `<div class="figure-grid">
+        <figure class="figure-card is-wide" data-figure-id="data_cicids_class_counts" data-figure-alt="CIC-IDS-2017 class distribution"><div class="figure-slot loading">Loading figure…</div><figcaption>CIC-IDS-2017 class distribution (15 classes, sorted log scale)</figcaption></figure>
+        <figure class="figure-card is-wide" data-figure-id="data_cicids_per_file" data-figure-alt="CIC-IDS-2017 records per capture file"><div class="figure-slot loading">Loading figure…</div><figcaption>CIC-IDS-2017 records per capture file</figcaption></figure>
+        <figure class="figure-card" data-figure-id="data_cicids_hist_flow_duration" data-figure-alt="Flow duration by traffic class"><div class="figure-slot loading">Loading figure…</div><figcaption>Flow duration by traffic class</figcaption></figure>
+        <figure class="figure-card" data-figure-id="data_cicids_hist_flow_bytes" data-figure-alt="Flow bytes per second by traffic class"><div class="figure-slot loading">Loading figure…</div><figcaption>Flow bytes per second by traffic class</figcaption></figure>
+        <figure class="figure-card" data-figure-id="data_cicids_hist_flow_packets" data-figure-alt="Flow packets per second by traffic class"><div class="figure-slot loading">Loading figure…</div><figcaption>Flow packets per second by traffic class</figcaption></figure>
+      </div>`
+    : '';
   const domainNote = name === 'cicids2017'
     ? '<div class="callout">CIC-IDS-2017 is inactive secondary domain. Current adversarial evaluations target EMBER2018 only.</div>'
     : '';
@@ -520,12 +528,13 @@ async function methodologyPage(doc = 'feasibility') {
   return panel('Research notes', `<div class="tabs"><label for="document">Document</label><select id="document">${documents.map(item => `<option value="${item}" ${item === doc ? 'selected' : ''}>${escape(window.ARSM?.translate?.(item) || item)}</option>`).join('')}</select></div><p>Source documents are retained in their recorded language for technical reference.</p>${toggleHtml}<div id="doc-rendered" class="markdown-body" lang="en" dir="ltr" data-evidence ${docMode === 'rendered' && hasMarkdown ? '' : 'hidden'}></div><pre id="doc-source" data-evidence ${docMode === 'rendered' && hasMarkdown ? 'hidden' : ''}>${escape(lastDocContent)}</pre>`, 'EVIDENCE & LIMITATIONS');
 }
 
-function hydrateMethodologyDocument() {
+function hydrateMethodologyDocument(token = generation) {
   const target = document.getElementById('doc-rendered');
   const source = document.getElementById('doc-source');
   const md = typeof window !== 'undefined' ? window.ARSM_MARKDOWN : null;
   if (!target || !md?.renderMarkdownToFragment) return;
   target.replaceChildren(md.renderMarkdownToFragment(lastDocContent, document));
+  hydrateFiguresIn(target, token);
   const buttons = [...document.querySelectorAll('[data-doc-mode]')];
   const syncMode = () => {
     target.hidden = docMode !== 'rendered';
@@ -595,21 +604,59 @@ async function demoPage() {
         <p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover an epsilon marker to inspect exact FGSM and PGD accuracy on MNIST.</p>
       </div>`
     : '';
-  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded MNIST tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Recorded MNIST attack_success_rate values are overall error rates, not conditional ASR.</p>${renderDemoAttacks(data.attacks)}`) + panel('Recorded accuracy under attack', `<p>MNIST accuracy across listed attack strengths; exact values follow.</p>${curveChart}${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
+  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded MNIST tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Recorded MNIST attack_success_rate values are overall error rates, not conditional ASR.</p>${renderDemoAttacks(data.attacks)}`) + panel('Recorded accuracy under attack', `<p>MNIST accuracy across listed attack strengths; exact values follow.</p>${curveChart}<figure class="figure-card" data-figure-id="art_accuracy_vs_eps" data-figure-alt="MNIST accuracy under FGSM and PGD"><div class="figure-slot loading">Loading figure…</div><figcaption>MNIST accuracy under FGSM and PGD</figcaption></figure>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
+}
+
+const figureCache = new Map();
+function hydrateFiguresIn(root, token) {
+  const cards = root?.querySelectorAll?.('[data-figure-id]');
+  if (!cards || !cards.length) return;
+  cards.forEach(card => {
+    const id = card.getAttribute('data-figure-id');
+    const alt = card.getAttribute('data-figure-alt') || id;
+    const slot = card.querySelector('.figure-slot');
+    if (!id || !slot) return;
+    if (figureCache.has(id)) {
+      applyLoadedFigure(slot, figureCache.get(id), alt);
+      return;
+    }
+    api(`figures/${encodeURIComponent(id)}`)
+      .then(figure => {
+        if (token !== generation) return;
+        if (!figure?.png_base64) throw new Error('Missing figure bytes');
+        figureCache.set(id, figure.png_base64);
+        if (card.isConnected !== false) applyLoadedFigure(slot, figure.png_base64, alt);
+      })
+      .catch(() => {
+        if (token !== generation) return;
+        slot.className = 'figure-slot error';
+        slot.setAttribute?.('role', 'status');
+        slot.textContent = 'Recorded figure unavailable.';
+      });
+  });
+}
+
+function applyLoadedFigure(slot, pngBase64, altText) {
+  const image = document.createElement('img');
+  image.src = `data:image/png;base64,${pngBase64}`;
+  image.alt = altText;
+  image.className = 'figure';
+  image.setAttribute('lang', 'en');
+  image.setAttribute('dir', 'ltr');
+  slot.className = 'figure-slot figure-loaded';
+  slot.replaceChildren(image);
 }
 
 async function loadFigure(containerId, figureId, altText, token) {
   const container = document.getElementById(containerId);
   if (!container) return;
   try {
-    const figure = await api(`figures/${figureId}`);
+    const base64 = figureCache.has(figureId)
+      ? figureCache.get(figureId)
+      : (await api(`figures/${encodeURIComponent(figureId)}`)).png_base64;
     if (token !== generation) return;
-    const image = document.createElement('img');
-    image.src = `data:image/png;base64,${figure.png_base64}`;
-    image.alt = altText;
-    image.className = 'figure';
-    container.className = 'figure-wrap';
-    container.replaceChildren(image);
+    figureCache.set(figureId, base64);
+    applyLoadedFigure(container, base64, altText);
     window.ARSM?.localize?.();
   } catch (_) {
     if (token !== generation) return;
@@ -776,7 +823,9 @@ async function render(options = {}) {
     wireViewControls();
     wireVizPanels(view);
     if (page === 'methodology') {
-      hydrateMethodologyDocument();
+      hydrateMethodologyDocument(token);
+    } else if (page === 'datasets' || page === 'demo') {
+      hydrateFiguresIn(view, token);
     }
     if (token !== generation) return;
     touchOnline();

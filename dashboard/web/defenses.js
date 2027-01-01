@@ -58,6 +58,38 @@
     ['unconstrained_fgsm_eps0p1', 'Diagnostic unconstrained FGSM (ε=0.10)', 'Unconstrained FGSM'],
   ];
 
+  const SPRINT_FIGURES = {
+    9: [
+      {id: 'sprint9_policy_protocol', caption: 'Baseline vs. adversarially trained detector (18-feature policy protocol)'},
+      {id: 'sprint9_linf_stress', caption: 'Accuracy under unconstrained L∞ attacks (diagnostic stress test)'},
+    ],
+    10: [
+      {id: 'sprint10_model_families', caption: 'Clean performance and robustness by model family', wide: true},
+      {id: 'sprint10_transfer_heatmap', caption: 'Attack transfer within the ensemble (PGD-10, ε = 0.10)'},
+      {id: 'sprint10_distillation', caption: 'Attack success against distilled models (T = 20 → 1)'},
+    ],
+    11: [
+      {id: 'sprint11_sanitizer_clean_accuracy', caption: 'Clean accuracy with input sanitization'},
+      {id: 'sprint11_bpda_robustness', caption: 'Robust accuracy under sanitizer-aware BPDA'},
+    ],
+    12: [
+      {id: 'sprint12_ablation_accuracy', caption: 'Accuracy across the eight defense configurations', wide: true},
+      {id: 'sprint12_ablation_fpr', caption: 'False alarms on benign files'},
+      {id: 'sprint12_replay_vs_adaptive', caption: 'Replayed vs. adaptive attacks'},
+      {id: 'sprint12_adaptive_gap', caption: 'Robustness overstated by non-adaptive evaluation'},
+      {id: 'sprint12_cnn_transfer', caption: 'Accuracy under cross-family transfer attack'},
+    ],
+  };
+
+  function renderFiguresPanel(sprint) {
+    const items = SPRINT_FIGURES[Number(sprint)];
+    if (!Array.isArray(items) || !items.length) return '';
+    const cards = items.map(item =>
+      `<figure class="figure-card${item.wide ? ' is-wide' : ''}" data-figure-id="${esc(item.id)}" data-figure-alt="${esc(item.caption)}"><div class="figure-slot loading">Loading figure…</div><figcaption>${esc(item.caption)}</figcaption></figure>`
+    ).join('');
+    return `<section class="panel defense-figures-panel"><h2>Published figures</h2><div class="figure-grid">${cards}</div></section>`;
+  }
+
   function typeBadge(evalType) {
     const [label, cls] = TYPE_LABELS[evalType] || [String(evalType || '—'), ''];
     return `<span class="defense-badge ${esc(cls)}">${esc(label)}</span>`;
@@ -1193,7 +1225,8 @@
       report.adaptive_bpda
     );
 
-    return banner + kpis + protocolPanel + pipelinePanel + ablationPanel + cleanPanel + sanitizerDetectorPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + trainingPanel;
+    const figuresPanel = renderFiguresPanel(report.sprint);
+    return banner + kpis + protocolPanel + pipelinePanel + ablationPanel + cleanPanel + sanitizerDetectorPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + figuresPanel + trainingPanel;
   }
 
   function renderLatencyReport(data, activeBatch) {
@@ -1433,6 +1466,47 @@
     });
 
     wireVizScopes(target);
+    hydrateFigures(target, request);
+  }
+
+  const figureCache = new Map();
+  function applyFigureImage(slot, base64, altText) {
+    const img = document.createElement('img');
+    img.src = `data:image/png;base64,${base64}`;
+    img.alt = altText;
+    img.className = 'figure';
+    img.setAttribute('lang', 'en');
+    img.setAttribute('dir', 'ltr');
+    slot.className = 'figure-slot figure-loaded';
+    slot.replaceChildren(img);
+  }
+
+  function hydrateFigures(root, token) {
+    const cards = root?.querySelectorAll?.('[data-figure-id]');
+    if (!cards || !cards.length) return;
+    cards.forEach(card => {
+      const id = card.getAttribute('data-figure-id');
+      const alt = card.getAttribute('data-figure-alt') || id;
+      const slot = card.querySelector('.figure-slot');
+      if (!id || !slot) return;
+      if (figureCache.has(id)) {
+        applyFigureImage(slot, figureCache.get(id), alt);
+        return;
+      }
+      shared.fetchJson(`/v1/figures/${encodeURIComponent(id)}`, {timeoutMs: 8000})
+        .then(payload => {
+          if (token !== request) return;
+          if (!payload?.png_base64) throw new Error('Missing figure bytes');
+          figureCache.set(id, payload.png_base64);
+          if (card.isConnected !== false) applyFigureImage(slot, payload.png_base64, alt);
+        })
+        .catch(() => {
+          if (token !== request) return;
+          slot.className = 'figure-slot error';
+          slot.setAttribute?.('role', 'status');
+          slot.textContent = 'Recorded figure unavailable.';
+        });
+    });
   }
 
   async function load() {

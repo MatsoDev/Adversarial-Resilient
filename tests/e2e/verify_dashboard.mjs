@@ -448,6 +448,16 @@ try {
   assert.equal(defensesCheck.hasMatrix, true, 'Sprint 10 should render 3x3 transfer matrix');
   assert.equal(defensesCheck.hasDetectorSvg, true, 'Sprint 11 should render detector ROC-AUC SVG');
   await saveShot('desktop-defenses-en');
+  await new Promise(r => setTimeout(r, 700));
+  const defFigs = await cdp.eval(`(() => {
+    const imgs = [...document.querySelectorAll('.defense-figures-panel img.figure')];
+    return {count: imgs.length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length};
+  })()`);
+  assert.equal(defFigs.count, 5, `Sprint 12 should render 5 published figures, got ${defFigs.count}`);
+  assert.equal(defFigs.loaded, 5, `All 5 Sprint 12 figures should decode, got ${defFigs.loaded}`);
+  await cdp.eval(`document.querySelector('.defense-figures-panel')?.scrollIntoView({block:'start'})`);
+  await new Promise(r => setTimeout(r, 200));
+  await saveShot('desktop-defenses-figures-en');
   await cdp.eval(`document.getElementById('defense-ablation-panel')?.scrollIntoView({block:'start'})`);
   await new Promise(r => setTimeout(r, 200));
   await saveShot('desktop-defenses-ablation-en');
@@ -456,7 +466,7 @@ try {
   await new Promise(r => setTimeout(r, 400));
   await saveShot('desktop-defenses-ar');
   await cdp.eval(`localStorage.removeItem('arsm-language')`);
-  console.log(`OK defenses.html simulator + Pareto + dumbbell + latency + Sprint 10/11 + AR (${defensesCheck.initialSvgs} SVGs)`);
+  console.log(`OK defenses.html simulator + Pareto + dumbbell + latency + Sprint 10/11 + 5 figures + AR (${defensesCheck.initialSvgs} SVGs)`);
 
   // Verify training-demo full-run chart context and diverging attribution bars (3D toy removed)
   await goto(`${BASE}/dashboard/training-demo.html`);
@@ -514,6 +524,43 @@ try {
   assert.ok(datasetsCheck.svgs >= 2, `datasets view should render >=2 interactive EDA SVGs, got ${datasetsCheck.svgs}`);
   await saveShot('desktop-research-datasets-en');
   console.log(`OK research.html datasets interactive EDA (${datasetsCheck.svgs} SVGs)`);
+
+  // Verify CIC-IDS-2017 curated PNG figures + ART demo figure + Markdown embedded figures
+  await goto(`${BASE}/dashboard/research.html?view=datasets&dataset=cicids2017`);
+  await new Promise(r => setTimeout(r, 900));
+  const cicidsFigs = await cdp.eval(`(() => {
+    const imgs = [...document.querySelectorAll('#view .figure-card img.figure')];
+    return {count: imgs.length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length};
+  })()`);
+  assert.equal(cicidsFigs.count, 5, `CIC-IDS-2017 should render 5 figures, got ${cicidsFigs.count}`);
+  assert.equal(cicidsFigs.loaded, 5, `All 5 CIC-IDS-2017 figures should decode, got ${cicidsFigs.loaded}`);
+  await cdp.eval(`document.querySelector('#view .figure-grid')?.scrollIntoView({block:'start'})`);
+  await new Promise(r => setTimeout(r, 200));
+  await saveShot('desktop-cicids-figures-en');
+  console.log(`OK CIC-IDS-2017 curated figures (${cicidsFigs.loaded}/5 loaded)`);
+
+  await goto(`${BASE}/dashboard/research.html?view=demo`);
+  await new Promise(r => setTimeout(r, 600));
+  const demoFigs = await cdp.eval(`(() => {
+    const imgs = [...document.querySelectorAll('#view .figure-card img.figure')];
+    return {count: imgs.length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length};
+  })()`);
+  assert.equal(demoFigs.count, 1, `Demo view should render 1 MNIST figure, got ${demoFigs.count}`);
+  assert.equal(demoFigs.loaded, 1, `MNIST figure should decode`);
+  console.log(`OK demo view figure (${demoFigs.loaded}/1 loaded)`);
+
+  await goto(`${BASE}/dashboard/research.html?view=methodology&report=comparison-v1`);
+  await new Promise(r => setTimeout(r, 900));
+  const reportFigs = await cdp.eval(`(() => {
+    const imgs = [...document.querySelectorAll('#doc-rendered .markdown-figure img.figure')];
+    return {count: imgs.length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length};
+  })()`);
+  assert.equal(reportFigs.count, 5, `comparison-v1 report should render 5 embedded figures, got ${reportFigs.count}`);
+  assert.equal(reportFigs.loaded, 5, `All 5 comparison-v1 figures should decode, got ${reportFigs.loaded}`);
+  await cdp.eval(`document.querySelector('#doc-rendered .markdown-figure')?.scrollIntoView({block:'start'})`);
+  await new Promise(r => setTimeout(r, 200));
+  await saveShot('desktop-report-figures-en');
+  console.log(`OK comparison-v1 Markdown embedded figures (${reportFigs.loaded}/5 loaded)`);
 
   // Verify research.html Methodology dropdown (16 living reports) + rendered Markdown view + Raw toggle
   await cdp.eval(`localStorage.removeItem('arsm-language')`);

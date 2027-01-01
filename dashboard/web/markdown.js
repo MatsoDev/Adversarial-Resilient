@@ -145,11 +145,17 @@
         blocks.push({type: 'ol', items});
         continue;
       }
+      const imageMatch = /^!\[([^\]]*)\]\((?:\.\.\/)?figures\/([a-z0-9_]+)\.png\)$/.exec(line.trim());
+      if (imageMatch) {
+        blocks.push({type: 'figure', alt: imageMatch[1].trim(), id: imageMatch[2]});
+        i += 1;
+        continue;
+      }
       const paraLines = [];
       while (
         i < lines.length &&
         lines[i].trim() &&
-        !/^(```|#{1,4}\s+|---+$|>|[-*]\s+|\d+\.\s+)/.test(lines[i].trim()) &&
+        !/^(```|#{1,4}\s+|---+$|>|[-*]\s+|\d+\.\s+|!\[[^\]]*\]\()/.test(lines[i].trim()) &&
         !(lines[i].includes('|') && i + 1 < lines.length && isSeparatorRow(lines[i + 1]))
       ) {
         paraLines.push(lines[i].trim());
@@ -190,6 +196,21 @@
         quote.className = 'scope-note';
         appendInline(doc, quote, block.text);
         fragment.appendChild(quote);
+      } else if (block.type === 'figure') {
+        const figure = doc.createElement('figure');
+        figure.className = 'figure-card markdown-figure';
+        figure.setAttribute('data-figure-id', block.id);
+        figure.setAttribute('data-figure-alt', block.alt || block.id);
+        const slot = doc.createElement('div');
+        slot.className = 'figure-slot loading';
+        slot.textContent = 'Loading figure…';
+        figure.appendChild(slot);
+        if (block.alt) {
+          const caption = doc.createElement('figcaption');
+          caption.textContent = block.alt;
+          figure.appendChild(caption);
+        }
+        fragment.appendChild(figure);
       } else if (block.type === 'hr') {
         fragment.appendChild(doc.createElement('hr'));
       } else if (block.type === 'ul' || block.type === 'ol') {
