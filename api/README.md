@@ -35,7 +35,7 @@ filesystem paths.
 | `GET` | `/v1/status` | Live artifact-driven research-maturity flags and summary strip text |
 | `GET` | `/v1/attacks` | Validated completed attack experiments; pending state without reports; never executes attacks |
 | `GET` | `/v1/transfers` | Same bounded envelope, filtered to validated transfer-bearing reports; pending without measurements |
-| `GET` | `/v1/threat-context` | Version-pinned proposed mappings, four realism statuses and optional/domain/lab status; not SS approval |
+| `GET` | `/v1/threat-context` | Version-pinned SS-C reviewed mappings, four realism statuses and optional/domain/lab status; problem-space validity remains unestablished |
 | `GET` | `/v1/demo` | MNIST report, `dataset: "MNIST"`, `purpose: "tooling_demo"` |
 | `GET` | `/v1/training-demo` | Offline educational TabularMLP before/during/after trace; 503 when missing/invalid |
 | `GET` | `/v1/reports/{id}` | `schema_version`, `id`, UTF-8 Markdown `content` (not rendered HTML) |
@@ -139,7 +139,7 @@ without these counts remain valid, not retrospectively inferred from cases.
 See [the full extension contract](../docs/sprint6.md#transfer-contract).
 `/v1/transfers` filters **after** the shared bounded listing, so truncation may
 hide local transfer reports; it is not a complete historical index.
-`/v1/threat-context` is curated `sprint6-proposed-v1`, not runtime model readiness.
+`/v1/threat-context` is curated `sprint8-reviewed-v1`, not runtime model readiness.
 
 Read-only client example, with the API running:
 

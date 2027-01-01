@@ -219,6 +219,14 @@ test('locale CLDR Arabic plurals, isolate, translate, and Western-numeral time',
   assert.equal(locale.translate('Next: see the change →', 'ar'), 'التالي: عرض التعديل ←');
   assert.equal(locale.translate('ASR DENOMINATOR', 'en'), 'ASR DENOMINATOR');
   assert.equal(locale.translate('Attack success rate (ASR)', 'ar'), 'معدّل نجاح الهجوم (ASR)');
+  assert.equal(
+    locale.translate('reviewed_scalar_feature_space', 'ar'),
+    'مراجَع تقنيًا في scalar feature space'
+  );
+  assert.equal(
+    locale.translate('مراجَع تقنيًا في scalar feature space', 'en'),
+    'reviewed_scalar_feature_space'
+  );
   const collisions = locale.copy.filter(([en]) =>
     locale.translate(locale.translate(en, 'ar'), 'en') !== en
   );

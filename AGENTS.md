@@ -147,14 +147,14 @@ a Trivy scan, and a separate Node 22 headless Chromium E2E job; keep all green.
   [`docs/data_cards/`](docs/data_cards/).
 - **Safety:** defensive research only — no live malware, no weaponized
   tooling, public feature datasets only (see
-  [`docs/threat_model_v0.1.md`](docs/threat_model_v0.1.md)).
+  [`docs/threat_model_v1.0.md`](docs/threat_model_v1.0.md)).
 
 ## Environment quirks
 
 - CPU torch/torchvision wheels are installed from `requirements-torch.txt`;
   the PyTorch index is scoped there so normal PyPI packages cannot be
   shadowed. Install runtime/dev requirements first, then that file.
-- `mlflow==3.17.2` keeps the local `mlruns/` file store behind an explicit
+- `mlflow==3.19.0` keeps the local `mlruns/` file store behind an explicit
   opt-in (`MLFLOW_ALLOW_FILE_STORE=true`); the demo, training/tuning and Compose set it.
 - CleverHans is deliberately isolated in `requirements-cleverhans.txt`.
 - Compose binds published ports to `127.0.0.1` by default; do not set

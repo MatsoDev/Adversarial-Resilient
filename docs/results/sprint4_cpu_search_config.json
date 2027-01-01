@@ -1,0 +1,50 @@
+[
+  {
+    "architecture": "mlp",
+    "hidden": [1024, 512, 256],
+    "dropout": 0.25,
+    "learning_rate": 0.0005,
+    "batch_size": 512,
+    "epochs": 8,
+    "optimizer": "adamw",
+    "weight_decay": 0.01,
+    "lr_scheduler": "cosine",
+    "grad_clip": 1.0
+  },
+  {
+    "architecture": "mlp",
+    "hidden": [1024, 512, 128],
+    "dropout": 0.3,
+    "learning_rate": 0.0003,
+    "batch_size": 512,
+    "epochs": 8,
+    "optimizer": "adamw",
+    "weight_decay": 0.02,
+    "lr_scheduler": "cosine",
+    "grad_clip": 1.0
+  },
+  {
+    "architecture": "mlp",
+    "hidden": [768, 384, 192],
+    "dropout": 0.2,
+    "learning_rate": 0.0005,
+    "batch_size": 512,
+    "epochs": 8,
+    "optimizer": "adamw",
+    "weight_decay": 0.005,
+    "lr_scheduler": "cosine",
+    "grad_clip": 1.0
+  },
+  {
+    "architecture": "mlp",
+    "hidden": [512, 256, 128],
+    "dropout": 0.25,
+    "learning_rate": 0.0008,
+    "batch_size": 512,
+    "epochs": 8,
+    "optimizer": "adamw",
+    "weight_decay": 0.01,
+    "lr_scheduler": "cosine",
+    "grad_clip": 1.0
+  }
+]

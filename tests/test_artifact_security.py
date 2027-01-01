@@ -99,3 +99,13 @@ def test_named_pipe_rejected_before_open(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "open", guarded_open)
     with pytest.raises(ArtifactUnavailable):
         ArtifactStore(tmp_path).read("pipe")
+
+
+def test_threat_model_report_serves_reviewed_v1_document():
+    response = TestClient(create_app()).get("/v1/reports/threat-model")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["id"] == "threat-model"
+    assert payload["content"].startswith("# Threat model v1.0")
+    assert "AML.T0043.000" in payload["content"]
+    assert "ML01:2023" in payload["content"]

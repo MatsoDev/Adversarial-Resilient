@@ -183,7 +183,12 @@ def test_end_to_end_transfer_report_and_api(transfer_inputs, tmp_path):
         assert response.json()["experiments"] == [report]
         assert response.json()["unavailable_reports"] == 1
         assert client.post("/v1/transfers").status_code == 405
-        assert client.get("/v1/threat-context").json()["review_status"].startswith("proposed")
+        context = client.get("/v1/threat-context").json()
+        assert context["id"] == "sprint8-reviewed-v1"
+        assert context["review_status"] == "reviewed_ss_approved"
+        assert context["realism"]["scalar_feasibility"] == "reviewed_scalar_feature_space"
+        assert context["realism"]["security_review"] == "reviewed_scalar_feature_space"
+        assert context["realism"]["executable_realizability"] == "not_established"
 
 
 @pytest.mark.parametrize(
@@ -325,6 +330,23 @@ def test_source_reader_loads_distinct_verified_cpu_bundles(frozen, tmp_path):
     (source_dir / "bundle.json").write_text(json.dumps(record))
     with pytest.raises(ValueError, match="No frozen baseline"):
         source_bundle(source_dir, target, root, allow_candidate=False)
+
+
+def test_artifact_store_loads_committed_transfer_reference(transfer_inputs, tmp_path):
+    report = run(transfer_inputs)
+    results_dir = tmp_path / "docs/results"
+    results_dir.mkdir(parents=True)
+    attack_ref = deepcopy(test_attacks.report_fixture())
+    (results_dir / "attack_reference.json").write_text(json.dumps(attack_ref), encoding="utf-8")
+    (results_dir / "transfer_reference.json").write_text(json.dumps(report), encoding="utf-8")
+    with TestClient(create_app(store=ArtifactStore(tmp_path / "docs"))) as client:
+        attacks = client.get("/v1/attacks").json()
+        assert attacks["experiments"] == [attack_ref, report]
+        transfers = client.get("/v1/transfers").json()
+        assert transfers["status"] == "completed"
+        assert transfers["experiments"] == [report]
+        status = client.get("/v1/status").json()
+        assert status["transfer_experiments"] == 1
 
 
 def test_summary_is_generated_from_exact_evidence_and_refuses_overwrite(transfer_inputs, tmp_path):

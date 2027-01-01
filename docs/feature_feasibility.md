@@ -40,13 +40,44 @@ executable. Do not enable a mutation solely because a column is numeric.
 | Flags / header-dependent counts | Immutable initially | Protocol-state and aggregate consistency review by SS-B |
 | Labels, hashes, IDs and dataset metadata | Immutable; exclude from attack inputs | Preserve ground truth and sample identity |
 
-SS-A and SS-B must review and approve concrete operations for the accepted frozen
-benchmark. This table remains a proposal, not the runner's executable policy.
-Sprint 5 now implements scalar projection and records an
+SS-A and SS-B originally drafted this table as a planning proposal. For the
+primary EMBER2018 v2 domain, Sprint 5 first implemented scalar projection and
+recorded an
 [owner-authorized size-only sensitivity probe](sprint5.md#run-measured-experiments-offline):
 only raw feature 616 (`general.size`) may increase integrally by at most 64 KiB;
-all other coordinates stay fixed. Its policy explicitly retains
-`security_review: "pending"` and `problem_space_validated: false` in the report.
-Coupled features are not recomputed, so neither owner authorization nor measured
-decision changes establish a realizable append operation. No problem-space
-mutation or live malware execution is implemented.
+all other coordinates stay fixed. That Sprint 5 policy explicitly retains
+`security_review: "pending"` and `problem_space_validated: false` in its
+committed report (`docs/results/attack_reference.json`), and must remain
+unmodified to preserve provenance hashing.
+
+## Sprint 8 technical Security scalar review (2026-12-31)
+
+Technical Security review (SS-A / SS-C) completed a scalar feature-space review
+and published [`sprint8_reviewed_scalar_policy.json`](sprint8_reviewed_scalar_policy.json)
+with `status: "reviewed_feature_space"` and
+`security_review: "reviewed_scalar_feature_space"` bound to the EMBER2018 v2
+schema hash `2776432ba73c53078886c62beacd9453607a8b004fff5c80318e548919e591a1`:
+
+- **Reviewed scalar allowlist (18 coordinates):** covers only the scalar
+  `strings` (`512`–`514`, `611`–`615`), `general` (`616`, `617`, `619`, `620`,
+  `625`), and `section` count (`688`–`692`) indices supported by
+  `src/attacks/experiment.py`'s `FeaturePolicy` projector, with `integer: true`
+  for all count/size coordinates (`integer: false` only for `513`
+  `strings.avlength` and `611` `strings.entropy`), finite bounds covering
+  observed EMBER2018 train/val/test ranges, nondecreasing constraints on
+  monotonic additive counts/sizes, and explicit `max_increase` budgets.
+- **Immutable coordinates:** normalized `histogram`/`byteentropy` (`0`–`511`),
+  normalized `printabledist` (`515`–`610`), binary `general` flags (`618`,
+  `621`–`624`), all `header` fields (`626`–`687`), hashed `section`/`imports`/
+  `exports` vectors (`693`–`2350`), and `datadirectories` (`2351`–`2380`)
+  remain strictly fixed.
+- **Remaining coupled & problem-space PE validity gaps:** this review covers
+  **scalar feature-space bounds only**. Coupled structural consistency (e.g.,
+  recomputing `histogram`, `byteentropy`, `printabledist`, `section` hashes,
+  and `datadirectories` jointly from a real PE edit), loader-valid PE binary
+  realizability, and preserved program behavior remain **unestablished**
+  (`problem_space_validated: false`). No problem-space PE mutation, isolated-lab
+  execution, or live malware handling is implemented or authorized.
+- **CIC-IDS-2017 status:** network IDS remains inactive/excluded from Phase 1
+  and Phase 2 scope; the network table above is retained only as historical
+  Sprint 3 design context.

@@ -1,4 +1,4 @@
-"""Curated proposed mappings, not a Security-team approval or measured evidence."""
+"""Curated SS-C reviewed mappings, not problem-space validation or measured evidence."""
 
 ATLAS_REVISION = "f56c1468731d6428e5bf875263b4643b46d67437"
 OWASP_REVISION = "eb418d2b5c202d74b58e41f3195f9aaaa93e0563"
@@ -12,8 +12,8 @@ OWASP_URL = (
 def threat_context():
     return {
         "schema_version": 1,
-        "id": "sprint6-proposed-v1",
-        "review_status": "proposed_security_review_pending",
+        "id": "sprint8-reviewed-v1",
+        "review_status": "reviewed_ss_approved",
         "references": [
             {
                 "name": "MITRE ATLAS",
@@ -47,11 +47,11 @@ def threat_context():
             },
         ],
         "realism": {
-            "scalar_feasibility": "policy_projected_feature_space_only",
+            "scalar_feasibility": "reviewed_scalar_feature_space",
             "coupled_structural_consistency": "not_established",
             "executable_realizability": "not_established",
             "preserved_behavior": "not_established",
-            "security_review": "pending",
+            "security_review": "reviewed_scalar_feature_space",
         },
         "optional_attacks": {
             "HopSkipJump": "not_implemented_not_run",

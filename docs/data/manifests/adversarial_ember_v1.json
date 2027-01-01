@@ -1,0 +1,699 @@
+{
+  "artifacts": {
+    "clean": {
+      "attack": "clean",
+      "file": "clean.npz",
+      "norm": "none",
+      "parameters": {},
+      "sha256": "4e113cf08102fae9a064c3722a16d896026544d913abf8f72bae6062eb0a1c0c",
+      "size_bytes": 1229806
+    },
+    "cw_l2_i20_bs3": {
+      "attack": "CW-L2",
+      "file": "cw_l2_i20_bs3.npz",
+      "norm": "L2",
+      "parameters": {
+        "binary_search_steps": 3,
+        "confidence": 0.0,
+        "initial_const": 0.01,
+        "iterations": 20,
+        "learning_rate": 0.01
+      },
+      "sha256": "b853894a7c27cab5b0f2cd25b55d19948f922bc1a8939d75f9ab6e7e24fc1ef2",
+      "size_bytes": 716749
+    },
+    "fgsm_eps0p01": {
+      "attack": "FGSM",
+      "file": "fgsm_eps0p01.npz",
+      "norm": "Linf",
+      "parameters": {
+        "epsilon": 0.01,
+        "random_start": false
+      },
+      "sha256": "b1120636316cd4b3175815b22209000ef2bdbd63a017c58213c02e2099ab87a5",
+      "size_bytes": 717810
+    },
+    "fgsm_eps0p05": {
+      "attack": "FGSM",
+      "file": "fgsm_eps0p05.npz",
+      "norm": "Linf",
+      "parameters": {
+        "epsilon": 0.05,
+        "random_start": false
+      },
+      "sha256": "e4f3fd98bb55ec77dae29949969f09f1df3e026f72cd73e00fb369adbc6b740b",
+      "size_bytes": 717910
+    },
+    "fgsm_eps0p1": {
+      "attack": "FGSM",
+      "file": "fgsm_eps0p1.npz",
+      "norm": "Linf",
+      "parameters": {
+        "epsilon": 0.1,
+        "random_start": false
+      },
+      "sha256": "a3af953e19ceb8b7fcd4643311adebe9603a5db4d56400e302ac13b16eab97ef",
+      "size_bytes": 717810
+    },
+    "pgd_eps0p01_i10": {
+      "attack": "PGD",
+      "file": "pgd_eps0p01_i10.npz",
+      "norm": "Linf",
+      "parameters": {
+        "epsilon": 0.01,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "sha256": "b1120636316cd4b3175815b22209000ef2bdbd63a017c58213c02e2099ab87a5",
+      "size_bytes": 717810
+    },
+    "pgd_eps0p05_i10": {
+      "attack": "PGD",
+      "file": "pgd_eps0p05_i10.npz",
+      "norm": "Linf",
+      "parameters": {
+        "epsilon": 0.05,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "sha256": "39baa1f033e958dddc50ca0f9a448f051c8ebca989e80d555e637815fd1e4ced",
+      "size_bytes": 717918
+    },
+    "pgd_eps0p1_i10": {
+      "attack": "PGD",
+      "file": "pgd_eps0p1_i10.npz",
+      "norm": "Linf",
+      "parameters": {
+        "epsilon": 0.1,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "sha256": "ec6012cae90dd84a51ef696906e85d1adf014f057184199700ad89320a657a18",
+      "size_bytes": 717844
+    }
+  },
+  "asr_definition": "Clean-correct rows made incorrect / clean-correct rows (all classes)",
+  "available_cohort_rows": 22500,
+  "candidate_reason": "Sprint 8 P1-04 candidate/exploratory versioned adversarial dataset on operating validation (M1 blocked at 92.5778% GPU / 90.9467% CPU < 93%)",
+  "class_counts": {
+    "benign_0": 92,
+    "malicious_1": 164
+  },
+  "clean_accuracy": 0.9140625,
+  "clean_correct": 234,
+  "clean_sha256": "23b174f3161cc48ccda83146ac5f9f403a014d49b0b074e668b3149b27a4a61a",
+  "code_revision": "6ecd13617783204615b4493ccd4e5479a4ae443d",
+  "cohort": "operating_validation",
+  "cohort_indices_sha256": "44f3192eb8c7471def304686b4639634f7b2a6479f32c06e78e148a9edb5f955",
+  "cohort_size": 256,
+  "configurations": [
+    {
+      "attack": "FGSM",
+      "candidate_sha256": "f0568437efbf5e61509496cebc4e8878d47f5b22faca3469cec5b3a135053de9",
+      "file": "fgsm_eps0p01.npz",
+      "file_sha256": "b1120636316cd4b3175815b22209000ef2bdbd63a017c58213c02e2099ab87a5",
+      "id": "fgsm_eps0p01",
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 234,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.9140625,
+        "attacked_correct": 234,
+        "clean_accuracy": 0.9140625,
+        "clean_correct": 234,
+        "mean_norms": {
+          "L0": 4.1328125,
+          "L2": 0.020018040509705876,
+          "Linf": 0.0100001146656723
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "norm_distributions": {
+        "L0": {
+          "max": 6.0,
+          "mean": 4.1328125,
+          "median": 4.0,
+          "min": 2.0,
+          "p25": 3.0,
+          "p75": 5.0,
+          "p95": 6.0,
+          "std": 1.127574095057061
+        },
+        "L2": {
+          "max": 0.024494703859090805,
+          "mean": 0.020018040526338154,
+          "median": 0.01999752316623926,
+          "min": 0.014142122119665146,
+          "p25": 0.017320397775620222,
+          "p75": 0.022347548976540565,
+          "p95": 0.024478580802679062,
+          "std": 0.002871149436959114
+        },
+        "Linf": {
+          "max": 0.01000097393989563,
+          "mean": 0.010000114660215331,
+          "median": 0.010000000707805157,
+          "min": 0.009999990463256836,
+          "p25": 0.009999990463256836,
+          "p75": 0.010000109672546387,
+          "p95": 0.010000639827921987,
+          "std": 2.3005232203801156e-07
+        }
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 86,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 148,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 22
+      },
+      "parameters": {
+        "epsilon": 0.01,
+        "random_start": false
+      },
+      "projection": "each_step",
+      "runtime_seconds": 0.41791860399825964
+    },
+    {
+      "attack": "FGSM",
+      "candidate_sha256": "8bb752a5c15003a2ad8cb3f2f6a38a9c3e43ab8f8df48c8f57f77c766e7d94e1",
+      "file": "fgsm_eps0p05.npz",
+      "file_sha256": "e4f3fd98bb55ec77dae29949969f09f1df3e026f72cd73e00fb369adbc6b740b",
+      "id": "fgsm_eps0p05",
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 234,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.9140625,
+        "attacked_correct": 234,
+        "clean_accuracy": 0.9140625,
+        "clean_correct": 234,
+        "mean_norms": {
+          "L0": 4.453125,
+          "L2": 0.09577561428235185,
+          "Linf": 0.05000012761411199
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "norm_distributions": {
+        "L0": {
+          "max": 7.0,
+          "mean": 4.453125,
+          "median": 5.0,
+          "min": 2.0,
+          "p25": 4.0,
+          "p75": 5.0,
+          "p95": 6.0,
+          "std": 1.204544617013002
+        },
+        "L2": {
+          "max": 0.13027650117874146,
+          "mean": 0.09577561414334923,
+          "median": 0.09932473301887512,
+          "min": 0.07071061432361603,
+          "p25": 0.08654974773526192,
+          "p75": 0.10173388011753559,
+          "p95": 0.11768926866352558,
+          "std": 0.013026684518250543
+        },
+        "Linf": {
+          "max": 0.05000092089176178,
+          "mean": 0.050000127594103105,
+          "median": 0.050000011920928955,
+          "min": 0.04999995231628418,
+          "p25": 0.049999999813735485,
+          "p75": 0.050000205636024475,
+          "p95": 0.05000068619847298,
+          "std": 2.475413904119225e-07
+        }
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 86,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 148,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 22
+      },
+      "parameters": {
+        "epsilon": 0.05,
+        "random_start": false
+      },
+      "projection": "each_step",
+      "runtime_seconds": 0.2295545500019216
+    },
+    {
+      "attack": "FGSM",
+      "candidate_sha256": "b94ceaca0d0374dec35340ec3016b848682a038fe185515a9d9e2c0ffd45e04d",
+      "file": "fgsm_eps0p1.npz",
+      "file_sha256": "a3af953e19ceb8b7fcd4643311adebe9603a5db4d56400e302ac13b16eab97ef",
+      "id": "fgsm_eps0p1",
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 234,
+        "attack_success_rate": 0.004273504273504274,
+        "attacked_accuracy": 0.91015625,
+        "attacked_correct": 233,
+        "clean_accuracy": 0.9140625,
+        "clean_correct": 234,
+        "mean_norms": {
+          "L0": 4.625,
+          "L2": 0.18322305684111273,
+          "Linf": 0.10000008470706234
+        },
+        "samples": 256,
+        "successful_attacks": 1
+      },
+      "norm": "Linf",
+      "norm_distributions": {
+        "L0": {
+          "max": 8.0,
+          "mean": 4.625,
+          "median": 5.0,
+          "min": 2.0,
+          "p25": 4.0,
+          "p75": 6.0,
+          "p95": 6.0,
+          "std": 1.2716868718359877
+        },
+        "L2": {
+          "max": 0.26226988434791565,
+          "mean": 0.18322305695619434,
+          "median": 0.17990978062152863,
+          "min": 0.1414213478565216,
+          "p25": 0.15934958308935165,
+          "p75": 0.19999954849481583,
+          "p95": 0.22357917204499245,
+          "std": 0.028329628423214803
+        },
+        "Linf": {
+          "max": 0.10000097751617432,
+          "mean": 0.10000008472707123,
+          "median": 0.10000002384185791,
+          "min": 0.09999990463256836,
+          "p25": 0.10000000894069672,
+          "p75": 0.10000002384185791,
+          "p95": 0.10000061988830566,
+          "std": 1.9656226363771743e-07
+        }
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 86,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 148,
+          "numerator": 1,
+          "rate": 0.006756756756756757
+        },
+        "preexisting_errors": 22
+      },
+      "parameters": {
+        "epsilon": 0.1,
+        "random_start": false
+      },
+      "projection": "each_step",
+      "runtime_seconds": 0.22781448000023374
+    },
+    {
+      "attack": "PGD",
+      "candidate_sha256": "f0568437efbf5e61509496cebc4e8878d47f5b22faca3469cec5b3a135053de9",
+      "file": "pgd_eps0p01_i10.npz",
+      "file_sha256": "b1120636316cd4b3175815b22209000ef2bdbd63a017c58213c02e2099ab87a5",
+      "id": "pgd_eps0p01_i10",
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 234,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.9140625,
+        "attacked_correct": 234,
+        "clean_accuracy": 0.9140625,
+        "clean_correct": 234,
+        "mean_norms": {
+          "L0": 4.1328125,
+          "L2": 0.020018040509705876,
+          "Linf": 0.0100001146656723
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "norm_distributions": {
+        "L0": {
+          "max": 6.0,
+          "mean": 4.1328125,
+          "median": 4.0,
+          "min": 2.0,
+          "p25": 3.0,
+          "p75": 5.0,
+          "p95": 6.0,
+          "std": 1.127574095057061
+        },
+        "L2": {
+          "max": 0.024494703859090805,
+          "mean": 0.020018040526338154,
+          "median": 0.01999752316623926,
+          "min": 0.014142122119665146,
+          "p25": 0.017320397775620222,
+          "p75": 0.022347548976540565,
+          "p95": 0.024478580802679062,
+          "std": 0.002871149436959114
+        },
+        "Linf": {
+          "max": 0.01000097393989563,
+          "mean": 0.010000114660215331,
+          "median": 0.010000000707805157,
+          "min": 0.009999990463256836,
+          "p25": 0.009999990463256836,
+          "p75": 0.010000109672546387,
+          "p95": 0.010000639827921987,
+          "std": 2.3005232203801156e-07
+        }
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 86,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 148,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 22
+      },
+      "parameters": {
+        "epsilon": 0.01,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step",
+      "runtime_seconds": 2.9835449399979552
+    },
+    {
+      "attack": "PGD",
+      "candidate_sha256": "44ef16cd59382db192c06038e7f5b3bab917a657ecc67bafcb260758769656a4",
+      "file": "pgd_eps0p05_i10.npz",
+      "file_sha256": "39baa1f033e958dddc50ca0f9a448f051c8ebca989e80d555e637815fd1e4ced",
+      "id": "pgd_eps0p05_i10",
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 234,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.9140625,
+        "attacked_correct": 234,
+        "clean_accuracy": 0.9140625,
+        "clean_correct": 234,
+        "mean_norms": {
+          "L0": 4.55859375,
+          "L2": 0.09629398214897447,
+          "Linf": 0.05000012761411199
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "norm_distributions": {
+        "L0": {
+          "max": 6.0,
+          "mean": 4.55859375,
+          "median": 5.0,
+          "min": 2.0,
+          "p25": 4.0,
+          "p75": 5.0,
+          "p95": 6.0,
+          "std": 1.1407253273513906
+        },
+        "L2": {
+          "max": 0.12244292348623276,
+          "mean": 0.09629398200195283,
+          "median": 0.09915987774729729,
+          "min": 0.07071061432361603,
+          "p25": 0.0866018682718277,
+          "p75": 0.10693642310798168,
+          "p95": 0.11862820014357567,
+          "std": 0.012945624291925415
+        },
+        "Linf": {
+          "max": 0.05000092089176178,
+          "mean": 0.050000127594103105,
+          "median": 0.050000011920928955,
+          "min": 0.04999995231628418,
+          "p25": 0.049999999813735485,
+          "p75": 0.050000205636024475,
+          "p95": 0.05000068619847298,
+          "std": 2.475413904119225e-07
+        }
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 86,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 148,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 22
+      },
+      "parameters": {
+        "epsilon": 0.05,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step",
+      "runtime_seconds": 2.9385480269993423
+    },
+    {
+      "attack": "PGD",
+      "candidate_sha256": "9031172229bd2c0c3afde3bc82c4a78236769798c33c4f33f6b7d98d0ef4965f",
+      "file": "pgd_eps0p1_i10.npz",
+      "file_sha256": "ec6012cae90dd84a51ef696906e85d1adf014f057184199700ad89320a657a18",
+      "id": "pgd_eps0p1_i10",
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 234,
+        "attack_success_rate": 0.004273504273504274,
+        "attacked_accuracy": 0.91015625,
+        "attacked_correct": 233,
+        "clean_accuracy": 0.9140625,
+        "clean_correct": 234,
+        "mean_norms": {
+          "L0": 4.703125,
+          "L2": 0.1859324620646129,
+          "Linf": 0.09999999481988198
+        },
+        "samples": 256,
+        "successful_attacks": 1
+      },
+      "norm": "Linf",
+      "norm_distributions": {
+        "L0": {
+          "max": 7.0,
+          "mean": 4.703125,
+          "median": 5.0,
+          "min": 2.0,
+          "p25": 4.0,
+          "p75": 6.0,
+          "p95": 6.0,
+          "std": 1.1716666481448552
+        },
+        "L2": {
+          "max": 0.2612353563308716,
+          "mean": 0.18593246245291084,
+          "median": 0.17993980646133423,
+          "min": 0.14142122864723206,
+          "p25": 0.16980327665805817,
+          "p75": 0.19999679923057556,
+          "p95": 0.24125244468450546,
+          "std": 0.028419312292196706
+        },
+        "Linf": {
+          "max": 0.10000094771385193,
+          "mean": 0.09999999476713128,
+          "median": 0.09999993443489075,
+          "min": 0.09999990463256836,
+          "p25": 0.09999990463256836,
+          "p75": 0.09999999403953552,
+          "p95": 0.10000044852495193,
+          "std": 1.851520801317018e-07
+        }
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 86,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 148,
+          "numerator": 1,
+          "rate": 0.006756756756756757
+        },
+        "preexisting_errors": 22
+      },
+      "parameters": {
+        "epsilon": 0.1,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step",
+      "runtime_seconds": 3.0176727309954003
+    },
+    {
+      "attack": "CW-L2",
+      "candidate_sha256": "f2dd675463337bf9362c864fa8a6380dafac3b2b10938b6c04343bf05aa65adb",
+      "file": "cw_l2_i20_bs3.npz",
+      "file_sha256": "b853894a7c27cab5b0f2cd25b55d19948f922bc1a8939d75f9ab6e7e24fc1ef2",
+      "id": "cw_l2_i20_bs3",
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 234,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.9140625,
+        "attacked_correct": 234,
+        "clean_accuracy": 0.9140625,
+        "clean_correct": 234,
+        "mean_norms": {
+          "L0": 0.2265625,
+          "L2": 0.001001576891378935,
+          "Linf": 0.0007290318608283997
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "L2",
+      "norm_distributions": {
+        "L0": {
+          "max": 6.0,
+          "mean": 0.2265625,
+          "median": 0.0,
+          "min": 0.0,
+          "p25": 0.0,
+          "p75": 0.0,
+          "p95": 3.0,
+          "std": 0.9455061785063861
+        },
+        "L2": {
+          "max": 0.030770568177103996,
+          "mean": 0.0010015768793891766,
+          "median": 0.0,
+          "min": 0.0,
+          "p25": 0.0,
+          "p75": 0.0,
+          "p95": 0.009671953273937106,
+          "std": 0.004426769570195526
+        },
+        "Linf": {
+          "max": 0.019124388694763184,
+          "mean": 0.0007290318608283997,
+          "median": 0.0,
+          "min": 0.0,
+          "p25": 0.0,
+          "p75": 0.0,
+          "p95": 0.0077185481786727905,
+          "std": 0.0032097093358690286
+        }
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 86,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 148,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 22
+      },
+      "parameters": {
+        "binary_search_steps": 3,
+        "confidence": 0.0,
+        "initial_const": 0.01,
+        "iterations": 20,
+        "learning_rate": 0.01
+      },
+      "projection": "after_generation",
+      "runtime_seconds": 63.54915076400357
+    }
+  ],
+  "dataset": "adversarial_ember_v1",
+  "evidence_stage": "candidate_exploratory",
+  "experiment_stage": "development_candidate_not_frozen",
+  "generated_at": "2027-01-01T01:09:15.468476+00:00",
+  "manifest_id": "1ce48fea1d2ba9078846b2b58b912e3aa1d27ac65e0a2f92d70efefba539195d",
+  "norm_units": "Signed-log1p standardized model coordinates; L0 tolerance 1e-6",
+  "policy": {
+    "feature_count": 18,
+    "problem_space_validated": false,
+    "reviewer": "Technical Security review (SS-A / SS-C), 2026-12-31 \u2014 scalar feature-space bounds only; coupled/problem-space validity not established",
+    "security_review": "reviewed_scalar_feature_space",
+    "sha256": "8809e9affad94170109f27ac18435ffeed1a3f42ecaba9ef45fde6f632e98c77",
+    "status": "reviewed_feature_space"
+  },
+  "representation": "signed-log1p-standardized",
+  "runtime": {
+    "device": "cpu",
+    "numpy_version": "1.26.4",
+    "threads": 1,
+    "torch_version": "2.14.1+cpu"
+  },
+  "schema_version": 1,
+  "seed": 42,
+  "source_data": {
+    "feature_schema_sha256": "2776432ba73c53078886c62beacd9453607a8b004fff5c80318e548919e591a1",
+    "manifest_sha256": "53643be4950cab02d5230a227dfde4d809d0438c69c9a16811d0a30edc01d84f",
+    "preprocessing_sha256": "18314d68ea1d7f587f54c67d482d7a80cea370e21d22fff541513d70b522181d",
+    "split_X_sha256": "124e6beea68c938ce4bbcb60712acdfaf37da59b2eb0a4dba38b410a726b5d31",
+    "split_y_sha256": "77cc68e3a62cab8c06788af2b7ba6c7a2a50f914e192f54ff6cfb4b8b16a75fe"
+  },
+  "source_dataset": "ember2018",
+  "source_model": {
+    "architecture": "mlp",
+    "bundle_sha256": "fe51af75a4067e30fdefb6ec1b1015fe41494128eb580a24f597ddf4dee668cb",
+    "model_status": "blocked_validation_accuracy",
+    "model_version": "sprint4_candidate",
+    "temperature": 1.3654655146026624,
+    "test_evaluated": false,
+    "training_seed": 42,
+    "validation_accuracy": 0.9094666666666666,
+    "weights_sha256": "628af28e63e5aa4f5a705e8e3ae574132936306fd71936efeb291e9c084bb50e"
+  },
+  "split": "val",
+  "storage_note": "Full .npz feature arrays live in gitignored local runtime storage; only this compact SHA-256 manifest, data card, and plots are committed."
+}

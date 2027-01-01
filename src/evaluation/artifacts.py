@@ -24,7 +24,7 @@ REPORTS = {
     "ember2018": "data_cards/ember2018.md",
     "cicids2017": "data_cards/cicids2017.md",
     "eda": "data/eda_report.md",
-    "threat-model": "threat_model_v0.1.md",
+    "threat-model": "threat_model_v1.0.md",
     "feasibility": "feature_feasibility.md",
     "sprint1": "sprint1_report.md",
     "sprint2": "sprint2_report.md",
@@ -45,6 +45,8 @@ FIGURES = (
     "data_cicids_feature_histograms",
     "data_cicids_inf_nan",
     "data_cicids_per_file",
+    "sprint7_accuracy_vs_eps",
+    "sprint7_perturbation_norms",
 )
 LIMIT = 2 * 1024 * 1024
 RUN_RESPONSE_LIMIT = 4 * 1024 * 1024
@@ -95,7 +97,7 @@ class ArtifactStore:
         self._cache_lock = threading.Lock()
         self._cache: dict[str, tuple[float, tuple, dict]] = {}
 
-    def _dir_signature(self, directory: Path, reference: Path) -> tuple:
+    def _dir_signature(self, directory: Path, references: Path | tuple[Path, ...]) -> tuple:
         entries: list[tuple[str, int, int]] = []
         if directory.resolve().is_relative_to(self.root):
             for path in sorted(directory.glob("*.json"), key=lambda p: p.name):
@@ -104,19 +106,28 @@ class ArtifactStore:
                     entries.append((path.name, info.st_mtime_ns, info.st_size))
                 except OSError:
                     entries.append((path.name, -1, -1))
-        ref_sig: tuple[int, int] | None = None
-        if reference.is_file():
-            try:
-                info = reference.stat()
-                ref_sig = (info.st_mtime_ns, info.st_size)
-            except OSError:
-                ref_sig = (-1, -1)
-        return (tuple(entries), ref_sig)
+        ref_paths = (references,) if isinstance(references, Path) else references
+        ref_sigs: list[tuple[str, int, int] | None] = []
+        for reference in ref_paths:
+            if reference.is_file():
+                try:
+                    info = reference.stat()
+                    ref_sigs.append((reference.name, info.st_mtime_ns, info.st_size))
+                except OSError:
+                    ref_sigs.append((reference.name, -1, -1))
+            else:
+                ref_sigs.append(None)
+        return (tuple(entries), tuple(ref_sigs))
 
     def _cached_list(
-        self, key: str, list_key: str, directory: Path, reference: Path, loader
+        self,
+        key: str,
+        list_key: str,
+        directory: Path,
+        references: Path | tuple[Path, ...],
+        loader,
     ) -> dict:
-        signature = self._dir_signature(directory, reference)
+        signature = self._dir_signature(directory, references)
         now = time.monotonic()
         with self._cache_lock:
             cached = self._cache.get(key)
@@ -133,6 +144,7 @@ class ArtifactStore:
         """Bounded local report listing; missing results are pending, not zero scores."""
         directory = self.root / "results" / "attacks"
         reference = self.root / "results" / "attack_reference.json"
+        transfer_reference = self.root / "results" / "transfer_reference.json"
 
         def _load():
             reports, unavailable, total, truncated = [], 0, 0, False
@@ -142,8 +154,14 @@ class ArtifactStore:
                 else []
             )
             files = ["results/attacks/" + p.name for p in paths[:MAX_BATCHES]]
-            if reference.is_file():
-                files.insert(0, "results/attack_reference.json")
+            # Prepend committed references in deterministic order so attack_reference stays
+            # first and transfer_reference is included ahead of any directory truncation.
+            for ref_path, relative_ref in (
+                (transfer_reference, "results/transfer_reference.json"),
+                (reference, "results/attack_reference.json"),
+            ):
+                if ref_path.is_file():
+                    files.insert(0, relative_ref)
             seen = set()
             for relative in files:
                 try:
@@ -176,7 +194,9 @@ class ArtifactStore:
                 "truncated": len(paths) > MAX_BATCHES or truncated,
             }
 
-        return self._cached_list("attacks", "experiments", directory, reference, _load)
+        return self._cached_list(
+            "attacks", "experiments", directory, (reference, transfer_reference), _load
+        )
 
     def read(self, relative: str, limit: int = LIMIT) -> bytes:
         try:

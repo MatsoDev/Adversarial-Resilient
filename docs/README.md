@@ -27,9 +27,12 @@
 | 5 · Exploratory evaluation | [Protocol](sprint5.md) · [Report](sprint5_report.md) · [Recorded experiment](results/attack_reference.json) |
 | 6 · Transfer and realism | [Protocol](sprint6.md) · [Report and baseline follow-up](sprint6_report.md) · [Proposed mappings](sprint6_mappings.md) · [Comparison table](results/sprint6_comparison.md) |
 | 7 · Recorded cases | [Case catalogue provenance](data_cards/sprint7_recorded_cases.md) · [Cohort analysis](results/sprint7_cohort_analysis.md) |
-| 8 · Phase 1 review | [Performance report](sprint8_phase1_report.md) · [Defense workshop draft](sprint8_defense_workshop.md) |
+| 8 · Phase 1 review | [Performance report](sprint8_phase1_report.md) · [Transfer reference](results/transfer_reference.json) · [Adversarial dataset manifest](data/manifests/adversarial_ember_v1.json) · [Adversarial EMBER card](data_cards/adversarial_ember_v1.md) · [Defense workshop draft](sprint8_defense_workshop.md) |
 
-Use the [threat model](threat_model_v0.1.md) and [feature feasibility review](feature_feasibility.md)
+Use the [threat model v1.0](threat_model_v1.0.md) (superseding the historical
+[Sprint 1 draft v0.1](threat_model_v0.1.md)),
+[feature feasibility review](feature_feasibility.md), and
+[reviewed scalar policy](sprint8_reviewed_scalar_policy.json)
 for research scope. See the [reading list](reading_list.md) and [literature notes](literature/README.md)
 for background.
 

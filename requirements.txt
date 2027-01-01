@@ -11,7 +11,7 @@ scipy==1.14.1
 Pillow==13.0.0
 adversarial-robustness-toolbox==1.20.1
 setuptools==84.2.1
-mlflow==3.17.2
+mlflow==3.19.0
 fastapi==0.162.0
 starlette==1.10.0
 uvicorn==0.54.0

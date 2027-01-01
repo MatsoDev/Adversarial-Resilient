@@ -1,10 +1,12 @@
 """Raw policy boundaries and independently calculated standardized projections."""
 
+import json
 from copy import deepcopy
 
 import numpy as np
 import pytest
 from src.attacks.constraints import FeaturePolicy
+from src.config import ROOT
 
 
 @pytest.fixture
@@ -191,3 +193,36 @@ def test_count_rounding_reverts_only_when_it_exceeds_the_scaled_budget(
     assert result[0, 0] == pytest.approx(np.log1p(expected_count), abs=1e-7)
     np.testing.assert_array_equal(result[:, 1:], clean[:, 1:])
     assert np.max(np.abs(result.astype(np.float64) - clean)) <= epsilon + 1e-6
+
+
+def test_reviewed_scalar_policy_and_immutable_sprint5_probe():
+    reviewed = json.loads((ROOT / "docs/sprint8_reviewed_scalar_policy.json").read_text())
+    assert reviewed["status"] == "reviewed_feature_space"
+    assert reviewed["security_review"] == "reviewed_scalar_feature_space"
+    policy = FeaturePolicy(reviewed, 2381)
+    supported = {
+        512,
+        513,
+        514,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        619,
+        620,
+        625,
+        688,
+        689,
+        690,
+        691,
+        692,
+    }
+    assert {f["index"] for f in policy.record["features"]} == supported
+    assert all(f["index"] in {513, 611} or f["integer"] for f in policy.record["features"])
+    # Preserve Sprint 5 probe policy provenance hash in attack_reference.json.
+    probe = json.loads((ROOT / "docs/sprint5_size_probe_policy.json").read_text())
+    reference = json.loads((ROOT / "docs/results/attack_reference.json").read_text())
+    assert FeaturePolicy(probe, 2381).digest == reference["identity"]["constraint_sha256"]
