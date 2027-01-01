@@ -1,9 +1,130 @@
 # Security audit — Adversarial-Resilient
 
+## Sprint 4–8 implementation security assessment — 2026-12-31
+
+**Status:** Sprint 4–8 code, API, storage, browser-asset, and dependency triage
+assessed against [Threat model v1.0](../threat_model_v1.0.md). Historical
+Sprint 2, Sprint 3, Sprint 4, and Sprint 6 sections below are retained as dated
+point-in-time records; this section provides the current Sprint 8 assessment for
+the full Phase 1 surface.
+
+### Surfaces inspected and controls verified
+
+- **Authenticated feature prediction, upload & CSV export (`api/prediction.py`):**
+  - Five routes (`GET /v1/baseline`, `POST /predict`, `POST /upload`,
+    `GET /history`, `GET /report`) share `PREDICTION_API_TOKEN` bearer auth
+    (>=32 chars, leading/trailing whitespace rejected, constant-time
+    `hmac.compare_digest`, OpenAPI `HTTPBearer` declaration) and fail closed
+    with HTTP 503 when unset or misconfigured.
+  - Separate `POST /predict` (`PredictionResponse`) and `POST /upload`
+    (`UploadBatchResponse`) handlers enforce case-insensitive
+    `Content-Type: application/json`, streamed `2 MiB` body cap, `15 s`
+    body-read timeout, threadpool JSON/Pydantic parsing (`PredictionInput` with
+    `extra="forbid"`, `allow_inf_nan=False`, `StrictFloat | StrictInt`,
+    `FailFast()`, `1–32` rows × `2381` finite numbers, `64`-hex lowercase
+    `preprocessing_id` / `feature_schema_sha256`), and a `30 req/60 s`
+    per-socket-peer budget (`1024`-peer LRU, dynamic `Retry-After`,
+    `--no-proxy-headers` across entrypoints).
+  - `GET /report` neutralizes CSV formula prefixes (`^[\s\ufeff]*[=+@-]|^[\r\n\t]`)
+    via `_csv_safe` and marks `detector_status` `"unavailable"` until Sprint 11.
+- **Model loading & freeze-gate integrity (`src/models/frozen.py`):**
+  - `FrozenBaseline` enforces root containment on `bundle.json`, `2 MiB`
+    manifest cap, `128 MiB` artifact cap, mandatory canonical filenames and
+    SHA-256 verification across weights/scaler/features, `np.load(...,
+    allow_pickle=False)`, finite scaler/weight/output checks, CPU
+    `torch.load(..., weights_only=True)`, and numeric bounds (`1e30` raw /
+    `1e6` scaled).
+  - Default `require_frozen=True` fails closed (HTTP 503) unless
+    `model_version == "baseline_v1"`, `status == "frozen"`, `subset is False`,
+    `test_evaluated is True`, and both validation and test accuracy >= `93%`.
+- **Offline attack & transfer harness (`src/attacks/constraints.py`,
+  `experiment.py`, `transfer.py`, `runner.py`):**
+  - Attack generation and surrogate transfer remain strictly offline CLI/library
+    operations (no HTTP attack execution or model-path selection).
+  - `FeaturePolicy` validates schema v1, finite bounds (`minimum < maximum`),
+    nonnegative integral bounds for count features, positive `max_increase`,
+    and forces `owner_authorized_feature_space` to retain
+    `security_review: "pending"`. `run_experiment()` restricts perturbations to
+    the 18 reviewed scalar indices (`{512..514, 611..617, 619, 620, 625,
+    688..692}`), enforces canonical dataset filenames + mandatory SHA-256
+    digests, prevents `test`-split access in `--allow-candidate` mode, checks
+    distinct source/target weights and `target_queries_during_crafting == 0`
+    for transfer, and records `problem_space_validated: false`.
+  - SS-A/SS-C technical review completed 2026-12-31 for scalar bounds
+    ([`sprint8_reviewed_scalar_policy.json`](../sprint8_reviewed_scalar_policy.json))
+    and SS-C mappings ([`sprint6_mappings.md`](../sprint6_mappings.md), API
+    `/v1/threat-context` `sprint8-reviewed-v1`).
+- **Persistent SQLite prediction history (`src/evaluation/prediction_history.py`):**
+  - Stores at most 100 batch records in `data/external/prediction_history.sqlite3`
+    excluding bearer tokens and raw 2381-dim feature arrays.
+  - On POSIX, files are created with mode `0o600`; `_connect()` uses `lstat()`
+    to reject symlinks and non-regular files, tightens permissive modes
+    fail-closed without `follow_symlinks=True` (`follow_symlinks=False` or
+    `fchmod` on `O_NOFOLLOW` fd), opens via SQLite URI `?mode=rw`, and executes
+    parameterized SQL statements only.
+- **HTTP headers, CSP & browser assets (`api/main.py`, `dashboard/web/*`):**
+  - `TrustedHostMiddleware` (`localhost,127.0.0.1,api,testserver` default),
+    `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+    `Referrer-Policy: no-referrer`, restrictive `Permissions-Policy`,
+    `Cross-Origin-Resource-Policy: same-origin`, conditional HSTS on HTTPS,
+    generic 500 JSON with control-character log sanitization, and no CORS grant.
+  - Separate self-only dashboard CSP (`script-src 'self'`, no `unsafe-inline`)
+    and strict `default-src 'none'` API/OpenAPI CSP; `?v=<hash>` query
+    versioning on local CSS/JS and `assets/` images; `Cache-Control: no-store`
+    on HTML/JSON/`/openapi.json` and `public, max-age=3600` restricted to
+    HTTP `200` non-HTML `/dashboard/*` assets.
+  - `dashboard/web/` uses `esc()` HTML escaping, DOM-only Markdown rendering
+    allowing only `https://github.com` anchors, and `credentials: 'omit'` +
+    `redirect: 'error'` in `fetchJson()`.
+
+### Dependency & CVE triage — 2026-12-31
+
+- **`mlflow` (`CVE-2026-53995`, `CVE-2026-150441`) — Fixed in Python manifest:**
+  Upgraded `mlflow==3.17.2` -> `mlflow==3.19.0` in `requirements.txt` and
+  `.venv` (`pip check` clean). This upgrades transitive `mlflow-skinny` and
+  `mlflow-tracing` to `3.19.0`, resolving both `CVE-2026-53995` (FileStore
+  `start_trace()` path traversal, fixed in `3.18.0`) and `CVE-2026-150441`
+  (`set-trace-tag` `mlflow.artifactLocation` authorization bypass, fixed in
+  `3.18.0`). Note: `docker-compose.yml` line 66 remains pinned to
+  `ghcr.io/mlflow/mlflow:v3.17.2@sha256:2cc40b3208991940d824d04f339833a0b69507569012aa5ec545690608602fc0`
+  because the local Docker daemon is stopped (digest not guessed); align the
+  MLflow image tag/digest and re-run `make docker-build docker-scan` in
+  Sprint 14 (`S14-01`).
+- **`Pillow==13.0.0` (`CVE-2026-137940`) — Tracked upstream-unfixed residual:**
+  `pip-audit` reports 1 known vulnerability in `pillow==13.0.0`
+  (`CVE-2026-137940`, CWE-190 `ImageMath` `DIV_I`/`MOD_I` `INT32_MIN / -1`
+  `SIGFPE` crash on crafted mode-`I` TIFF).
+  - **Upstream status:** **Fix Versions: none** (`13.0.0` is the latest PyPI
+    release as of 2026-12-31).
+  - **Exposure / reachability:** `Pillow` is required by `torchvision==0.29.1+cpu`
+    (`!=8.3.*,>=5.3.0`), `matplotlib==3.9.2` (`>=8`), and `streamlit==1.66.1`
+    (`<14,>=9.2.0`). Source scan across `src/`, `api/`, `dashboard/`,
+    `scripts/`, and `tests/` confirms `PIL`, `Pillow`, and `ImageMath` are
+    **never imported or called** in application or API request paths (API only
+    parses JSON numeric arrays and serves static PNG/WebP assets).
+  - **Policy & Sprint 14 (`S14-02`) remediation options:** `Makefile` keeps
+    `pip_audit -r requirements-dev.txt --progress-spinner off` **without**
+    `--ignore-vuln` so CI continues surfacing the advisory transparently.
+    For Sprint 14 (`S14-02`), either (a) upgrade `Pillow` once an upstream fix
+    is published on PyPI, or (b) if still unfixed before M5 freeze, evaluate
+    whether removing unused legacy dependencies / splitting optional packages
+    eliminates exposure or record a time-bounded documented CI waiver with
+    explicit supervisor/security sign-off.
+
+### Executed verification checks (2026-12-31)
+
+| Check | Result |
+|---|---|
+| `.venv/bin/python -m pip check` | Passed (`No broken requirements found.`) |
+| `.venv/bin/python -m bandit -q -r src scripts api dashboard -ll` | Passed (exit `0`, 0 medium/high findings) |
+| `.venv/bin/python -m pip_audit -r requirements-dev.txt --progress-spinner off --desc` | Exited `1`: `mlflow` and `mlflow-skinny` CVEs cleared (`3.19.0`); 1 upstream-unfixed advisory remains (`pillow==13.0.0` `CVE-2026-137940`) |
+| `make lint`, `make js-check`, `make js-test` | Passed (`ruff check`, `ruff format --check`, JS syntax, 9/9 Node helper tests) |
+| Focused security & contract pytest suites | Passed (`test_attack_constraints.py`, `test_attacks.py`, `test_transfer.py`, `test_security_config.py`, `test_api_security.py`, `test_artifact_security.py`, `test_architecture.py`, `test_docs_links.py`, `test_repository_hygiene.py`) |
+
 ## Sprint 8 current-surface delta — 2026-12-31
 
-This delta summarizes the current Sprint 8 HTTP, storage, browser-asset and CI
-surface on top of the historical Sprint 2–6 snapshots preserved below.
+This delta summarizes the Sprint 8 HTTP, storage, browser-asset and CI surface
+controls assessed in the Sprint 4–8 review above.
 
 - **Sprint 5 attack listing (`GET /v1/attacks`):** Bounded, validated reader over
   allowlisted JSON reports (`docs/results/attack_reference.json` plus up to 100
@@ -42,9 +163,11 @@ surface on top of the historical Sprint 2–6 snapshots preserved below.
   an 85% coverage floor.
 
 Synthetic regression tests, static/dependency checks and headless browser E2E
-checks do **not** replace an independent penetration test or the pending
-technical Security policy/mapping review. Older Sprint 2, Sprint 3, Sprint 4
-and Sprint 6 sections below are retained as dated historical snapshots.
+checks do **not** replace an independent penetration test, shared TLS/multi-user
+authentication before non-loopback exposure, or Sprint 14 resolution of the
+unfixed upstream `Pillow==13.0.0` advisory (`CVE-2026-137940`). Older Sprint 2,
+Sprint 3, Sprint 4 and Sprint 6 sections below are retained as dated historical
+snapshots.
 
 ## Sprint 6 implementation delta — 2026-11-18
 
@@ -64,8 +187,9 @@ remain pending. See [Sprint 6 report](../sprint6_report.md).
 configuration was intentionally removed in `557b34b`. Historical mentions below
 describe its earlier presence, not currently configured automation. Maintainers
 must review dependency/image updates and rerun the existing CI/security checks.
-The [repository audit](../repository_audit.md) does not constitute the outstanding
-full Sprint 4 security assessment.
+The [repository audit](../repository_audit.md) was a separate maintenance audit;
+the Sprint 4–8 surface was subsequently assessed in
+`## Sprint 4–8 implementation security assessment — 2026-12-31` above.
 
 ## Follow-up assessment — 2026-11-11 (Sprint 3 snapshot)
 
@@ -74,10 +198,11 @@ Sprint 3 application at `2ad0d2e`. Historical tool results are retained as dated
 claimed as checks performed again today.
 
 **Integration note:** Sprint 4 subsequently merged into `main` in `6890f89`.
-Its security notes are retained in the Sprint 4 delta below. Statements about
-read-only routes and the absence of prediction/authentication in this assessment
-describe the audited Sprint 3 snapshot, not the merged application's surface.
-The full Sprint 4 security assessment remains outstanding.
+Its security notes are retained in the Sprint 4 delta below, and the combined
+Sprint 4–8 surface is assessed in the dated 2026-12-31 section above. Statements
+about read-only routes and the absence of prediction/authentication in this
+historical section describe the audited Sprint 3 snapshot (`2ad0d2e`), not the
+current application surface.
 After resolving the integration conflicts, `make lint`, `make test` (**304
 passed, 3 skipped**) and `make security` passed on the merged branch. These
 integration checks do not extend the original audit scope or repeat the image
@@ -124,7 +249,8 @@ documentation. Review combined source inspection, dangerous-operation searches,
 synthetic test execution and local container checks; it is not exhaustive formal
 verification or a live penetration test.
 
-**Trust model:** see [implementation boundaries](../threat_model_v0.1.md).
+**Trust model:** see [implementation boundaries](../threat_model_v1.0.md)
+(superseding the historical Sprint 1 draft `threat_model_v0.1.md`).
 Unauthenticated network callers select allowlisted artifacts; locally supplied
 files cross parser and training boundaries. Availability and experiment integrity
 are the important assets. Filesystem writers and operator-selected URLs/tracking
@@ -354,8 +480,9 @@ remain (see the end of this report).
 **Scope:** Entire repository at the Sprint 2 state: `src/` data pipeline,
 `scripts/`, FastAPI service, Streamlit dashboard, Docker/Compose stack,
 dependency manifests, pre-commit/CI, and documentation.
-**Out of scope:** adversarial-ML evasion research itself (covered by
-[`../threat_model_v0.1.md`](../threat_model_v0.1.md)), live malware handling,
+**Out of scope:** adversarial-ML evasion research itself (originally drafted in
+`threat_model_v0.1.md`, now promoted to
+[`threat_model_v1.0.md`](../threat_model_v1.0.md)), live malware handling,
 production infrastructure, external identity providers, and a full penetration
 test.
 
@@ -997,12 +1124,12 @@ Priority order:
 | Database and data protection | Partially verified | Local SQLite prediction history at `data/external/prediction_history.sqlite3` (owner-only POSIX `0600`, no symlinks, fail-closed chmod without `follow_symlinks=True`, 100-batch cap; tokens and feature arrays excluded); dataset hashes/manifests verified; processed data gitignored |
 | Secrets and cryptography | Partially verified | No committed secrets; bearer token (>=32 chars, whitespace rejected) compared via `hmac.compare_digest`; no custom crypto; TLS/external auth required for shared exposure |
 | File uploads/processing | Verified with residual | Bounded JSON numeric feature batch uploads only (`POST /upload`, separate handler/schema, 2 MiB / 15 s / 1–32 × 2381 finite numbers; no executables/pickles); weights-only frozen bundles; `allow_pickle=False` on all `np.load` calls |
-| Dependencies and supply chain | Verified with residual | `pip-audit`/Bandit/Trivy CI checks; no hash-pinned lockfile; Dependabot removed in `557b34b` (manual review required); unfixed OS base CVEs tracked |
+| Dependencies and supply chain | Verified with residual | `mlflow` upgraded to `3.19.0` clearing `CVE-2026-53995` and `CVE-2026-150441` (`pip check` clean); `Pillow==13.0.0` `CVE-2026-137940` remains upstream-unfixed (`ImageMath` unused in repo, tracked for Sprint 14 `S14-02`); Compose MLflow image digest (`v3.17.2`) tracked for Sprint 14 (`S14-01`); no hash-pinned lockfile; Dependabot removed in `557b34b`; Bandit `-ll` clean; Trivy CI checks configured |
 | Infrastructure and deployment | Partially verified | Non-root app image, cap drop `ALL`, `no-new-privileges`, loopback binds, read-only docs/models mounts, unused `./mlruns` mount dropped from `api`, shared `prediction-history` volume across Compose API processes; MLflow runs as root/unauthenticated |
 | Business logic and abuse cases | Partially verified | Per-peer 30 req/60 s budget (1024-peer LRU, socket peer only, dynamic `Retry-After`) across the 5 token-protected routes; bounded artifact reads with mtime-keyed `ArtifactStore` caching; not a distributed multi-user limiter |
 | Logging, monitoring, error handling | Partially verified | Generic 500 JSON with security headers and server-side logging; no traceback/token exposure; no centralized SIEM/audit trail |
 | CI/CD and build integrity | Partially verified | SHA-pinned Actions, Python 3.11/3.12 matrix with 85% coverage floor, `make lint`/`js-check`/`js-test`/`security`, Docker build + Trivy scan, Node 22 headless Chromium E2E; Dependabot removed in `557b34b` |
-| Threat modeling | Partially verified | Existing ML threat model retained plus Sprint 6 proposed mappings/realism layers awaiting technical Security policy review |
+| Threat modeling | Verified with residual | [Threat model v1.0](../threat_model_v1.0.md) promoted with resolved Section 4/10 questions; SS-A/SS-C scalar policy (`reviewed_scalar_feature_space`) and SS-C ATLAS/OWASP mappings (`sprint8-reviewed-v1`) reviewed; coupled/problem-space PE validity remains unestablished |
 | Dynamic testing | Partially verified | Synthetic API/UI/streaming/history regression suites, local container/header/Host checks and headless Chromium E2E; no independent penetration test or full DAST/fuzzing |
 
 ## Closing note

@@ -43,7 +43,7 @@ and the same held-out input before and after training.
 
 Run `make check` and, for browser UI changes, `make js-check js-test` before
 contributing. See the [contribution guide](CONTRIBUTING.md)
-and [threat model](docs/threat_model_v0.1.md) for the project workflow and scope.
+and [threat model](docs/threat_model_v1.0.md) for the project workflow and scope.
 
 ## Research status
 

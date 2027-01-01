@@ -24,7 +24,7 @@ REPORTS = {
     "ember2018": "data_cards/ember2018.md",
     "cicids2017": "data_cards/cicids2017.md",
     "eda": "data/eda_report.md",
-    "threat-model": "threat_model_v0.1.md",
+    "threat-model": "threat_model_v1.0.md",
     "feasibility": "feature_feasibility.md",
     "sprint1": "sprint1_report.md",
     "sprint2": "sprint2_report.md",

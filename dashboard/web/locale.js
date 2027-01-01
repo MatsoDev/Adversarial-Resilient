@@ -375,6 +375,7 @@
     ['pending','معلّق'],['completed','مكتمل'],['not_run','لم يُنفّذ'],
     ['owner_authorized_feature_space','feature space بإذن المالك'],
     ['reviewed_feature_space','feature space خضع لمراجعة محلية'],
+    ['reviewed_scalar_feature_space','مراجَع تقنيًا في scalar feature space'],
     ['development_candidate_not_frozen','مرشّح تطوير غير مجمّد'],['frozen_baseline','frozen baseline'],
     ['operating_validation','التحقق التشغيلي'],
     ['operating-validation','تحقق تشغيلي'],

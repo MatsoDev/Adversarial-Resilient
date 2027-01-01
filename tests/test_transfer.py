@@ -183,7 +183,12 @@ def test_end_to_end_transfer_report_and_api(transfer_inputs, tmp_path):
         assert response.json()["experiments"] == [report]
         assert response.json()["unavailable_reports"] == 1
         assert client.post("/v1/transfers").status_code == 405
-        assert client.get("/v1/threat-context").json()["review_status"].startswith("proposed")
+        context = client.get("/v1/threat-context").json()
+        assert context["id"] == "sprint8-reviewed-v1"
+        assert context["review_status"] == "reviewed_ss_approved"
+        assert context["realism"]["scalar_feasibility"] == "reviewed_scalar_feature_space"
+        assert context["realism"]["security_review"] == "reviewed_scalar_feature_space"
+        assert context["realism"]["executable_realizability"] == "not_established"
 
 
 @pytest.mark.parametrize(

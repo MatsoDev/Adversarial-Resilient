@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "status": "reviewed_feature_space",
+  "security_review": "reviewed_scalar_feature_space",
+  "reviewer": "Technical Security review (SS-A / SS-C), 2026-12-31 — scalar feature-space bounds only; coupled/problem-space validity not established",
+  "feature_schema_sha256": "2776432ba73c53078886c62beacd9453607a8b004fff5c80318e548919e591a1",
+  "features": [
+    {
+      "index": 512,
+      "minimum": 0,
+      "maximum": 10000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 256,
+      "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed."
+    },
+    {
+      "index": 513,
+      "minimum": 0.0,
+      "maximum": 1000000.0,
+      "integer": false,
+      "nondecreasing": false,
+      "max_increase": 64.0,
+      "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed."
+    },
+    {
+      "index": 514,
+      "minimum": 0,
+      "maximum": 100000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 16384,
+      "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed."
+    },
+    {
+      "index": 611,
+      "minimum": 0.0,
+      "maximum": 8.0,
+      "integer": false,
+      "nondecreasing": false,
+      "max_increase": 2.0,
+      "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed."
+    },
+    {
+      "index": 612,
+      "minimum": 0,
+      "maximum": 1000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 16,
+      "operation": "Scalar bounds for strings.paths: appending benign path strings in non-executed payload increases path-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed."
+    },
+    {
+      "index": 613,
+      "minimum": 0,
+      "maximum": 1000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 16,
+      "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed."
+    },
+    {
+      "index": 614,
+      "minimum": 0,
+      "maximum": 1000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 16,
+      "operation": "Scalar bounds for strings.registry: appending benign registry-key strings in non-executed payload increases registry-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed."
+    },
+    {
+      "index": 615,
+      "minimum": 0,
+      "maximum": 1000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 8,
+      "operation": "Scalar bounds for strings.MZ: appending embedded MZ substrings in non-executed data increases MZ-token count monotonically by at most 8; coupled string and histogram coordinates are not recomputed."
+    },
+    {
+      "index": 616,
+      "minimum": 0,
+      "maximum": 4294967296,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 65536,
+      "operation": "Scalar bounds for general.size: overlay or padded section append increases raw PE file size monotonically by at most 64 KiB; coupled histogram, byteentropy, strings, and vsize coordinates are not recomputed."
+    },
+    {
+      "index": 617,
+      "minimum": 0,
+      "maximum": 17179869184,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 65536,
+      "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed."
+    },
+    {
+      "index": 619,
+      "minimum": 0,
+      "maximum": 1000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 16,
+      "operation": "Scalar bounds for general.exports: adding benign export symbols increases export count monotonically by at most 16; coupled exports hash, datadirectories, and size are not recomputed."
+    },
+    {
+      "index": 620,
+      "minimum": 0,
+      "maximum": 1000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 32,
+      "operation": "Scalar bounds for general.imports: adding benign imported APIs increases import count monotonically by at most 32; coupled imports hashes, datadirectories, and size are not recomputed."
+    },
+    {
+      "index": 625,
+      "minimum": 0,
+      "maximum": 1000000,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 64,
+      "operation": "Scalar bounds for general.symbols: appending COFF debug/symbol entries increases symbol count monotonically by at most 64; coupled header and size coordinates are not recomputed."
+    },
+    {
+      "index": 688,
+      "minimum": 0,
+      "maximum": 1024,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 2,
+      "operation": "Scalar bounds for section.num_sections (section[0]): appending up to 2 benign data sections increases section count monotonically by at most 2; coupled section hashes, size, and vsize are not recomputed."
+    },
+    {
+      "index": 689,
+      "minimum": 0,
+      "maximum": 1024,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 2,
+      "operation": "Scalar bounds for section.zero_size_sections (section[1]): appending up to 2 zero-raw-size sections increases zero-size section count monotonically by at most 2; coupled section count/hashes and vsize are not recomputed."
+    },
+    {
+      "index": 690,
+      "minimum": 0,
+      "maximum": 1024,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 2,
+      "operation": "Scalar bounds for section.empty_name_sections (section[2]): appending up to 2 unnamed sections increases empty-name section count monotonically by at most 2; coupled section count and hashes are not recomputed."
+    },
+    {
+      "index": 691,
+      "minimum": 0,
+      "maximum": 1024,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 2,
+      "operation": "Scalar bounds for section.rx_sections (section[3]): appending up to 2 MEM_READ|MEM_EXECUTE sections increases RX section count monotonically by at most 2; coupled section count and hashes are not recomputed."
+    },
+    {
+      "index": 692,
+      "minimum": 0,
+      "maximum": 1024,
+      "integer": true,
+      "nondecreasing": true,
+      "max_increase": 2,
+      "operation": "Scalar bounds for section.w_sections (section[4]): appending up to 2 MEM_WRITE sections increases writable section count monotonically by at most 2; coupled section count and hashes are not recomputed."
+    }
+  ]
+}
