@@ -162,3 +162,17 @@
   font-size: var(--text-sm);
   color: var(--text-primary);
 }
+.defense-advisory-badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  border: 1px solid #b8502e;
+  background: #f8ece6;
+  color: #8b3117;
+}
+.defense-cat-seen { border-color: #2c5e6b; color: #2c5e6b; }
+.defense-cat-policy { border-color: #8b6f47; color: #6e5534; }
+.defense-cat-unseen { border-color: #7d4e7a; color: #7d4e7a; }
+.defense-cat-adaptive { border-color: #b8502e; color: #b8502e; }

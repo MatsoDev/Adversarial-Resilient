@@ -37,6 +37,7 @@ REPORTS = {
     "phase2-protocol": "phase2_evaluation_protocol.md",
     "sprint9": "sprint9_report.md",
     "sprint10": "sprint10_report.md",
+    "sprint11": "sprint11_report.md",
     "ember-literature": "literature/anderson_2018_ember.md",
     "cicids-literature": "literature/sharafaldin_2018_cicids2017.md",
 }
@@ -54,6 +55,7 @@ FIGURES = (
     "sprint7_perturbation_norms",
     "sprint9_adv_training",
     "sprint10_m3_comparison",
+    "sprint11_detector_roc",
 )
 LIMIT = 2 * 1024 * 1024
 RUN_RESPONSE_LIMIT = 4 * 1024 * 1024

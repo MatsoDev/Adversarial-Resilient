@@ -1038,3 +1038,91 @@ test('defenses.js renders Sprint 10 ensemble votes vs probabilities, 3x3 matrix,
   assert.ok(html.includes('full op-val:'));
   assert.ok(!/\bstyle="/.test(html), 'M3 defenses view must not emit inline style attributes');
 });
+
+test('defenses.js renders Sprint 11 sanitizer, unseen detector table, BPDA adaptive table, and advisory badge', () => {
+  const s11 = {
+    schema_version: 1,
+    sprint: 11,
+    defense: 'sanitization_and_detector',
+    evidence_stage: 'candidate_exploratory',
+    baseline_frozen: false,
+    candidate_reason: 'M1 blocked < 93%',
+    protocol_id: 'phase2-ember2018-val256-v1',
+    protocol: {
+      id: 'phase2-ember2018-val256-v1',
+      split: 'val',
+      cohort: 'operating_validation',
+      cohort_size: 256,
+      seed: 42,
+      cohort_indices_sha256: '4'.repeat(64),
+      epsilons: [0.01, 0.05, 0.1],
+      policy_sha256: '8'.repeat(64),
+      policy_feature_count: 18,
+      policy_problem_space_validated: false,
+    },
+    models: {
+      cpu_candidate_v1: {
+        model_version: 'cand',
+        architecture: 'mlp',
+        clean_metrics: {accuracy: 0.914, precision: 0.96, recall: 0.90, f1: 0.93, false_positive_rate: 0.065, confusion_matrix: [[86, 6], [16, 148]]},
+      },
+    },
+    evaluations: [],
+    stress_checks: [],
+    sanitizer: {
+      version: 'sanitizer_v1',
+      stages: ['clip', 'iqr_clamp', 'squeeze', 'dae'],
+      fit_rows: 12000,
+      fit_seconds: 6.7,
+      clean_shift_summary_nodae: {changed_feature_count_mean: 2341, changed_feature_count_max: 2341, l2_shift_mean: 14.47, l2_shift_max: 221.3, linf_shift_mean: 9.56, linf_shift_max: 164.3},
+      clean_shift_summary_full: {changed_feature_count_mean: 2381, changed_feature_count_max: 2381, l2_shift_mean: 35.35, l2_shift_max: 229.1, linf_shift_mean: 13.1, linf_shift_max: 164.4},
+    },
+    detector: {
+      version: 'detector_v1',
+      feature_mode: 'sanitizer_only',
+      feature_count: 52,
+      threshold: 0.0013,
+      target_fpr: 0.05,
+      calibration_fpr: 0.0511,
+      calibration_tpr: 1.0,
+      advisory: 'An adversarial alert does not prove malware.',
+      evaluations: [
+        {
+          id: 'unseen_cw',
+          attack: 'CW-L2-logit <probe>',
+          category: 'unseen_attack_family',
+          roc_auc: 0.955,
+          tpr: 0.914,
+          fpr: 0.0156,
+          ablations: {
+            nodae_sanitizer_only: {roc_auc: 0.957, tpr: 0.914},
+            dae_plus_classifier: {roc_auc: 0.946, tpr: 0.914},
+          },
+        },
+      ],
+    },
+    adaptive_bpda: [
+      {
+        id: 'bpda_base',
+        model: 'cpu_candidate_v1_san_full',
+        attack: 'BPDA-PGD-10 (+DAE)',
+        non_adaptive_attacked_accuracy: 0.512,
+        metrics: {samples: 256, attacked_correct: 128, attacked_accuracy: 0.5, attack_success_rate: 0.319},
+        detector_roc_auc: 1.0,
+        detector_tpr: 1.0,
+      },
+    ],
+    training: {training_seconds: 10, history: []},
+    runtime: {total_seconds: 43},
+    notes: [],
+  };
+  const html = defenses.renderDefenseReport(s11);
+  assert.ok(html.includes('Input sanitizer summary'));
+  assert.ok(html.includes('Standalone adversarial detector: seen vs unseen attacks'));
+  assert.ok(html.includes('An adversarial alert does not prove malware.'));
+  assert.ok(html.includes('Alert ≠ Malware'));
+  assert.ok(html.includes('CW-L2-logit &lt;probe&gt;'));
+  assert.ok(html.includes('Sanitizer-aware adaptive attack (BPDA-PGD-10, ε=0.10)'));
+  assert.ok(html.includes('detector_status: &quot;unavailable&quot;') || html.includes('detector_status: "unavailable"'));
+  assert.ok(!/\bstyle="/.test(html), 'Sprint 11 defenses view must not emit inline style attributes');
+});

@@ -1,6 +1,6 @@
 # src/defenses — hardening methods and Phase 2 protocol (Sprint 9+)
 
-Implements the locked Phase 2 evaluation protocol, Sprint 9 adversarial training (`hardened_v1`), and Sprint 10 diverse ensemble + defensive distillation (Milestone M3).
+Implements the locked Phase 2 evaluation protocol, Sprint 9 adversarial training (`hardened_v1`), Sprint 10 diverse ensemble + defensive distillation (Milestone M3), and Sprint 11 input sanitization + standalone adversarial detection.
 
 ## Current modules
 
@@ -8,8 +8,9 @@ Implements the locked Phase 2 evaluation protocol, Sprint 9 adversarial training
 - `adversarial_training.py` (Sprint 9) — Madry-style on-the-fly batched PGD (`pgd_batch`), `AdversarialTrainingConfig`, `AdversarialTrainer` (`fit()` / `defend()` / `save_bundle()`), and hash-verified `load_hardened_bundle()`.
 - `ensemble.py` (Sprint 10) — diverse 3-model ensemble (`hardened_mlp` + `tabular_cnn` + `hist_gbdt`), explicit separation of hard majority votes (`vote_fraction`) from continuous probabilities, 3×3 intra-ensemble transferability evaluation (`n/a_non_differentiable` for tree sources), and hash-verified local bundle persistence.
 - `distillation.py` (Sprint 10) — Papernot-style teacher → student `TabularMLP` defensive distillation (`T=20.0 → T=1.0`), hash-verified bundle save/load, input-gradient L2 norm diagnostics (`measure_gradient_stats`), and unconstrained logit-space CW-L2 probing (`run_logit_cw_l2_probe`).
+- `sanitizer.py` (Sprint 11) — composable, versioned `InputSanitizer` (`clip`, `iqr_clamp`, `zscore_clamp`, `squeeze`, optional PyTorch `DenoisingAutoencoder`), BPDA straight-through wrapper (`sanitize_tensor_bpda`), shift summary stats, and SHA-256 JSON + NPZ (`allow_pickle=False`) + optional `.pt` (`weights_only=True`) persistence.
+- `detector.py` (Sprint 11) — pickle-free `AdversarialDetector` (PyTorch `DetectorMLP`, `weights_only=True`) trained on sanitizer residual/bound-violation stats (plus optional classifier-assisted offline ablation), train-calibrated ~5% FPR threshold, ROC-AUC/TPR/FPR evaluator, and explicit advisory (`"An adversarial alert does not prove malware."`).
 
 ## Planned
 
-- `sanitization.py`, `detector.py` (Sprint 11)
-- Integrated stacked pipeline (Sprint 12)
+- Integrated stacked pipeline and ablation study (Sprint 12)

@@ -22,7 +22,7 @@ from fastapi import APIRouter, HTTPException, Request, Security
 from fastapi.responses import Response
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, ConfigDict, FailFast, Field, StrictFloat, StrictInt
-from src.config import FROZEN_BASELINE_DIR, PREDICTION_HISTORY_PATH
+from src.config import FROZEN_BASELINE_DIR, PREDICTION_HISTORY_PATH, SPRINT11_MODELS_DIR
 from src.evaluation.prediction_history import PredictionHistory
 from starlette.concurrency import run_in_threadpool
 
@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 MAX_BODY = 2 * 1024 * 1024
 BODY_TIMEOUT_SECONDS = 15
 FAILURE_BACKOFF_SECONDS = 1.0
+DETECTOR_ADVISORY = "An adversarial alert does not prove malware."
 _CSV_FORMULA_PREFIX = re.compile(r"^[\s\ufeff]*[=+@-]|^[\r\n\t]")
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -51,6 +52,33 @@ class PredictionInput(BaseModel):
     preprocessing_id: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
     feature_schema_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
     rows: Annotated[list[FeatureRow], Field(min_length=1, max_length=32), FailFast()]
+
+
+class DetectInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    model_version: str | None = Field(default=None, min_length=1, max_length=64)
+    representation: Literal["raw", "scaled"]
+    preprocessing_id: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+    feature_schema_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+    rows: Annotated[list[FeatureRow], Field(min_length=1, max_length=32), FailFast()]
+
+
+class DetectionItem(BaseModel):
+    score: float
+    alert: bool
+
+
+class DetectResponse(BaseModel):
+    sanitizer_version: str | None
+    sanitizer_summary: dict[str, Any] | None
+    detector_version: str | None
+    detector_status: Literal["available", "unavailable"]
+    detector_score: float | None
+    detector_threshold: float | None
+    detector_alert: bool | None
+    detections: list[DetectionItem]
+    latency_ms: float
+    advisory: str
 
 
 class PredictionItem(BaseModel):
@@ -77,6 +105,11 @@ class UploadBatchResponse(BaseModel):
     feature_schema_sha256: str
     threshold: float
     detector_status: str | None = None
+    detector_version: str | None = None
+    detector_score: float | None = None
+    detector_threshold: float | None = None
+    detector_flag: bool | None = None
+    sanitizer_version: str | None = None
     predictions: list[PredictionItem]
 
 
@@ -102,6 +135,10 @@ def _parse_prediction_body(raw: bytes) -> PredictionInput:
     return PredictionInput.model_validate(json.loads(raw))
 
 
+def _parse_detect_body(raw: bytes) -> DetectInput:
+    return DetectInput.model_validate(json.loads(raw))
+
+
 _PREDICTION_OPENAPI_EXTRA = {
     "requestBody": {
         "required": True,
@@ -109,14 +146,27 @@ _PREDICTION_OPENAPI_EXTRA = {
     }
 }
 
+_DETECT_OPENAPI_EXTRA = {
+    "requestBody": {
+        "required": True,
+        "content": {"application/json": {"schema": DetectInput.model_json_schema()}},
+    }
+}
+
 
 def prediction_router(
-    bundle_dir: Path = FROZEN_BASELINE_DIR, *, history_path=PREDICTION_HISTORY_PATH
+    bundle_dir: Path = FROZEN_BASELINE_DIR,
+    *,
+    history_path=PREDICTION_HISTORY_PATH,
+    detector_dir: Path = SPRINT11_MODELS_DIR,
 ):
     router = APIRouter()
     model = None
     last_failure: float | None = None
     model_lock = threading.Lock()
+    detector_bundle = None
+    detector_last_failure: float | None = None
+    detector_lock = threading.Lock()
     clients_lock = threading.Lock()
     clients = OrderedDict()
     history = PredictionHistory(history_path)
@@ -196,7 +246,66 @@ def prediction_router(
             logger.exception("Frozen baseline metadata missing required key")
             raise HTTPException(503, "Frozen baseline unavailable") from None
 
-    async def _run_prediction(request: Request):
+    def get_detector():
+        nonlocal detector_bundle, detector_last_failure
+        with detector_lock:
+            if detector_bundle is None:
+                now = time.monotonic()
+                if (
+                    detector_last_failure is not None
+                    and now - detector_last_failure < FAILURE_BACKOFF_SECONDS
+                ):
+                    return None
+                try:
+                    import hashlib
+
+                    import numpy as np
+                    from src.data.preprocessing import sha256_file
+                    from src.defenses.detector import AdversarialDetector
+                    from src.defenses.sanitizer import InputSanitizer
+                    from src.models.frozen import BUNDLE_FILES, PREPROCESSING
+
+                    root = Path(detector_dir).resolve()
+                    sanitizer, san_rec = InputSanitizer.load(root / "sanitizer")
+                    detector, det_rec = AdversarialDetector.load(root / "detector")
+                    if detector.config.feature_mode != "sanitizer_only":
+                        raise ValueError("API detector must use sanitizer_only feature_mode")
+                    expected_san_sha = det_rec.get("sanitizer_manifest_sha256")
+                    if expected_san_sha is not None:
+                        actual_san_sha = sha256_file(root / "sanitizer" / "sanitizer.json")
+                        if actual_san_sha != expected_san_sha:
+                            raise ValueError("Sanitizer manifest hash mismatch")
+                    mean, scale = None, None
+                    scaler_path = (root / BUNDLE_FILES["scaler"]).resolve()
+                    if scaler_path.is_relative_to(root) and scaler_path.is_file():
+                        scaler_sha = sha256_file(scaler_path)
+                        expected_prep = det_rec.get("preprocessing_sha256")
+                        computed_prep = hashlib.sha256(
+                            (PREPROCESSING + scaler_sha).encode()
+                        ).hexdigest()
+                        if expected_prep is not None and computed_prep != expected_prep:
+                            raise ValueError("Detector scaler preprocessing hash mismatch")
+                        with np.load(scaler_path, allow_pickle=False) as sc:
+                            m = np.asarray(sc["mean"], dtype=np.float64)
+                            s = np.asarray(sc["scale"], dtype=np.float64)
+                            if (
+                                m.shape != (sanitizer.feature_count,)
+                                or s.shape != (sanitizer.feature_count,)
+                                or not np.isfinite(m).all()
+                                or not np.isfinite(s).all()
+                                or np.any(s <= 0)
+                            ):
+                                raise ValueError("Invalid detector scaler arrays")
+                            mean, scale = m.copy(), s.copy()
+                    detector_bundle = (sanitizer, san_rec, detector, det_rec, mean, scale)
+                    detector_last_failure = None
+                except Exception:
+                    detector_last_failure = now
+                    logger.warning("Adversarial detector bundle unavailable")
+                    return None
+        return detector_bundle
+
+    async def _read_authorized_json(request: Request) -> bytes:
         authorize(request)
         if (
             request.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -217,8 +326,12 @@ def prediction_router(
                     body.extend(chunk)
         except TimeoutError:
             raise HTTPException(408, "Prediction request body timed out") from None
+        return bytes(body)
+
+    async def _run_prediction(request: Request):
+        body = await _read_authorized_json(request)
         try:
-            payload = await run_in_threadpool(_parse_prediction_body, bytes(body))
+            payload = await run_in_threadpool(_parse_prediction_body, body)
         except (ValueError, RecursionError):
             raise HTTPException(422, "Invalid feature prediction request") from None
         baseline = await run_in_threadpool(get_model)
@@ -233,6 +346,95 @@ def prediction_router(
         except (ValueError, OverflowError):
             raise HTTPException(422, "Invalid features or schema/preprocessing identity") from None
         return payload, result
+
+    def _run_detect_sync(payload: DetectInput, bundle) -> dict[str, Any]:
+        import numpy as np
+        from src.defenses.sanitizer import InputSanitizer
+        from src.models.frozen import transform
+
+        started = time.perf_counter()
+        arr = np.asarray(payload.rows, dtype=np.float64)
+        bound = 1e30 if payload.representation == "raw" else 1e6
+        if not np.isfinite(arr).all() or np.max(np.abs(arr)) > bound:
+            raise ValueError("Features outside finite numerical bounds")
+
+        if bundle is None:
+            return {
+                "sanitizer_version": None,
+                "sanitizer_summary": None,
+                "detector_version": None,
+                "detector_status": "unavailable",
+                "detector_score": None,
+                "detector_threshold": None,
+                "detector_alert": None,
+                "detections": [],
+                "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
+                "advisory": DETECTOR_ADVISORY,
+            }
+
+        sanitizer, _san_rec, detector, det_rec, mean, scale = bundle
+        expected_prep = det_rec.get("preprocessing_sha256")
+        if expected_prep is not None and not hmac.compare_digest(
+            payload.preprocessing_id, str(expected_prep)
+        ):
+            raise ValueError("Preprocessing identity mismatch")
+        expected_schema = det_rec.get("feature_schema_sha256")
+        if expected_schema is not None and not hmac.compare_digest(
+            payload.feature_schema_sha256, str(expected_schema)
+        ):
+            raise ValueError("Feature schema mismatch")
+
+        if payload.representation == "raw":
+            if mean is None or scale is None:
+                return {
+                    "sanitizer_version": None,
+                    "sanitizer_summary": None,
+                    "detector_version": None,
+                    "detector_status": "unavailable",
+                    "detector_score": None,
+                    "detector_threshold": None,
+                    "detector_alert": None,
+                    "detections": [],
+                    "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
+                    "advisory": DETECTOR_ADVISORY,
+                }
+            X_scaled = transform(arr, mean, scale)
+        else:
+            X_scaled = arr.astype(np.float32)
+
+        X_san = sanitizer.transform(X_scaled)
+        summary = InputSanitizer.summary(X_scaled, X_san)
+        det_out = detector.detect(X_scaled, sanitizer=sanitizer)
+        return {
+            "sanitizer_version": sanitizer.version,
+            "sanitizer_summary": summary,
+            "detector_version": det_out["detector_version"],
+            "detector_status": det_out["detector_status"],
+            "detector_score": det_out["detector_score"],
+            "detector_threshold": det_out["detector_threshold"],
+            "detector_alert": det_out["detector_alert"],
+            "detections": det_out["detections"],
+            "latency_ms": round((time.perf_counter() - started) * 1000.0, 3),
+            "advisory": det_out["advisory"],
+        }
+
+    @router.post(
+        "/detect",
+        response_model=DetectResponse,
+        openapi_extra=_DETECT_OPENAPI_EXTRA,
+        dependencies=[Security(_bearer_scheme)],
+    )
+    async def detect(request: Request):
+        body = await _read_authorized_json(request)
+        try:
+            payload = await run_in_threadpool(_parse_detect_body, body)
+        except (ValueError, RecursionError):
+            raise HTTPException(422, "Invalid adversarial detection request") from None
+        bundle = await run_in_threadpool(get_detector)
+        try:
+            return await run_in_threadpool(_run_detect_sync, payload, bundle)
+        except (ValueError, OverflowError):
+            raise HTTPException(422, "Invalid features or schema/preprocessing identity") from None
 
     @router.post(
         "/predict",

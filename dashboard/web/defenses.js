@@ -229,6 +229,144 @@
     </section>`;
   }
 
+  function renderSanitizerDetectorSection(sanitizer, detector, adaptiveBpda) {
+    if (!sanitizer && !detector && !Array.isArray(adaptiveBpda)) return '';
+    let html = '';
+
+    const catBadge = category => {
+      const map = {
+        seen_linf_box: ['Seen L∞', 'defense-cat-seen'],
+        policy_scalar_18feat: ['18-feat policy', 'defense-cat-policy'],
+        unseen_attack_family: ['Unseen CW-L2', 'defense-cat-unseen'],
+        unseen_transfer_source: ['Unseen transfer', 'defense-cat-unseen'],
+        adaptive_sanitizer_aware: ['Adaptive BPDA', 'defense-cat-adaptive'],
+      };
+      const [label, cls] = map[category] || [String(category || '—'), ''];
+      return `<span class="defense-badge ${esc(cls)}">${esc(label)}</span>`;
+    };
+
+    if (sanitizer && typeof sanitizer === 'object') {
+      const nodae = sanitizer.clean_shift_summary_nodae || {};
+      const full = sanitizer.clean_shift_summary_full || {};
+      html += `<section class="panel">
+        <h2>Input sanitizer summary</h2>
+        <p>Version <code dir="ltr">${esc(sanitizer.version)}</code> · stages: <code dir="ltr">${esc((sanitizer.stages || []).join(' → '))}</code> · fitted strictly on <strong>${esc(sanitizer.fit_rows)}</strong> clean train rows (${esc(num(sanitizer.fit_seconds, 1))}s).</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Sanitizer clean input shift summary">
+          <table>
+            <caption>Perturbation introduced by sanitization on the clean 256-row operating-validation cohort</caption>
+            <thead>
+              <tr>
+                <th scope="col">Configuration</th>
+                <th scope="col">Changed features (mean / max)</th>
+                <th scope="col">L2 shift (mean / max)</th>
+                <th scope="col">L∞ shift (mean / max)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Clip + IQR clamp + Squeeze (no DAE)</td>
+                <td dir="ltr">${esc(num(nodae.changed_feature_count_mean, 1))} / ${esc(nodae.changed_feature_count_max ?? '—')}</td>
+                <td dir="ltr">${esc(num(nodae.l2_shift_mean, 3))} / ${esc(num(nodae.l2_shift_max, 3))}</td>
+                <td dir="ltr">${esc(num(nodae.linf_shift_mean, 3))} / ${esc(num(nodae.linf_shift_max, 3))}</td>
+              </tr>
+              <tr>
+                <td>Clip + IQR clamp + Squeeze + DAE</td>
+                <td dir="ltr">${esc(num(full.changed_feature_count_mean, 1))} / ${esc(full.changed_feature_count_max ?? '—')}</td>
+                <td dir="ltr">${esc(num(full.l2_shift_mean, 3))} / ${esc(num(full.l2_shift_max, 3))}</td>
+                <td dir="ltr">${esc(num(full.linf_shift_mean, 3))} / ${esc(num(full.linf_shift_max, 3))}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>`;
+    }
+
+    if (detector && typeof detector === 'object') {
+      const advisory = detector.advisory || 'An adversarial alert does not prove malware.';
+      const rows = Array.isArray(detector.evaluations) ? detector.evaluations : [];
+      const rowHtml = rows.map(r => {
+        const ab = r.ablations || {};
+        const nodae = ab.nodae_sanitizer_only || {};
+        const clf = ab.dae_plus_classifier || {};
+        return `<tr>
+          <td><span class="attack-name">${esc(r.attack)}</span></td>
+          <td>${catBadge(r.category)}</td>
+          <td dir="ltr">${esc(num(r.roc_auc, 3))}</td>
+          <td dir="ltr">${esc(pct(r.tpr))}</td>
+          <td dir="ltr">${esc(pct(r.fpr))}</td>
+          <td dir="ltr">${nodae.roc_auc == null ? '—' : `${esc(num(nodae.roc_auc, 3))} / ${esc(pct(nodae.tpr))}`}</td>
+          <td dir="ltr">${clf.roc_auc == null ? '—' : `${esc(num(clf.roc_auc, 3))} / ${esc(pct(clf.tpr))}`}</td>
+        </tr>`;
+      }).join('');
+
+      html += `<section class="panel">
+        <h2>Standalone adversarial detector: seen vs unseen attacks</h2>
+        <div class="defense-semantics-note">
+          <span class="defense-advisory-badge">Alert ≠ Malware</span>
+          <strong> ${esc(advisory)}</strong> Unavailable detectors always report <code>detector_status: "unavailable"</code> and <code>detector_alert: null</code> (never <code>"clean"</code> or <code>false</code>).
+        </div>
+        <dl class="defense-protocol-grid">
+          <div class="defense-protocol-item"><dt>Version / mode</dt><dd>${esc(detector.version)} · ${esc(detector.feature_mode)}</dd></div>
+          <div class="defense-protocol-item"><dt>Threshold (cal FPR)</dt><dd>${esc(num(detector.threshold, 4))} (${esc(pct(detector.calibration_fpr))} vs target ${esc(pct(detector.target_fpr))})</dd></div>
+          <div class="defense-protocol-item"><dt>Features</dt><dd>${esc(detector.feature_count)} residual / bound stats</dd></div>
+          <div class="defense-protocol-item"><dt>Calibration TPR</dt><dd>${esc(pct(detector.calibration_tpr))}</dd></div>
+        </dl>
+        ${rowHtml ? `<div class="table-wrap" tabindex="0" role="region" aria-label="Standalone detector evaluation across seen and unseen attacks">
+          <table>
+            <caption>Primary standalone detector (sanitizer_only + DAE) compared against non-DAE and classifier-assisted ablations</caption>
+            <thead>
+              <tr>
+                <th scope="col">Attack</th>
+                <th scope="col">Category</th>
+                <th scope="col">ROC-AUC</th>
+                <th scope="col">TPR</th>
+                <th scope="col">Clean FPR</th>
+                <th scope="col">No-DAE (AUC / TPR)</th>
+                <th scope="col">+Classifier (AUC / TPR)</th>
+              </tr>
+            </thead>
+            <tbody>${rowHtml}</tbody>
+          </table>
+        </div>` : ''}
+      </section>`;
+    }
+
+    if (Array.isArray(adaptiveBpda) && adaptiveBpda.length) {
+      const bpdaHtml = adaptiveBpda.map(row => {
+        const m = row.metrics || {};
+        return `<tr>
+          <td dir="ltr">${esc(row.model)}</td>
+          <td><span class="attack-name">${esc(row.attack)}</span></td>
+          <td dir="ltr">${esc(pct(row.non_adaptive_attacked_accuracy))}</td>
+          <td dir="ltr">${esc(pct(m.attacked_accuracy))} (${esc(m.attacked_correct)}/${esc(m.samples)})</td>
+          <td dir="ltr">${m.attack_success_rate == null ? 'Unavailable' : esc(pct(m.attack_success_rate))}</td>
+          <td dir="ltr">${esc(num(row.detector_roc_auc, 3))} / ${esc(pct(row.detector_tpr))}</td>
+        </tr>`;
+      }).join('');
+      html += `<section class="panel">
+        <h2>Sanitizer-aware adaptive attack (BPDA-PGD-10, ε=0.10)</h2>
+        <p>Evaluates straight-through Backward Pass Differentiable Approximation (forward uses exact <code>S(x)</code>; backward treats <code>∂S/∂x ≈ I</code>) directly against <code>sanitizer → classifier</code>. Diagnostic unconstrained L∞ check.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="BPDA adaptive attack results">
+          <table>
+            <caption>Non-adaptive vs adaptive BPDA-PGD-10 robust accuracy and detector bypass rate</caption>
+            <thead>
+              <tr>
+                <th scope="col">Pipeline</th>
+                <th scope="col">Attack</th>
+                <th scope="col">Non-adaptive acc</th>
+                <th scope="col">Adaptive BPDA acc</th>
+                <th scope="col">Adaptive ASR</th>
+                <th scope="col">Detector (AUC / TPR)</th>
+              </tr>
+            </thead>
+            <tbody>${bpdaHtml}</tbody>
+          </table>
+        </div>
+      </section>`;
+    }
+    return html;
+  }
+
   function renderDefenseReport(report) {
     const protocol = report.protocol || {};
     const models = report.models || {};
@@ -405,10 +543,17 @@
 
     const ensemblePanel = renderEnsembleSection(report.ensemble, report.transfer_matrices);
     const distillationPanel = renderDistillationSection(report.distillation);
+    const sanitizerDetectorPanel = renderSanitizerDetectorSection(
+      report.sanitizer,
+      report.detector,
+      report.adaptive_bpda
+    );
 
-    const figAlt = report.sprint === 10
-      ? 'Sprint 10 Milestone M3 model comparison, 3x3 transfer heatmap, and distillation diagnostic chart'
-      : 'Sprint 9 adversarial training comparison chart';
+    const figAlt = report.sprint === 11
+      ? 'Sprint 11 standalone adversarial detector ROC curves, clean accuracy before and after sanitization, and BPDA adaptive attack comparison'
+      : report.sprint === 10
+        ? 'Sprint 10 Milestone M3 model comparison, 3x3 transfer heatmap, and distillation diagnostic chart'
+        : 'Sprint 9 adversarial training comparison chart';
     const figurePanel = `<section class="panel" id="defense-figure-panel" hidden>
       <h2>Measured robustness figure</h2>
       <figure class="defense-figure">
@@ -417,7 +562,7 @@
       </figure>
     </section>`;
 
-    return banner + kpis + protocolPanel + cleanPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + figurePanel + trainingPanel;
+    return banner + kpis + protocolPanel + cleanPanel + sanitizerDetectorPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + figurePanel + trainingPanel;
   }
 
   if (typeof module !== 'undefined') {
@@ -425,6 +570,7 @@
       renderDefenseReport,
       renderEnsembleSection,
       renderDistillationSection,
+      renderSanitizerDetectorSection,
       typeBadge,
     };
   }
@@ -457,7 +603,9 @@
     target.innerHTML = report
       ? renderDefenseReport(report)
       : `<section class="callout empty-state">${emptyVisual}<p>No completed defense evaluations recorded yet. Pending Sprint 9 pipeline run.</p></section>`;
-    if (report && report.sprint === 10) {
+    if (report && report.sprint === 11) {
+      loadFigure('sprint11_detector_roc');
+    } else if (report && report.sprint === 10) {
       loadFigure('sprint10_m3_comparison');
     } else if (report && report.sprint === 9) {
       loadFigure('sprint9_adv_training');

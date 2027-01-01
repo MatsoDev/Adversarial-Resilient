@@ -45,7 +45,18 @@ class PredictionHistory:
         # Create files only through the private creation path in append().
         return sqlite3.connect(f"{self.path.resolve().as_uri()}?mode=rw", uri=True)
 
-    def append(self, result, representation):
+    def append(
+        self,
+        result,
+        representation,
+        *,
+        detector_status=None,
+        detector_version=None,
+        detector_score=None,
+        detector_threshold=None,
+        detector_flag=None,
+        sanitizer_version=None,
+    ):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
             self.path.touch(mode=0o600, exist_ok=False)
@@ -58,9 +69,19 @@ class PredictionHistory:
             "preprocessing_id": result["preprocessing_id"],
             "feature_schema_sha256": result["feature_schema_sha256"],
             "threshold": result["threshold"],
-            "detector_status": None,
+            "detector_status": detector_status,
             "predictions": result["predictions"],
         }
+        optional_fields = {
+            "detector_version": detector_version,
+            "detector_score": detector_score,
+            "detector_threshold": detector_threshold,
+            "detector_flag": detector_flag,
+            "sanitizer_version": sanitizer_version,
+        }
+        for key, value in optional_fields.items():
+            if value is not None:
+                entry[key] = value
         with closing(self._connect()) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS batches (id INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL)"

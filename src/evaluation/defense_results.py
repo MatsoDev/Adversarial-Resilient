@@ -240,4 +240,57 @@ def validate_defense_report(report: dict[str, Any]) -> dict[str, Any]:
                     f"Invalid distillation.{temp_key}",
                 )
 
+    # Optional Sprint 11+ sections (sanitizer, standalone detector, BPDA adaptive checks).
+    sanitizer = report.get("sanitizer")
+    if sanitizer is not None:
+        require(isinstance(sanitizer, dict), "sanitizer must be an object")
+        require(
+            isinstance(sanitizer.get("version"), str) and bool(sanitizer["version"].strip()),
+            "Invalid sanitizer.version",
+        )
+        stages = sanitizer.get("stages")
+        require(
+            isinstance(stages, list)
+            and len(stages) >= 1
+            and all(isinstance(s, str) for s in stages),
+            "Invalid sanitizer.stages",
+        )
+
+    detector = report.get("detector")
+    if detector is not None:
+        require(isinstance(detector, dict), "detector must be an object")
+        require(
+            isinstance(detector.get("version"), str) and bool(detector["version"].strip()),
+            "Invalid detector.version",
+        )
+        thresh = detector.get("threshold")
+        require(
+            isinstance(thresh, int | float)
+            and not isinstance(thresh, bool)
+            and 0.0 <= float(thresh) <= 1.0,
+            "Invalid detector.threshold",
+        )
+        det_evals = detector.get("evaluations")
+        if det_evals is not None:
+            require(isinstance(det_evals, list), "detector.evaluations must be a list")
+            for row in det_evals:
+                require(isinstance(row, dict), "detector evaluation row must be an object")
+                for metric_key in ("roc_auc", "tpr", "fpr"):
+                    mv = row.get(metric_key)
+                    require(
+                        isinstance(mv, int | float)
+                        and not isinstance(mv, bool)
+                        and 0.0 <= float(mv) <= 1.0,
+                        f"Invalid detector metric {metric_key}",
+                    )
+
+    adaptive_bpda = report.get("adaptive_bpda")
+    if adaptive_bpda is not None:
+        require(isinstance(adaptive_bpda, list), "adaptive_bpda must be a list")
+        for row in adaptive_bpda:
+            require(isinstance(row, dict), "adaptive_bpda row must be an object")
+            check_paired(row["metrics"], n)
+            if "classification" in row:
+                check_classification(row["classification"], n)
+
     return report
