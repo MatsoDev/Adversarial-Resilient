@@ -48,6 +48,7 @@ def test_defaults_preserve_frozen_test_mode_and_configuration_order(tmp_path, cl
         cleverhans=False,
         allow_candidate=False,
         candidate_reason="",
+        device="cpu",
     )
     assert not policy.exists()
 
@@ -108,6 +109,10 @@ def test_explicit_options_forward_candidate_mode_and_full_grid(tmp_path, cli_dep
         "--allow-candidate",
         "--candidate-reason",
         "synthetic wiring check",
+        "--device",
+        "cuda",
+        "--threads",
+        "4",
     ]
     runner.return_value = {"results": [{}, {}]}
 
@@ -134,8 +139,9 @@ def test_explicit_options_forward_candidate_mode_and_full_grid(tmp_path, cli_dep
         cleverhans=True,
         allow_candidate=True,
         candidate_reason="synthetic wiring check",
+        device="cuda",
     )
-    threads.assert_called_once_with(2)
+    threads.assert_called_once_with(4)
     assert sys.path[0] == str(backend.resolve())
     assert f"Saved 2 measured attack configurations to {output}" in caplog.text
     assert not output.exists()

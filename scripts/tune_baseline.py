@@ -38,6 +38,11 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--no-mlflow", action="store_true")
     parser.add_argument("--tracking-uri")
+    parser.add_argument(
+        "--skip-test",
+        action="store_true",
+        help="Lock validation selection without opening the official test split yet",
+    )
     parser.add_argument("--report", type=Path, help="Also publish the measured JSON report here")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
@@ -60,6 +65,7 @@ def main(argv=None):
             log_mlflow=not args.no_mlflow,
             tracking_uri=args.tracking_uri,
             device=args.device,
+            allow_test=not args.skip_test,
         )
     except (OSError, ValueError, KeyError, TypeError) as error:
         logging.error("Sprint 4 run failed: %s", error)

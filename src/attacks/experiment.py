@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
@@ -27,6 +28,7 @@ from src.evaluation.attack_results import validate_attack_report
 from src.evaluation.attacks import attack_metrics, labels
 from src.models.frozen import FrozenBaseline, transform
 from src.models.sampling import index_hash, sample_indices, validation_partitions
+from src.utils.provenance import resolve_device, runtime_provenance
 from src.utils.seed import set_seed
 
 
@@ -45,6 +47,7 @@ def run_experiment(
     candidate_reason="",
     surrogate_dir=None,
     transfer_authorization="",
+    device="cpu",
 ):
     """Verify inputs, run paired attacks and write one new completed JSON report.
 
@@ -75,6 +78,8 @@ def run_experiment(
         raise ValueError("Use val/test and 2–4096 rows for bounded offline runs")
     if not configs or len(configs) > 100:
         raise ValueError("Expected 1–100 attack configurations")
+    resolved_device = resolve_device(device)
+    run_started = time.perf_counter()
     output, data_dir, bundle_dir = map(Path, (output, data_dir, bundle_dir))
     if output.exists():
         raise ValueError("Refusing to overwrite an existing experiment")
@@ -176,7 +181,9 @@ def run_experiment(
                     raise ValueError("Transfer validation partition mismatch")
     indices = pool[sample_indices(dataset.y[pool], samples, seed)]
     raw, y = np.asarray(dataset.X[indices]), dataset.y[indices]
+    threads = torch.get_num_threads()
     set_seed(seed)
+    torch.set_num_threads(threads)
     clean = transform(raw, baseline.mean, baseline.scale)
     model = BinaryLogits(baseline.model, record["temperature"])
     before = labels(model, clean)
@@ -220,9 +227,19 @@ def run_experiment(
         if source is not None:
             # Transfer is fixed before the independent target white-box run.
             row["transfer"] = evaluate_transfer(
-                source, baseline, raw, y, indices, policy, config, seed=seed
+                source, baseline, raw, y, indices, policy, config, seed=seed, device=resolved_device
             )
-        attacked = generate(model, raw, y, baseline.mean, baseline.scale, policy, config, seed=seed)
+        attacked = generate(
+            model,
+            raw,
+            y,
+            baseline.mean,
+            baseline.scale,
+            policy,
+            config,
+            seed=seed,
+            device=resolved_device,
+        )
         after = labels(model, attacked)
         row["metrics"] = attack_metrics(y, before, after, clean, attacked)
         row["outcomes"] = directional_metrics(y, before, after)
@@ -243,6 +260,7 @@ def run_experiment(
                     config,
                     library="CleverHans",
                     seed=seed,
+                    device=resolved_device,
                 )
                 other_labels = labels(model, other)
                 cross = {
@@ -278,12 +296,11 @@ def run_experiment(
             "test_evaluated": record.get("test_evaluated", True),
             "test_metrics": record.get("test_metrics"),
         },
-        "runtime": {
-            "torch_version": torch.__version__,
-            "numpy_version": np.__version__,
-            "device": "cpu",
-            "threads": torch.get_num_threads(),
-        },
+        "runtime": runtime_provenance(
+            resolved_device,
+            wall_time_seconds=time.perf_counter() - run_started,
+            art_version=library_version("ART"),
+        ),
         "constraint": {
             "status": policy.record["status"],
             "security_review": policy.record.get("security_review", "asserted_by_local_reviewer"),
@@ -303,6 +320,7 @@ def run_experiment(
                 ROOT / "src/evaluation/transfer_results.py",
                 ROOT / "src/models/frozen.py",
                 ROOT / "src/models/sampling.py",
+                ROOT / "src/utils/provenance.py",
                 ROOT / "scripts/run_attacks.py",
             ]
         },

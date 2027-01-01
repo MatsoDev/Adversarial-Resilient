@@ -31,6 +31,7 @@ from src.data.preprocessing import (
 from src.evaluation.attacks import attack_metrics, labels
 from src.models.frozen import FrozenBaseline, transform
 from src.models.sampling import index_hash, sample_indices, validation_partitions
+from src.utils.provenance import resolve_device, runtime_provenance
 from src.utils.seed import set_seed
 
 # Scalar box/integer feature indices supported by FeaturePolicy.project().
@@ -159,6 +160,7 @@ def generate_adversarial_dataset(
     seed: int = SEED,
     allow_candidate: bool = False,
     candidate_reason: str = "",
+    device: str = "cpu",
 ) -> tuple[dict, dict[str, dict[str, np.ndarray]]]:
     """Build a deterministic versioned adversarial dataset and compact manifest.
 
@@ -170,6 +172,8 @@ def generate_adversarial_dataset(
         raise ValueError("Use val/test and cohort_size in [2, 4096]")
     if not configs or len(configs) > 100:
         raise ValueError("Expected 1-100 attack configurations")
+    resolved_device = resolve_device(device)
+    run_started = time.perf_counter()
     slugs = [config_slug(c) for c in configs]
     if len(set(slugs)) != len(slugs):
         raise ValueError("Duplicate attack configurations produce colliding filenames")
@@ -229,7 +233,9 @@ def generate_adversarial_dataset(
     indices = pool[sample_indices(dataset.y[pool], cohort_size, seed)]
     raw = np.asarray(dataset.X[indices], dtype=np.float32)
     y = np.asarray(dataset.y[indices], dtype=np.int64)
+    threads = torch.get_num_threads()
     set_seed(seed)
+    torch.set_num_threads(threads)
     clean = transform(raw, baseline.mean, baseline.scale)
     model = BinaryLogits(baseline.model, record["temperature"]).eval()
     before = labels(model, clean)
@@ -270,6 +276,7 @@ def generate_adversarial_dataset(
             config,
             library="ART",
             seed=seed,
+            device=resolved_device,
         )
         elapsed = time.perf_counter() - started
         after = labels(model, attacked)
@@ -384,12 +391,11 @@ def generate_adversarial_dataset(
             "feature_count": len(policy.record["features"]),
             "problem_space_validated": False,
         },
-        "runtime": {
-            "torch_version": torch.__version__,
-            "numpy_version": np.__version__,
-            "device": "cpu",
-            "threads": torch.get_num_threads(),
-        },
+        "runtime": runtime_provenance(
+            resolved_device,
+            wall_time_seconds=time.perf_counter() - run_started,
+            art_version=art_version,
+        ),
         "storage_note": (
             "Full .npz feature arrays live in gitignored local runtime storage; "
             "only this compact SHA-256 manifest, data card, and plots are committed."

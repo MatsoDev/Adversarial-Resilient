@@ -85,14 +85,16 @@ def directional_metrics(y, before, after):
     return result
 
 
-def evaluate_transfer(source, target, raw, y, indices, policy, config, *, seed):
+def evaluate_transfer(source, target, raw, y, indices, policy, config, *, seed, device="cpu"):
     """Craft once using ONLY source, then score identical bytes on both models."""
     from src.models.frozen import transform
 
     clean = transform(raw, source.mean, source.scale)
     source_model = BinaryLogits(source.model, source.record["temperature"]).eval()
     # This call has no target argument, score, decision or gradient.
-    attacked = generate(source_model, raw, y, source.mean, source.scale, policy, config, seed=seed)
+    attacked = generate(
+        source_model, raw, y, source.mean, source.scale, policy, config, seed=seed, device=device
+    )
     source_before, source_after = labels(source_model, clean), labels(source_model, attacked)
     target_model = BinaryLogits(target.model, target.record["temperature"]).eval()
     target_before, target_after = labels(target_model, clean), labels(target_model, attacked)

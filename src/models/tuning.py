@@ -32,6 +32,7 @@ from src.data.preprocessing import (
 from src.evaluation.binary import binary_metrics, threshold_at_tpr
 from src.models.frozen import BUNDLE_FILES, PREPROCESSING, make_model, transform
 from src.models.sampling import index_hash, sample_indices, validation_partitions
+from src.utils.provenance import package_version, resolve_device
 from src.utils.seed import set_seed
 
 logger = logging.getLogger(__name__)
@@ -222,19 +223,21 @@ def tune_baseline(
     log_mlflow: bool = True,
     tracking_uri: str | None = None,
     device: str = "cpu",
+    allow_test: bool = True,
 ) -> dict:
     """Write a new immutable experiment directory. Test is never used for model choice.
 
     Subset experiments never open test or receive baseline_v1. Full runs below
-    93% on validation also stop before test. A final test miss blocks M1; do not
-    retune on that test result. No existing experiment can be overwritten.
+    93% on validation also stop before test. Setting ``allow_test=False`` keeps
+    qualifying candidates locked at ``qualified_validation_pending_test`` so
+    multiple model families can be compared on validation before a single-shot
+    official test evaluation. A final test miss blocks M1; do not retune on
+    that test result. No existing experiment can be overwritten.
     """
+    run_started = time.perf_counter()
     trials = default_trials() if trials is None else trials
-    if device not in {"cpu", "cuda"}:
-        raise ValueError("Device must be cpu or cuda")
+    resolve_device(device)
     if device == "cuda":
-        if not torch.cuda.is_available():
-            raise ValueError("CUDA requested but the existing torch runtime has no usable GPU")
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
@@ -360,7 +363,9 @@ def tune_baseline(
         "evaluation_device": "cpu",
         "python_version": platform.python_version(),
         "torch_version": torch.__version__,
+        "cuda_version": torch.version.cuda,
         "numpy_version": np.__version__,
+        "sklearn_version": package_version("scikit-learn"),
         "source_code_sha256": {
             filename: sha256_file(ROOT / filename)
             for filename in (
@@ -369,6 +374,7 @@ def tune_baseline(
                 "src/models/frozen.py",
                 "src/models/tabular.py",
                 "src/evaluation/binary.py",
+                "src/utils/provenance.py",
                 "src/utils/seed.py",
             )
         },
@@ -410,7 +416,9 @@ def tune_baseline(
         "test_evaluated": False,
     }
     write_json_atomic(output_dir / "selection.json", report)
-    if not subset and val_metrics["accuracy"] >= 0.93:
+    if not subset and val_metrics["accuracy"] >= 0.93 and not allow_test:
+        status = "qualified_validation_pending_test"
+    elif not subset and val_metrics["accuracy"] >= 0.93:
         test_required = ["test_X", "test_y"]
         if any(key not in artifacts for key in test_required) or verify_manifest_artifacts(
             {"artifacts": {key: artifacts[key] for key in test_required}},
@@ -440,6 +448,7 @@ def tune_baseline(
         test_metrics=test_metrics,
         test_operating_point=test_operating,
         model_version="baseline_v1" if status == "frozen" else "sprint4_candidate",
+        wall_time_seconds=float(time.perf_counter() - run_started),
     )
     # Preserve final measured evidence even if the tracking store is unavailable.
     write_json_atomic(output_dir / "bundle.json", report)

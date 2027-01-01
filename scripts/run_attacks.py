@@ -33,6 +33,8 @@ def main(argv=None):
     p.add_argument("--step-size", type=float, nargs="+", default=[0.01])
     p.add_argument("--iterations", type=int, nargs="+", default=[10, 20])
     p.add_argument("--cw-iterations", type=int, default=100)
+    p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    p.add_argument("--threads", type=int, default=2)
     p.add_argument("--cleverhans", action="store_true")
     p.add_argument(
         "--allow-candidate",
@@ -57,7 +59,7 @@ def main(argv=None):
     if a.cleverhans_path:
         sys.path.insert(0, str(a.cleverhans_path.resolve()))
     logging.basicConfig(level=logging.INFO)
-    torch.set_num_threads(2)
+    torch.set_num_threads(a.threads)
     try:
         configs = [AttackConfig("FGSM", e) for e in a.epsilon]
         configs += [
@@ -79,6 +81,7 @@ def main(argv=None):
             cleverhans=a.cleverhans,
             allow_candidate=a.allow_candidate,
             candidate_reason=a.candidate_reason,
+            device=a.device,
             **(
                 {
                     "surrogate_dir": a.surrogate_dir,

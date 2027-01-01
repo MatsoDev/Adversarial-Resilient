@@ -49,6 +49,7 @@ def main(argv=None) -> int:
     parser.add_argument("--cw-iterations", type=int, default=20)
     parser.add_argument("--cw-binary-search-steps", type=int, default=3)
     parser.add_argument("--skip-cw", action="store_true")
+    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument(
         "--allow-candidate",
@@ -91,6 +92,7 @@ def main(argv=None) -> int:
             seed=args.seed,
             allow_candidate=args.allow_candidate,
             candidate_reason=args.candidate_reason,
+            device=args.device,
         )
     except (OSError, ValueError, KeyError) as error:
         logging.error("Adversarial dataset generation blocked/failed: %s", error)
