@@ -34,6 +34,7 @@
 | 12 · M4 Pipeline & ablation | [Comparison Report v1](comparison_report_v1.md) · [Report](sprint12_report.md) · [Defense JSON](results/defense_sprint12_comparison_v1.json) · [Ablation fig](figures/sprint12_ablation.png) · [Adaptive gap fig](figures/sprint12_adaptive_vs_nonadaptive.png) |
 | 13 · Backend & export polish | [Report](sprint13_report.md) · [Latency JSON](results/sprint13_inference_latency.json) |
 | 14 · M5 Feature freeze | [Report](sprint14_report.md) · [Final threat analysis](security/final_threat_analysis.md) |
+| 15 · M6 Thesis, slides & demo | [Report](sprint15_report.md) · [8-chapter thesis](thesis/README.md) · [Slides outline (~20)](presentation/slides_outline.md) · [10-min demo script](presentation/demo_script_10min.md) · [Operator guide](operator_guide.md) |
 
 Use the [threat model v1.0](threat_model_v1.0.md) (superseding the historical
 [Sprint 1 draft v0.1](threat_model_v0.1.md)),
