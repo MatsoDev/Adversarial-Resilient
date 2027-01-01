@@ -15,7 +15,7 @@ make setup PY=python3.11
 make dashboard
 ```
 
-Open <http://localhost:8501/dashboard/> and confirm release badge **v1.0.0 · Sprint 16**. Alternatively run the API and dashboard on port `8000` with `.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers`, or launch the Compose `api` service (`cp .env.example .env && docker compose up --build api`). See [development](docs/development.md) and [clean-checkout reproduction](docs/how_to_reproduce.md) for Windows, offline training/defense runners, and verification commands.
+Open <http://localhost:8501/dashboard/> and confirm release badge **v1.0.0 · Sprint 16**. Alternatively run the API and dashboard on port `8000` with `.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers`. See [development](docs/development.md) and [clean-checkout reproduction](docs/how_to_reproduce.md) for Windows, offline training/defense runners, and verification commands.
 
 ## Dashboard
 

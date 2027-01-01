@@ -40,7 +40,7 @@ We therefore formulate the core engineering and research problem as follows:
 - **Offline tooling validation:** MNIST quickstart demo (`scripts/art_quickstart.py`) and educational before/after `TabularMLP` walkthrough (`/v1/training-demo`) solely to verify library wiring and pedagogy.
 - **Attacks (feature space):** White-box `FGSM`, `PGD`, `CW-L2`, straight-through `BPDA-PGD-10`, and offline surrogate transfer (`AML.T0043.000`, `AML.T0043.002`) via **IBM ART** with **CleverHans** cross-checks.
 - **Defenses (Phase 2, Sprints 9–12):** Madry-style adversarial training (`hardened_v1`), diverse 3-model ensemble (`hardened_mlp` + `tabular_cnn` + non-differentiable `hist_gbdt`), Papernot defensive distillation (`T=20→1`), composable `InputSanitizer` (`clip` + `iqr_clamp` + `squeeze` + optional `DAE`), pickle-free standalone `AdversarialDetector` (`DetectorMLP`), and integrated fail-closed `DefensePipeline`.
-- **Product & verification layer:** FastAPI service, plain HTML/CSS/JS bilingual (EN/AR) dashboard with strict CSP, SQLite batch audit history (`schema_migrations`, POSIX `0o600`), stdlib `%PDF-1.4` and formula-safe CSV export, TorchScript CPU latency benchmarks, Docker Compose hardening, GitHub Actions CI, and headless Chromium E2E tests.
+- **Product & verification layer:** FastAPI service, plain HTML/CSS/JS bilingual (EN/AR) dashboard with strict CSP, SQLite batch audit history (`schema_migrations`, POSIX `0o600`), stdlib `%PDF-1.4` and formula-safe CSV export, TorchScript CPU latency benchmarks, loopback-first API/database hardening, GitHub Actions CI, and headless Chromium E2E tests.
 
 ### Explicitly Out of Scope
 - **Secondary network domain (`CIC-IDS-2017`):** Preprocessed and manifested in Sprint 2 for archival provenance only (`secondary_domain: "inactive_no_trained_ids_evidence"`). No IDS classifier, attack run, or PCAP ingestion endpoint was built; following the M4 checkpoint recommendation ([`comparison_report_v1.md`](../comparison_report_v1.md)), Phase 2 remained focused strictly on single-domain EMBER2018 hardening.
@@ -60,7 +60,7 @@ flowchart LR
     M1 -. "candidate_exploratory" .-> M2["M2 · S5-S8 (W9-16)<br/>Attacks, Transfer & Dataset"]
     M2 --> M3["M3 · S9-S10 (S2 W1-4)<br/>AT, Ensemble & Distillation"]
     M3 --> M4["M4 · S11-S12 (S2 W5-8)<br/>Sanitizer, Detector & Ablation"]
-    M4 --> M5["M5 · S13-S14 (S2 W9-12)<br/>Export, Docker, CI & Freeze"]
+    M4 --> M5["M5 · S13-S14 (S2 W9-12)<br/>Export, CI & Freeze"]
     M5 --> M6["M6 · S15 (S2 W13-14)<br/>Thesis, Slides & Demo"]
     M6 --> M7["M7 · S16 (S2 W15-16)<br/>Rehearsal & Final Defense"]
 ```
@@ -72,7 +72,7 @@ flowchart LR
 | M2 · Phase 1 Report & Adversarial Dataset | Candidate/exploratory artifacts complete; **human reproduction & supervisor presentation pending** | [`sprint8_phase1_report.md`](../sprint8_phase1_report.md) |
 | M3 · Adversarial Training, Ensemble & Distillation | Complete (`candidate_exploratory`) | [`sprint9_report.md`](../sprint9_report.md), [`sprint10_report.md`](../sprint10_report.md) |
 | M4 · Full Defense Stack & Comparison Report v1 | Complete (`candidate_exploratory`, checkpoint **`below_target`** vs. `91%`) | [`comparison_report_v1.md`](../comparison_report_v1.md) |
-| M5 · Feature Freeze, Docker Hardening & CI Gate | Complete (`868 passed, 6 skipped`, `90.52%` coverage; local Docker daemon stopped; Pillow CVE noted) | [`final_threat_analysis.md`](../security/final_threat_analysis.md), [`progress.md`](../progress.md) |
+| M5 · Feature Freeze, Integrity Hardening & CI Gate | Complete (`868 passed, 6 skipped`, `90.52%` coverage; Pillow CVE noted) | [`final_threat_analysis.md`](../security/final_threat_analysis.md), [`progress.md`](../progress.md) |
 | M6 · Thesis Draft, Slides & Demo Script | Drafted in Sprint 15; **backup video recording & supervisor review pending** | [`progress.md`](../progress.md) |
 | M7 · Final Defense | Pending (**2 live dress rehearsals & supervisor sign-off pending**) | [`progress.md`](../progress.md) |
 
@@ -84,7 +84,7 @@ Pharos University in Alexandria — **9 members** organized into four functional
 |---|---:|---|---|
 | **AI Engineer (AI)** | 1 | Baseline tuning, ART/CleverHans attack harness, surrogate transfer, Madry AT, ensemble & defense integration | Ch. 4, Ch. 5 |
 | **Data Scientist / Second ML (DS)** | 1 | EMBER/CICIDS preprocessing, EDA, manifests, locked Phase 2 protocol, distillation, sanitizer & detector | Ch. 3, Ch. 5 |
-| **Computer Science (CS)** | 2 | FastAPI service, plain HTML/CSS/JS EN/AR dashboard, SQLite migrations, PDF/CSV export, TorchScript benchmarks, Docker, CI & E2E | Ch. 6 |
+| **Computer Science (CS)** | 2 | FastAPI service, plain HTML/CSS/JS EN/AR dashboard, SQLite migrations, PDF/CSV export, TorchScript benchmarks, CI & E2E | Ch. 6 |
 | **Security — SS-A (Malware)** | 2 | EMBER feature layout, PE structure constraints, 18-feature scalar feasibility review | Ch. 2, Ch. 7 |
 | **Security — SS-B (Network)** | 2 | CIC-IDS-2017 literature/critique (Engelen et al., 2021), attack taxonomy & network extension scoping | Ch. 2, Ch. 8 |
 | **Security — SS-C (Lead)** | 1 | Threat model v0.1 → v1.0, MITRE ATLAS & OWASP ML Top 10 alignment, final threat analysis, ethics & documentation | Ch. 1, Ch. 7, Editor |

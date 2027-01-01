@@ -1,4 +1,4 @@
-.PHONY: setup lint format format-check js-check js-test test coverage security check demo dashboard data data-smoke eda docker-build docker-scan docker-up clean
+.PHONY: setup lint format format-check js-check js-test test coverage security check demo dashboard data data-smoke eda clean
 
 PY ?= python
 VENV ?= .venv
@@ -46,8 +46,6 @@ coverage:
 		--cov-report=term-missing
 
 # Dependency and static security checks (also run in CI).
-# requirements-torch.txt is scanned via `make docker-scan` (Trivy) because
-# PyPI cannot audit `+cpu` local wheels.
 # CVE-2026-137940 (Pillow==13.0.0 ImageMath DIV_I/MOD_I SIGFPE on mode-I TIFF)
 # has no upstream fix (`Fix Versions: none`) and PIL/ImageMath is unreachable
 # in API/dashboard paths. Remove `--ignore-vuln` once an upstream fix releases.
@@ -74,22 +72,6 @@ data-smoke:
 
 eda:
 	$(PYTHON) scripts/eda_datasets.py --dataset all
-
-docker-build:
-	docker build -t adversarial-resilient:dev .
-
-# Fixed HIGH/CRITICAL vulnerabilities only; unfixed base-image advisories are
-# reported separately and addressed by bumping the pinned base-image digest.
-docker-scan:
-	@set -e; log=$$(mktemp); trap 'rm -f "$$log"' EXIT; \
-	docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-		aquasec/trivy@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c \
-		image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-		--exit-code 1 --no-progress adversarial-resilient:dev > "$$log" 2>&1 \
-		|| { cat "$$log"; exit 1; }
-
-docker-up:
-	docker compose up --build
 
 clean:
 	rm -rf .pytest_cache .ruff_cache .mypy_cache

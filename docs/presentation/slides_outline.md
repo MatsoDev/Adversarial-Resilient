@@ -98,7 +98,7 @@
 - **Source:** [`../architecture.md`](../architecture.md), [`../sprint13_report.md`](../sprint13_report.md)
 
 ### Slide 16 — Bilingual Dashboard, TorchScript Latency & CI Verification
-- **Key points:** Plain HTML/CSS/JS EN/AR (RTL) dashboard, strict self-only CSP, zero inline scripts/styles. TorchScript parity **`max |Δ logit| = 0.0`**: `hardened_v1` b1 p50 **`0.9755 ms`** (`cpu_candidate_v1`: `1.0000 ms`; ONNX skipped). Docker Compose read-only `./models:/app/models:ro`, `cap_drop: ALL`, `pids_limit: 512`. CI: **`868 passed, 6 skipped`**, **`90.52%`** coverage, `15/15` JS tests, Playwright E2E green.
+- **Key points:** Plain HTML/CSS/JS EN/AR (RTL) dashboard, strict self-only CSP, zero inline scripts/styles. TorchScript parity **`max |Δ logit| = 0.0`**: `hardened_v1` b1 p50 **`0.9755 ms`** (`cpu_candidate_v1`: `1.0000 ms`; ONNX skipped). Loopback-bound Uvicorn serving (`--no-proxy-headers`, `--no-server-header`). CI: **`868 passed, 6 skipped`**, **`90.52%`** coverage, `15/15` JS tests, Playwright E2E green.
 - **Visual:** [`../figures/dashboard/overview-arabic-rtl.png`](../figures/dashboard/overview-arabic-rtl.png) & compact latency table
 - **Speaker:** CS-2
 - **Source:** [`../sprint13_report.md`](../sprint13_report.md), [`../progress.md`](../progress.md), [`../results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json)
@@ -110,7 +110,7 @@
 - **Source:** [`demo_script_10min.md`](demo_script_10min.md)
 
 ### Slide 18 — 4-Layer Realism Gap & Final Threat Analysis
-- **Key points:** Only Layer 1 (scalar bounds on 18 features) is reviewed; Layers 2–4 (coupled consistency, PE binary validity, preserved runtime behavior) are **`not_established`**. Untested: detector-evading adaptive attacks, `HSJ`/`ZOO`. Residual risks: `R-01` loopback/TLS, `R-02` MLflow Compose digest `v3.17.2`, `R-03` unfixed upstream `Pillow==13.0.0 CVE-2026-137940` (unreachable).
+- **Key points:** Only Layer 1 (scalar bounds on 18 features) is reviewed; Layers 2–4 (coupled consistency, PE binary validity, preserved runtime behavior) are **`not_established`**. Untested: detector-evading adaptive attacks, `HSJ`/`ZOO`. Residual risks: `R-01` loopback/TLS, `R-02` unfixed upstream `Pillow==13.0.0 CVE-2026-137940` (unreachable), `R-05` transitive lockfile & PyTorch audit gap.
 - **Visual:** 4-layer status matrix (1 green/amber, 3 gray `not_established`).
 - **Speaker:** SS-A / SS-C
 - **Source:** [`../security/final_threat_analysis.md`](../security/final_threat_analysis.md)
@@ -122,7 +122,7 @@
 - **Source:** [`../thesis/chapter8_conclusion.md`](../thesis/chapter8_conclusion.md)
 
 ### Slide 20 — Prioritized Future Work & Q&A Readiness
-- **Key points:** P1 close M1 `≥93%` with full `510k` `LightGBM`/`HistGBDT`/tuned GPU MLP & open test **once**; P2 scale Madry AT + weighted ensemble; P3 retrain residual DAE + policy-aware sparse detector + joint adaptive attacks; P4 isolated-lab Windows PE validation; P5 Docker `mlflow v3.19.0+` digest & TLS proxy; P6 optional CIC-IDS-2017 / EMBER2024.
+- **Key points:** P1 close M1 `≥93%` with full `510k` `LightGBM`/`HistGBDT`/tuned GPU MLP & open test **once**; P2 scale Madry AT + weighted ensemble; P3 retrain residual DAE + policy-aware sparse detector + joint adaptive attacks; P4 isolated-lab Windows PE validation; P5 Pillow/PyTorch audit hygiene & TLS proxy; P6 optional CIC-IDS-2017 / EMBER2024.
 - **Visual:** Prioritized P1–P6 roadmap + thank-you / repo QR placeholder.
-- **Speaker:** All (Q&A topic rotation: AI attacks/AT, DS data/distillation/detector, CS API/Docker/CI, SS-A/B PE/IDS, SS-C threat model/ethics).
+- **Speaker:** All (Q&A topic rotation: AI attacks/AT, DS data/distillation/detector, CS API/CI, SS-A/B PE/IDS, SS-C threat model/ethics).
 - **Source:** [`../thesis/chapter8_conclusion.md`](../thesis/chapter8_conclusion.md)

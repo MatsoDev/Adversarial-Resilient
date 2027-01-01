@@ -50,7 +50,7 @@ See component READMEs: [API](../api/README.md), [Dashboard](../dashboard/README.
 ## Persistence & Deployment
 
 - **Local persistence:** `data/external/prediction_history.sqlite3` (POSIX `0o600`, `100`-batch cap, `schema_migrations` v1), committed JSON/MD/PNG evidence in `docs/`, ignored `data/`, `models/`, `.env`, `mlruns/`.
-- **Containers:** Non-root UID `1000`, `cap_drop: ALL`, `no-new-privileges:true`, `pids_limit: 512`, read-only `./docs` and `./models` mounts, loopback publishing (`${BIND_ADDR:-127.0.0.1}`). Shared exposure requires external TLS, multi-user auth, and distributed rate limiting. See [SECURITY_AUDIT.md](security/SECURITY_AUDIT.md).
+- **Serving & exposure:** Documented Uvicorn commands bind loopback (`127.0.0.1`) with `--no-proxy-headers`. Shared exposure requires external TLS, multi-user auth, and distributed rate limiting. See [SECURITY_AUDIT.md](security/SECURITY_AUDIT.md).
 
 ## Architectural Rules
 

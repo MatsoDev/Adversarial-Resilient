@@ -1,6 +1,6 @@
 # Clean-Checkout Reproduction Guide (`v1.0.0 · Sprint 16`)
 
-This guide reproduces the software test suite, recorded bilingual dashboard, EMBER2018 preprocessing, exploratory attacks, `adversarial_ember_v1` dataset, Sprint 9–12 Phase 2 defenses, Sprint 13 TorchScript latency benchmarks, and Docker Compose deployment from a clean checkout.
+This guide reproduces the software test suite, recorded bilingual dashboard, EMBER2018 preprocessing, exploratory attacks, `adversarial_ember_v1` dataset, Sprint 9–12 Phase 2 defenses, and Sprint 13 TorchScript latency benchmarks from a clean checkout.
 
 > **Honest Gate & Scope Notice**
 > - **M1 freeze gate:** Blocked at **`92.5778%`** historical GPU / **`92.18%`** extended / **`90.9467%`** local CPU (< **`93.0000%`**). The official **`200,000`-row EMBER2018 test split remains unopened**. Live `/predict` and `/upload` stay gated behind `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
@@ -25,7 +25,7 @@ make setup PY=python3.11   # or PY=python3.12
 
 `make setup` installs `requirements-dev.txt` first and `requirements-torch.txt` second so the scoped PyTorch `+cpu` index cannot shadow PyPI packages.
 
-> **Final v1.0.0 Release & Gate Summary:** Release label `v1.0.0 · Sprint 16` (`dashboard/web/release.js`) versions the repository/dashboard software independently of model qualification. M1 remains **blocked** (`92.5778%` GPU / `92.18%` extended / `90.9467%` CPU operating-validation < `93%`; 200k EMBER2018 test split unopened), Phase 2 defenses are `candidate_exploratory` (`baseline_frozen: false`), M4 is `below_target` (`91%`), and real black-box transfer remains pending. Pending external human/host actions: 2 live dress rehearsals, backup demo video, independent Phase 1 reproduction, supervisor sign-off, and Docker-host `mlflow` digest bump (`v3.17.2` → `v3.19.0+`) + `make docker-build docker-scan`.
+> **Final v1.0.0 Release & Gate Summary:** Release label `v1.0.0 · Sprint 16` (`dashboard/web/release.js`) versions the repository/dashboard software independently of model qualification. M1 remains **blocked** (`92.5778%` GPU / `92.18%` extended / `90.9467%` CPU operating-validation < `93%`; 200k EMBER2018 test split unopened), Phase 2 defenses are `candidate_exploratory` (`baseline_frozen: false`), M4 is `below_target` (`91%`), and real black-box transfer remains pending. Pending external human actions: 2 live dress rehearsals, backup demo video, independent Phase 1 reproduction, and supervisor sign-off.
 
 ---
 
@@ -193,26 +193,7 @@ Expect `max_abs_logit_diff = 0.0`, `max_abs_prob_diff = 0.0`, and `onnx_export.s
 
 ---
 
-## 5. Docker Compose Deployment (Requires Running Docker Daemon)
-
-```bash
-cp .env.example .env
-# Edit .env locally to set a random PREDICTION_API_TOKEN (>=32 chars); never commit .env
-docker compose up --build
-```
-
-Services bind strictly to `127.0.0.1` (`${BIND_ADDR:-127.0.0.1}`) with `no-new-privileges:true`, `cap_drop: ALL`, `pids_limit: 512`, and read-only `./models:/app/models:ro`, `./docs`, and `./dashboard` mounts. See [`development.md`](development.md#quick-api-verification-curl) for `curl` examples (`/health`, `/detect`, `/history`, `/report?format=csv|pdf`) and troubleshooting.
-
-To run container security scanning on a Docker-enabled host:
-```bash
-make docker-build docker-scan
-```
-
-> **Pending Docker-host task:** The local Docker daemon was stopped during Sprints 14–16. Updating `docker-compose.yml`'s `mlflow` image digest from `v3.17.2` to `v3.19.0+` and passing `make docker-build docker-scan` remain **PENDING** on a Docker-enabled host.
-
----
-
-## 6. Regenerating Committed Educational Trace (Optional)
+## 5. Regenerating Committed Educational Trace (Optional)
 
 ```bash
 .venv/bin/python -m scripts.generate_training_demo

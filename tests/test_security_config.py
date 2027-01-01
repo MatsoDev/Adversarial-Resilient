@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 import shlex
 import tomllib
@@ -26,45 +25,6 @@ def test_torch_index_is_scoped_and_cpu_pinned():
     assert re.search(r"^torchvision==\S+\+cpu$", torch, re.MULTILINE)
 
 
-def test_dockerfile_pins_base_and_drops_root():
-    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    assert re.search(r"^FROM python:3\.11-slim@sha256:[0-9a-f]{64}$", text, re.MULTILINE)
-    assert re.search(r"^USER appuser$", text, re.MULTILINE)
-    assert "build-essential" not in text
-    assert "--no-server-header" in text
-
-
-def test_compose_defaults_are_loopback_and_least_privilege():
-    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
-    services = compose["services"]
-    assert set(services) == {"api", "mlflow"}
-    for service in services.values():
-        port = service["ports"][0]
-        assert str(port).startswith("${BIND_ADDR:-127.0.0.1}:")
-        assert "no-new-privileges:true" in service["security_opt"]
-    assert "ALL" in services["api"]["cap_drop"]
-    assert "@sha256:" in services["mlflow"]["image"]
-    assert "MLFLOW_ALLOW_FILE_STORE=true" in services["mlflow"]["environment"]
-    assert services["api"]["volumes"] == [
-        "./dashboard:/app/dashboard:ro",
-        "./docs:/app/docs:ro",
-        "./models:/app/models:ro",
-        "prediction-history:/app/data/external",
-    ]
-    assert "./mlruns:/app/mlruns" not in services["api"]["volumes"]
-    assert "prediction-history" in compose["volumes"]
-    assert services["api"]["pids_limit"] == 512
-
-
-def test_compose_api_serves_dashboard_with_no_legacy_streamlit_url():
-    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
-    api = compose["services"]["api"]
-    assert api["command"].startswith("uvicorn api.main:app")
-    assert "--no-server-header" in api["command"]
-    assert "--no-proxy-headers" in api["command"]
-    assert not any("API_URL" in value for value in api.get("environment", []))
-
-
 def test_makefile_has_dashboard_entrypoint():
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert re.search(
@@ -74,45 +34,30 @@ def test_makefile_has_dashboard_entrypoint():
     )
 
 
-def test_server_entrypoints_preserve_socket_peer_for_prediction_limits(tmp_path, monkeypatch):
+def test_dashboard_entrypoint_preserves_socket_peer_for_prediction_limits(tmp_path, monkeypatch):
     monkeypatch.setenv("PREDICTION_API_TOKEN", "x" * 32)
-    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    command = json.loads(re.search(r"^CMD (.+)$", dockerfile, re.MULTILINE)[1])
-    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
-    commands = [command, shlex.split(compose["services"]["api"]["command"])]
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-    commands.append(shlex.split(re.search(r"^dashboard:\n\t(.+)$", makefile, re.MULTILINE)[1]))
-    for args in commands:
-        # Exercise Uvicorn's actual wrapper, not only FastAPI's TestClient:
-        # Uvicorn otherwise trusts forwarded headers from loopback by default.
-        config = uvicorn.Config(
-            create_app(baseline_dir=tmp_path / "missing"),
-            proxy_headers="--no-proxy-headers" not in args,
-            forwarded_allow_ips="127.0.0.1",
-        )
-        config.load()
-        with TestClient(config.loaded_app, client=("127.0.0.1", 45000)) as client:
-            client.headers["Authorization"] = "Bearer " + "x" * 32
-            for number in range(30):
-                response = client.get(
-                    "/v1/baseline",
-                    headers={"X-Forwarded-For": f"192.0.2.{number}"},
-                )
-                assert response.status_code == 503  # Missing bundle still consumes a query.
-            assert (
-                client.get("/v1/baseline", headers={"X-Forwarded-For": "198.51.100.1"}).status_code
-                == 429
+    args = shlex.split(re.search(r"^dashboard:\n\t(.+)$", makefile, re.MULTILINE)[1])
+    # Exercise Uvicorn's actual wrapper, not only FastAPI's TestClient:
+    # Uvicorn otherwise trusts forwarded headers from loopback by default.
+    config = uvicorn.Config(
+        create_app(baseline_dir=tmp_path / "missing"),
+        proxy_headers="--no-proxy-headers" not in args,
+        forwarded_allow_ips="127.0.0.1",
+    )
+    config.load()
+    with TestClient(config.loaded_app, client=("127.0.0.1", 45000)) as client:
+        client.headers["Authorization"] = "Bearer " + "x" * 32
+        for number in range(30):
+            response = client.get(
+                "/v1/baseline",
+                headers={"X-Forwarded-For": f"192.0.2.{number}"},
             )
-
-
-def test_trivy_image_is_sha_pinned():
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-    assert re.search(r"aquasec/trivy@sha256:[0-9a-f]{64}", makefile)
-    assert "/tmp/trivy-scan.log" not in makefile
-    scan_block = re.search(r"^docker-scan:\n((?:\t.*\n?)+)", makefile, re.MULTILINE)
-    assert scan_block
-    assert "mktemp" in scan_block.group(1)
-    assert "trap " in scan_block.group(1)
+            assert response.status_code == 503  # Missing bundle still consumes a query.
+        assert (
+            client.get("/v1/baseline", headers={"X-Forwarded-For": "198.51.100.1"}).status_code
+            == 429
+        )
 
 
 def test_pre_commit_hook_revisions_are_sha_pinned():
@@ -128,7 +73,6 @@ def test_ci_actions_are_sha_pinned_and_security_job_runs():
     assert all(re.search(r"@[0-9a-f]{40}$", action) for action in uses)
     assert "persist-credentials: false" in text
     assert "make security" in text
-    assert "make docker-scan" in text
     workflow = yaml.safe_load(text)
     steps = workflow["jobs"]["security"]["steps"]
     setup = next(step for step in steps if step.get("uses", "").startswith("actions/setup-python@"))
@@ -185,21 +129,7 @@ def test_ci_checks_pull_requests_and_main_pushes_without_duplicate_branch_runs()
     }
 
 
-def test_ci_caches_docker_layers_and_scans_the_loaded_image_without_publishing():
+def test_ci_runs_only_expected_jobs_with_read_only_permissions():
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["docker"]["steps"]
-    setup = next(i for i, step in enumerate(steps) if step.get("name") == "Set up Docker Buildx")
-    build = next(i for i, step in enumerate(steps) if step.get("name") == "Build image (no push)")
-    scan = next(i for i, step in enumerate(steps) if step.get("run") == "make docker-scan")
-    assert setup < build < scan
-    assert steps[setup]["uses"].startswith("docker/setup-buildx-action@")
-    assert steps[build]["uses"].startswith("docker/build-push-action@")
-    assert steps[build]["with"] == {
-        "context": ".",
-        "load": True,
-        "push": False,
-        "tags": "adversarial-resilient:dev",
-        "cache-from": "type=gha,scope=adversarial-resilient",
-        "cache-to": "type=gha,scope=adversarial-resilient,mode=max",
-    }
+    assert set(workflow["jobs"]) == {"lint-test", "security", "e2e"}
     assert workflow["permissions"] == {"contents": "read"}

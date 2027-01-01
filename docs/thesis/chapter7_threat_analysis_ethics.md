@@ -62,15 +62,13 @@ Summarized verbatim from [`docs/security/final_threat_analysis.md §7`](../secur
 
 | ID | Surface | Severity (if exposed) | Mitigation & Remaining Gap |
 |---|---|---|---|
-| **R-01** | Unauthenticated artifact, dashboard & MLflow endpoints | **High** (if exposed) | Loopback default (`${BIND_ADDR:-127.0.0.1}`), `no-new-privileges:true`, `cap_drop: ALL`, `pids_limit: 512`. Non-loopback exposure requires TLS reverse proxy, multi-user auth, and distributed rate limiting. |
-| **R-02** | `docker-compose.yml` `mlflow` image pin drift | **Medium** | Python manifest uses `mlflow==3.19.0`; Compose remains pinned to `v3.17.2@sha256:2cc40b320899...` because local Docker daemon is stopped (digest not guessed). Refresh and run `make docker-scan` on a Docker-enabled host. |
-| **R-03** | **`Pillow==13.0.0` (`CVE-2026-137940`)** | **Low** (unreachable, waived) | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Explicitly waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix. |
-| **R-04** | Shared local SQLite DB (`prediction_history.sqlite3`) | **Low–Medium** | Capped at 100 batches, no tokens or raw arrays, POSIX `0o600`, parameterized SQL, `schema_migrations` (`v1`); single shared bearer token across callers. |
-| **R-05** | Single-process rate limiter (`30 req/60 s`) | **Low** | In-memory 1,024-peer LRU per process; `--no-proxy-headers` blocks `X-Forwarded-For` spoofing; resets on restart. |
-| **R-06** | Transitive dependency locking | **Medium** | No hash-pinned transitive lockfile; `requirements-torch.txt` isolates `+cpu` index (scanned by Trivy, not `pip-audit`). |
-| **R-07** | Official MLflow container privileges | **Low–Medium** | `cap_drop: ALL` and `no-new-privileges:true` set; `user:` omitted to avoid host `./mlruns` ownership mismatch. |
-| **R-08** | Legacy `torch.jit.trace` deprecation | **Low** | PyTorch `2.14.1+cpu` emits `FutureWarning`; `onnx` export is `skipped_missing_dependency`. |
-| **R-09** | Missing isolated-lab PE check & live pentest | **Research gap** | Automated tests and static scans do not substitute for an independent penetration test or isolated-lab PE audit. |
+| **R-01** | Unauthenticated artifact, dashboard & MLflow endpoints | **High** (if exposed) | Loopback-bound Uvicorn commands (`127.0.0.1`, `--no-proxy-headers`) and trusted-host validation. Non-loopback exposure requires TLS reverse proxy, multi-user auth, and distributed rate limiting. |
+| **R-02** | **`Pillow==13.0.0` (`CVE-2026-137940`)** | **Low** (unreachable, waived) | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Explicitly waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix. |
+| **R-03** | Shared local SQLite DB (`prediction_history.sqlite3`) | **Low–Medium** | Capped at 100 batches, no tokens or raw arrays, POSIX `0o600`, parameterized SQL, `schema_migrations` (`v1`); single shared bearer token across callers. |
+| **R-04** | Single-process rate limiter (`30 req/60 s`) | **Low** | In-memory 1,024-peer LRU per process; `--no-proxy-headers` blocks `X-Forwarded-For` spoofing; resets on restart. |
+| **R-05** | Transitive dependency locking & PyTorch audit gap | **Medium** | No hash-pinned transitive lockfile; `requirements-torch.txt` isolates the `+cpu` index, but those local versions are not covered by `pip-audit -r requirements-dev.txt`, so PyTorch advisories require manual monitoring. |
+| **R-06** | Legacy `torch.jit.trace` deprecation | **Low** | PyTorch `2.14.1+cpu` emits `FutureWarning`; `onnx` export is `skipped_missing_dependency`. |
+| **R-07** | Missing isolated-lab PE check & live pentest | **Research gap** | Automated tests and static scans do not substitute for an independent penetration test or isolated-lab PE audit. |
 
 ## 7.6 Defensive Research Ethics & Data Governance
 

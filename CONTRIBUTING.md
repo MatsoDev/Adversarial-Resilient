@@ -30,7 +30,7 @@ conventions and the optional real-data checks.
   force-pushes, history rewrites, branch deletion or destructive cleanup.
   Ask separately when those actions are needed; never publish secrets or data.
 - Reuse the existing environment and caches. Documentation-only work does not
-  require dependency installation, Docker rebuilds or image downloads.
+  require dependency installation or data/model downloads.
 - Finish with the checks run, commit, pushed branch, and merge/PR status.
 
 ## Commit style (Conventional Commits)
@@ -42,8 +42,7 @@ conventions and the optional real-data checks.
 - For browser UI changes, `make js-check js-test` passes and the relevant
   HTML/UI pytest files pass; `node tests/e2e/verify_dashboard.mjs` is optional
   locally (Node 22+ and Chromium) and runs in CI.
-- `make security` passes when dependencies, HTTP behavior, containers, or CI
-  changed.
+- `make security` passes when dependencies, HTTP behavior, or CI changed.
 - No datasets, weights, `.env`, or `mlruns/` committed.
 - New docs linked from `docs/README.md`; relative links resolve
   (`tests/test_docs_links.py` also follows links to check index discoverability).

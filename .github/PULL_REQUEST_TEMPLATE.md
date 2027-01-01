@@ -8,7 +8,7 @@
 - [ ] `make lint`
 - [ ] `make test`
 - [ ] `make coverage` (if Python code/tests changed)
-- [ ] `make security` (if dependencies, HTTP, containers, or CI changed)
+- [ ] `make security` (if dependencies, HTTP, or CI changed)
 - [ ] Isolated synthetic demo/model tests (if relevant)
 - [ ] `make demo` (only if needed for the real MNIST workflow; regenerates committed evidence)
 

@@ -7,7 +7,7 @@ Placement reference for contributors and coding agents. See [docs index](README.
 ```text
 Adversarial-Resilient/
 ├── README.md, AGENTS.md, DESIGN.md, CONTRIBUTING.md, LICENSE
-├── Makefile, pyproject.toml, Dockerfile, docker-compose.yml, .env.example
+├── Makefile, pyproject.toml, .env.example
 ├── requirements.txt, requirements-dev.txt, requirements-security.txt, requirements-torch.txt
 ├── .github/workflows/ci.yml
 ├── api/

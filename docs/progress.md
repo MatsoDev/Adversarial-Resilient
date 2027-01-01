@@ -30,18 +30,17 @@
 | 11 · Sanitizer & detector | `InputSanitizer` (`clip`+`iqr_clamp`+`squeeze`+optional `DAE`) and pickle-free `AdversarialDetector` (`52` stats, `POST /detect`): dense seen/transfer/BPDA **AUC 1.0000 / TPR 100.00%** at **1.56%** FPR; sparse 18-feature policy **AUC 0.50–0.52** (blind spot). [Report](sprint11_report.md) · [Figure](figures/sprint11_detector_roc.png) |
 | 12 · Integrated pipeline & M4 | Fail-closed 5-stage `DefensePipeline`, 8-config ablation (`49.12s` CPU, zero retraining), adaptive vs replay toggle. `full_stacked_nodae`: **80.86%** clean / **17.39%** FPR / **65.23%** BPDA-PGD-10 / **75.00%** logit CW-L2. [Comparison Report v1](comparison_report_v1.md) · [Ablation](figures/sprint12_ablation.png) · [Adaptive gap](figures/sprint12_adaptive_vs_nonadaptive.png) |
 | 13 · Backend & export | Pure-Python `%PDF-1.4` + CSV `/report`, SQLite `schema_migrations` (`v1`, `0o600`), `/history` pagination/filters, TorchScript export (`max \|Δ logit\| = 0.0`, ONNX `skipped_missing_dependency`), `GET /v1/latency`. [Report](sprint13_report.md) · [JSON](results/sprint13_inference_latency.json) |
-| 14 · Security & CI freeze | Read-only `./models:/app/models:ro` Compose mount, 28 deterministic E2E fixtures (`tests/test_sprint14_e2e_fixtures.py`), `src/defenses/integrity.py`, [Final threat analysis](security/final_threat_analysis.md). Optional CIC-IDS-2017 / PCAP network-IDS defense pipeline deferred out of scope. |
+| 14 · Security & CI freeze | Loopback-bound Uvicorn serving, 28 deterministic E2E fixtures (`tests/test_sprint14_e2e_fixtures.py`), `src/defenses/integrity.py`, [Final threat analysis](security/final_threat_analysis.md). Optional CIC-IDS-2017 / PCAP network-IDS defense pipeline deferred out of scope. |
 | 15 · Thesis & presentation | [8-chapter thesis draft](thesis/README.md), [20-slide deck outline](presentation/slides_outline.md), [10-minute demo script](presentation/demo_script_10min.md), operator commands folded into [development.md](development.md). |
 | 16 · Release `v1.0.0` | `dashboard/web/release.js` synced to `v1.0.0 · Sprint 16`, [baseline](model_cards/baseline_candidate.md) & [hardened pipeline](model_cards/hardened_pipeline_v1.md) model cards, [how_to_reproduce.md](how_to_reproduce.md), [defense Q&A guide](presentation/defense_qa_guide.md), and pure-SVG empirical dashboard workbench. |
 
-## Pending External Human & Host Actions
+## Pending External Human & Deployment Actions
 
 1. **2 live dress rehearsals with Q&A** — follow [defense Q&A guide](presentation/defense_qa_guide.md); log timing and slide fixes.
 2. **Backup demo video recording** — record offline MP4 of [demo script](presentation/demo_script_10min.md) labeled with commit hash (never commit to Git).
 3. **Independent Phase 1 reproduction** — second team member executes [how_to_reproduce.md](how_to_reproduce.md) on a clean checkout.
 4. **Final supervisor review & sign-off** — review [thesis](thesis/README.md) and slide deck before tagging `v1.0.0`.
-5. **Docker-enabled host verification** — bump `docker-compose.yml` `mlflow` digest (`v3.17.2` → `v3.19.0+`) and pass `make docker-build docker-scan`.
-6. **Non-loopback deployment prerequisites** — TLS reverse proxy, multi-user auth, distributed rate limiting, and upgrading `Pillow` (removing the scoped `--ignore-vuln CVE-2026-137940` waiver in `Makefile`) once an upstream fix lands.
+5. **Non-loopback deployment prerequisites** — TLS reverse proxy, multi-user auth, distributed rate limiting, and upgrading `Pillow` (removing the scoped `--ignore-vuln CVE-2026-137940` waiver in `Makefile`) once an upstream fix lands.
 
 ## Maintenance
 

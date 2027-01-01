@@ -13,7 +13,7 @@ flowchart TB
     Browser["Plain HTML/CSS/JS Dashboard<br/>(EN/AR, strict CSP, no inline JS/CSS)"] -->|"Same-origin HTTP"| API["FastAPI Service (api/)<br/>main.py · artifacts.py · prediction.py"]
     API -->|"HTTP/JSON only (no cross-import)"| Core["Reusable Library (src/)<br/>data · models · attacks · defenses · evaluation · utils"]
     Scripts["Offline CLI Runners (scripts/)<br/>preprocess · tune · attack · defense · benchmark"] --> Core
-    API --> Store["Read-Only Artifacts & Models<br/>docs/results/ · models/ (:ro in Compose)"]
+    API --> Store["Read-Only Artifacts & Models<br/>docs/results/ · models/"]
     API --> SQLite["SQLite Audit History<br/>data/external/prediction_history.sqlite3 (0o600)"]
     Scripts --> MLflow["Optional Local MLflow (mlruns/)<br/>MLFLOW_ALLOW_FILE_STORE=true"]
 ```
@@ -75,20 +75,17 @@ Exported via `src/models/export.py` (`scripts/benchmark_inference.py`, `warmup=1
 - **Deprecation note:** PyTorch `2.14.1+cpu` emits a `FutureWarning` on `torch.jit.trace` recommending future migration to `torch.export`/`torch.compile`.
 - **Pipeline overhead (Sprint 12):** Full 5-stage `full_stacked_nodae` runs in **`1.038 ms/sample`** CPU (`full_stacked_dae`: `1.105 ms/sample`). Forward-pass latency excludes HTTP, JSON parsing, scaling, and disk I/O.
 
-## 6.7 Docker Compose Hardening & CI Pipeline (Sprint 14 / M5)
+## 6.7 CI Pipeline & Feature-Freeze Verification (Sprint 14 / M5)
 
-### Container Hardening (`docker-compose.yml`)
-- **Three services:** `api` (port `8000`), `dashboard` (port `8501`, same hardened FastAPI app), and `mlflow` (port `5000`, `MLFLOW_ALLOW_FILE_STORE=true`).
-- **Loopback default:** `${BIND_ADDR:-127.0.0.1}` on every published port; `no-new-privileges:true`, `cap_drop: ALL`, `pids_limit: 512`, and service healthchecks.
-- **Read-only mounts:** Sprint 14 replaced `./models/sprint4` with **`./models:/app/models:ro`** on both `api` and `dashboard` alongside `./docs:/app/docs:ro` and `./dashboard:/app/dashboard:ro` (on `dashboard`); `./mlruns` is mounted strictly on `mlflow`.
-- **Image digest pin caveat:** `mlflow` remains pinned at `ghcr.io/mlflow/mlflow:v3.17.2@sha256:2cc40b3208991940d824d04f339833a0b69507569012aa5ec545690608602fc0` while Python requirements specify `mlflow==3.19.0`, because the local Docker daemon was stopped during Sprint 14 (digest intentionally not guessed).
+### Local Serving Boundary
+- **Loopback-first:** Documented Python/Uvicorn commands bind `127.0.0.1` with `--no-proxy-headers` and `--no-server-header`; no container/Compose layer is shipped.
+- **Single shared token:** Prediction, detection, history, and export routes remain bearer-gated; shared/non-loopback exposure requires external TLS, multi-user auth, and distributed rate limiting.
 
 ### GitHub Actions CI (`.github/workflows/ci.yml`)
-SHA-pinned Actions with `permissions: contents: read` and 4 jobs:
+SHA-pinned Actions with `permissions: contents: read` and 3 jobs:
 1. **`lint-test` (Python 3.11 & 3.12, Node 22):** `make lint`, `make js-check`, `make js-test`, **Sprint 14 deterministic regression gate** (`tests/test_sprint14_e2e_fixtures.py` — **28** synthetic fixtures `FIX-01`..`FIX-28`), and `make coverage`.
 2. **`security` (Python 3.11):** `pip-audit` + `bandit` (`make security`).
-3. **`docker`:** Image build + Trivy scan for fixed `HIGH`/`CRITICAL` findings (`make docker-scan`).
-4. **`e2e` (Python 3.11, Node 22):** Headless Chromium CDP verification (`tests/e2e/verify_dashboard.mjs`).
+3. **`e2e` (Python 3.11, Node 22):** Headless Chromium CDP verification (`tests/e2e/verify_dashboard.mjs`).
 
 ### Sprint 14 Feature-Freeze Verification Summary
 
@@ -100,4 +97,3 @@ SHA-pinned Actions with `permissions: contents: read` and 4 jobs:
 | Headless Chromium E2E | Exit `0` — `ALL HEADLESS CHROMIUM E2E CHECKS PASSED` |
 | Bandit (`-ll`) | Exit `0` (`0` medium/high findings) |
 | `pip-audit` | Exit `1` — **1 upstream-unfixed advisory:** `pillow==13.0.0` (`CVE-2026-137940`, `Fix Versions: none`; unreachable in API paths; subsequently waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix) |
-| `docker build` / `docker scan` | **SKIPPED locally** (Docker CLI `29.10.2` installed, daemon stopped) |

@@ -1,4 +1,4 @@
-# Runtime (CPU only). Python 3.11-3.12 (CI and Docker use 3.11).
+# Runtime (CPU only). Python 3.11-3.12 (CI uses 3.11).
 # Install the CPU torch/torchvision wheels from requirements-torch.txt; this
 # file intentionally contains no extra PyPI index so normal packages cannot be
 # shadowed by another index (dependency-confusion defense).

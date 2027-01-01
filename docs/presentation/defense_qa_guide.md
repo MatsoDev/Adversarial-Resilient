@@ -85,7 +85,7 @@ Every answer below is strictly grounded in committed repository evidence.
 - *Source:* [`docs/results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json).
 
 **Q10. How did you verify security and reproducibility across the app and CI?**
-- *Answer:* Plain HTML/CSS/JS dashboard with strict self-only CSP (zero inline scripts/styles, zero CDN), constant-time `PREDICTION_API_TOKEN` (`≥32` chars), `30 req/60 s` per-socket rate limiter (`--no-proxy-headers`), `2 MiB`/`15 s` streaming caps, POSIX `0o600` SQLite DB, formula-safe CSV and stdlib `%PDF-1.4` exports matching verbatim, read-only `./models:/app/models:ro` Docker Compose mounts (`cap_drop: ALL`, `no-new-privileges:true`, `pids_limit: 512`), CI deterministic 28-fixture gate (`tests/test_sprint14_e2e_fixtures.py`), and `90.52%` combined line+branch coverage (`868 passed, 6 skipped` at Sprint 14 freeze).
+- *Answer:* Plain HTML/CSS/JS dashboard with strict self-only CSP (zero inline scripts/styles, zero CDN), constant-time `PREDICTION_API_TOKEN` (`≥32` chars), `30 req/60 s` per-socket rate limiter (`--no-proxy-headers`), `2 MiB`/`15 s` streaming caps, POSIX `0o600` SQLite DB, formula-safe CSV and stdlib `%PDF-1.4` exports matching verbatim, loopback-bound Uvicorn entrypoints (`--no-server-header`), CI deterministic 28-fixture gate (`tests/test_sprint14_e2e_fixtures.py`), and `90.52%` combined line+branch coverage (`868 passed, 6 skipped` at Sprint 14 freeze).
 - *Source:* [`docs/progress.md`](../progress.md), [`docs/security/SECURITY_AUDIT.md`](../security/SECURITY_AUDIT.md).
 
 ---
@@ -109,7 +109,7 @@ Every answer below is strictly grounded in committed repository evidence.
 - *Source:* [`docs/security/final_threat_analysis.md`](../security/final_threat_analysis.md).
 
 **Q15. Why does `make security` still show a finding for `Pillow==13.0.0`? (SS-C)**
-- *Answer:* `CVE-2026-137940` (`ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF) is **upstream-unfixed** (`Fix Versions: none`) and `PIL`/`Pillow`/`ImageMath` are never imported or reachable in any API or dashboard request path. `Makefile` applies an explicit, scoped waiver (`--ignore-vuln CVE-2026-137940`) tracked as risk `R-03`, with instructions to remove the flag once an upstream fix releases. Meanwhile, `mlflow` was bumped to `3.19.0` in Python manifests, and updating the Compose `mlflow` image digest (`v3.17.2 → v3.19.0+`) is tracked as a pending Docker-host task.
+- *Answer:* `CVE-2026-137940` (`ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF) is **upstream-unfixed** (`Fix Versions: none`) and `PIL`/`Pillow`/`ImageMath` are never imported or reachable in any API or dashboard request path. `Makefile` applies an explicit, scoped waiver (`--ignore-vuln CVE-2026-137940`) tracked as risk `R-02`, with instructions to remove the flag once an upstream fix releases. Meanwhile, `mlflow` was bumped to `3.19.0` in Python manifests, clearing its earlier advisories; `requirements-torch.txt` CPU wheels remain a manually monitored audit gap because they are not on PyPI.
 - *Source:* [`docs/security/final_threat_analysis.md`](../security/final_threat_analysis.md#7-application-infrastructure--supply-chain-residual-risks).
 
 **Q16. Why does the pipeline output `Suspicious` instead of upgrading `Benign` + detector alert to `Malware`? (SS-C)**

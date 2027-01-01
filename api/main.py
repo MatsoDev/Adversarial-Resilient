@@ -94,7 +94,7 @@ def _allowed_hosts() -> list[str]:
 
 
 def health() -> dict[str, str]:
-    """Liveness probe used by docker-compose and CI."""
+    """Liveness probe used by CI and local smoke checks."""
     return {"status": "ok"}
 
 

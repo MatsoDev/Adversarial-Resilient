@@ -8,9 +8,9 @@ Adversarial-Resilient Security Models (ARSM): defensive ML research on EMBER2018
 
 1. [`README.md`](README.md) — overview, quick start, status.
 2. [`docs/README.md`](docs/README.md) — documentation index (every surviving doc is linked here).
-3. [`docs/development.md`](docs/development.md) — setup, verification, API/dashboard/Compose, `curl` checks, troubleshooting.
+3. [`docs/development.md`](docs/development.md) — setup, verification, API/dashboard, `curl` checks, troubleshooting.
 4. [`docs/how_to_reproduce.md`](docs/how_to_reproduce.md) — clean-checkout reproduction of tests, attacks, defenses, and latency benchmarks.
-5. [`docs/configuration.md`](docs/configuration.md) — env vars, dataset resolution, Compose ports.
+5. [`docs/configuration.md`](docs/configuration.md) — env vars and dataset resolution.
 6. [`docs/testing.md`](docs/testing.md) — test layout, conventions, optional real-data checks.
 7. [`docs/project-structure.md`](docs/project-structure.md) & [`docs/architecture.md`](docs/architecture.md) — directory layout, dependency direction, data flows.
 8. [`docs/data/README.md`](docs/data/README.md) — dataset locations, preprocessing/EDA, loaders.
@@ -30,7 +30,6 @@ make check                        # lint + test
 make security                     # pip-audit + bandit -ll
 make js-check                     # node --check over dashboard/web/*.js
 make js-test                      # Node helper tests with coverage
-make docker-build docker-scan     # build + Trivy scan (fixed HIGH/CRITICAL)
 make demo                         # scripts/art_quickstart.py --fast (MNIST)
 make data / make data-smoke / make eda
 make dashboard                    # FastAPI + HTML dashboard on 127.0.0.1:8501
@@ -40,7 +39,7 @@ python -m scripts.generate_training_demo
 python -m pytest tests/test_architecture.py tests/test_docs_links.py tests/test_repository_hygiene.py tests/test_results_docs_consistency.py -q
 ```
 
-CI (`.github/workflows/ci.yml`) runs `make lint`, `make js-check`, `make js-test`, `make coverage` (Python 3.11/3.12), `make security`, Docker build + Trivy scan, and Node 22 headless Chromium E2E.
+CI (`.github/workflows/ci.yml`) runs `make lint`, `make js-check`, `make js-test`, `make coverage` (Python 3.11/3.12), `make security`, and Node 22 headless Chromium E2E.
 
 ## Architectural & Security Rules
 
@@ -48,7 +47,7 @@ CI (`.github/workflows/ci.yml`) runs `make lint`, `make js-check`, `make js-test
 - **Paths & seeds:** `src/config.py` and `src/utils/seed.py`. **Shared sampling:** `src/models/sampling.py`.
 - **Canonical placement:** reusable library code → `src/<concern>/`; runnable CLIs → `scripts/`; flat tests → `tests/test_<area>.py` (use `tmp_path`); docs → `docs/` (linked from `docs/README.md`).
 - **UI & CSP (`dashboard/web/`):** Pure HTML/CSS/JS + pure-SVG empirical charts (plus one 2D `<canvas>` bar chart on `research.html`; no Canvas 3D, no WebGL, no `assets/` illustrations, no `visuals.css`, no external URLs/CDNs, no inline `<script>`/`<style>`/`style="..."`/`on*=`, no hard-coded hex/rgb/hsl outside `theme.css`). Every JS button has `type="button"`. Maintain ARIA labels, keyboard controls, and `prefers-reduced-motion`.
-- **No legacy UI/extras:** Do not reintroduce Streamlit (`dashboard/app.py`), `requirements-legacy.txt`, `requirements-cleverhans.txt`, or `notebooks/`.
+- **No legacy UI/extras:** Do not reintroduce Streamlit (`dashboard/app.py`), `requirements-legacy.txt`, `requirements-cleverhans.txt`, `notebooks/`, or container/Compose configuration (`Dockerfile`, `docker-compose.yml`).
 - **Docs integrity:** `tests/test_docs_links.py` enforces valid relative links and 100% reachability from `docs/README.md`. `tests/test_results_docs_consistency.py` guards measured tables in `docs/sprint{9,10,11,13}_report.md` and `docs/comparison_report_v1.md`.
 
 ## Hard Constraints

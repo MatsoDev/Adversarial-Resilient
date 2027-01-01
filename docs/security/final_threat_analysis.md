@@ -12,7 +12,7 @@
 
 - **Active research domain:** Static Windows PE malware classification over EMBER2018 v2 `2,381`-dimensional numeric feature vectors (`signed-log1p-standardize-v1`, `SEED=42`).
 - **Secondary domain (excluded):** Network intrusion detection (`CIC-IDS-2017`) is inactive (`secondary_domain: "inactive_no_trained_ids_evidence"`); no IDS model, attack run, or PCAP endpoint exists.
-- **Serving architecture:** FastAPI service (`api/main.py`, `api/artifacts.py`, `api/prediction.py`) with bilingual (EN/AR) plain HTML/CSS/JS dashboard (`dashboard/web/`), SQLite batch audit history (`data/external/prediction_history.sqlite3`), optional local MLflow tracking, and read-only `./models:/app/models:ro` Docker Compose mounts.
+- **Serving architecture:** FastAPI service (`api/main.py`, `api/artifacts.py`, `api/prediction.py`) with bilingual (EN/AR) plain HTML/CSS/JS dashboard (`dashboard/web/`), SQLite batch audit history (`data/external/prediction_history.sqlite3`), optional local MLflow tracking, and loopback-bound Uvicorn commands (`--no-proxy-headers`).
 - **Offline execution boundary:** Model training, attack generation (ART/CleverHans), surrogate transfer, and TorchScript export execute strictly offline; **no HTTP endpoint triggers training, attack crafting, arbitrary file loading, or live executable execution**.
 
 ---
@@ -130,15 +130,13 @@ Aligned with reviewed ATLAS/OWASP mappings (`GET /v1/threat-context`, `sprint8-r
 
 | ID | Surface | Severity (if exposed) | Status / Mitigation & Remaining Gap |
 |---|---|---|---|
-| R-01 | Unauthenticated artifact, dashboard & MLflow endpoints | **High** (if exposed) | Mitigated by loopback default (`${BIND_ADDR:-127.0.0.1}`), `no-new-privileges:true`, `cap_drop: ALL`, `pids_limit: 512`. Shared/remote access **requires** an external TLS reverse proxy with per-user auth & distributed rate limiting. |
-| R-02 | `docker-compose.yml` `mlflow` image pin drift | **Medium** | Python manifest upgraded to `mlflow==3.19.0` (fixes `CVE-2026-53995`, `CVE-2026-150441`), while Compose remains pinned to `ghcr.io/mlflow/mlflow:v3.17.2@sha256:2cc40b320899...` because local Docker daemon is stopped (digest not guessed). Must update and run `make docker-scan` once Docker daemon is available. |
-| R-03 | `Pillow==13.0.0` (`CVE-2026-137940`) | **Low** (unreachable, waived) | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Explicitly waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix; remove flag and upgrade once fixed. |
-| R-04 | Shared local SQLite DB (`prediction_history.sqlite3`) | **Low–Medium** | Capped at 100 batches; no tokens or raw 2,381-dim arrays stored; POSIX `0o600` owner-only permissions; parameterized SQL; `schema_migrations` (`v1`). Local trusted-writer assumption remains; single shared bearer token across callers. |
-| R-05 | Single-process rate limiter (`30 req/60 s`) | **Low** | In-memory 1024-peer LRU per router/process; `--no-proxy-headers` prevents `X-Forwarded-For` spoofing; restarts reset windows. Not a distributed abuse control. |
-| R-06 | Transitive dependency locking | **Medium** | No hash-pinned lockfile for transitive PyPI wheels; `requirements-torch.txt` isolates `+cpu` index (scanned via Trivy, not `pip-audit`). |
-| R-07 | Official MLflow container privileges | **Low–Medium** | `mlflow` keeps `cap_drop: ALL` and `no-new-privileges:true`, but omits hardcoded `user:` to avoid host `./mlruns` ownership breakage. |
-| R-08 | Legacy `torch.jit.trace` deprecation (Sprint 13) | **Low** | PyTorch `2.14.1+cpu` emits `FutureWarning` recommending migration to `torch.export`/`torch.compile` in future releases. `onnx` export is `skipped_missing_dependency`. |
-| R-09 | Missing isolated-lab PE verification & live pentest | **Research gap** | Synthetic tests, static scans, and headless browser checks do not replace an independent penetration test or isolated-lab Windows PE transformation audit. |
+| R-01 | Unauthenticated artifact, dashboard & MLflow endpoints | **High** (if exposed) | Mitigated by loopback-bound Uvicorn commands (`127.0.0.1`, `--no-proxy-headers`) and trusted-host validation. Shared/remote access **requires** an external TLS reverse proxy with per-user auth & distributed rate limiting. |
+| R-02 | `Pillow==13.0.0` (`CVE-2026-137940`) | **Low** (unreachable, waived) | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Explicitly waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix; remove flag and upgrade once fixed. |
+| R-03 | Shared local SQLite DB (`prediction_history.sqlite3`) | **Low–Medium** | Capped at 100 batches; no tokens or raw 2,381-dim arrays stored; POSIX `0o600` owner-only permissions; parameterized SQL; `schema_migrations` (`v1`). Local trusted-writer assumption remains; single shared bearer token across callers. |
+| R-04 | Single-process rate limiter (`30 req/60 s`) | **Low** | In-memory 1024-peer LRU per router/process; `--no-proxy-headers` prevents `X-Forwarded-For` spoofing; restarts reset windows. Not a distributed abuse control. |
+| R-05 | Transitive dependency locking & PyTorch audit gap | **Medium** | No hash-pinned lockfile for transitive PyPI wheels; `requirements-torch.txt` isolates the `+cpu` index, but those local versions are not covered by `pip-audit -r requirements-dev.txt`, so PyTorch advisories require manual monitoring. |
+| R-06 | Legacy `torch.jit.trace` deprecation (Sprint 13) | **Low** | PyTorch `2.14.1+cpu` emits `FutureWarning` recommending migration to `torch.export`/`torch.compile` in future releases. `onnx` export is `skipped_missing_dependency`. |
+| R-07 | Missing isolated-lab PE verification & live pentest | **Research gap** | Synthetic tests, static scans, and headless browser checks do not replace an independent penetration test or isolated-lab Windows PE transformation audit. |
 
 ---
 
@@ -147,4 +145,4 @@ Aligned with reviewed ATLAS/OWASP mappings (`GET /v1/threat-context`, `sprint8-r
 1. **Keep the M1 93% freeze gate strictly enforced.** Do not expose `/predict` or `/upload` on candidate bundles (`92.5778%` GPU / `90.9467%` CPU).
 2. **Use `full_stacked_nodae` as the documented reference Phase 2 architecture** (`80.86%` clean, `17.39%` FPR, `65.23%` BPDA-PGD-10, `75.00%` logit CW-L2, `100.00%` dense detection at `1.56%` FPR). Never enable defensive distillation or the 4-epoch DAE on the default classification path.
 3. **Never conflate detector alerts with malware verdicts or missing detectors with `"clean"`.** Always preserve `detector_status: "unavailable"` / `null` and the advisory *"An adversarial alert does not prove malware."*
-4. **Before any non-loopback deployment:** add TLS + external multi-user auth + distributed rate limiting, refresh the Compose MLflow digest to `v3.19.0+` and pass `make docker-scan`, and upgrade `Pillow` (removing the scoped `--ignore-vuln CVE-2026-137940` waiver in `Makefile`) once an upstream fix lands.
+4. **Before any non-loopback deployment:** add TLS + external multi-user auth + distributed rate limiting, and upgrade `Pillow` (removing the scoped `--ignore-vuln CVE-2026-137940` waiver in `Makefile`) once an upstream fix lands.

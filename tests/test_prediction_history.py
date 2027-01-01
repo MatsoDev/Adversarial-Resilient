@@ -1,4 +1,4 @@
-"""Filesystem privacy for native and container SQLite history."""
+"""Filesystem privacy for local SQLite history."""
 
 import os
 import stat

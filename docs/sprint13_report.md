@@ -39,5 +39,5 @@ Measured on CPU (`Linux-7.0.0-48-generic-x86_64-with-glibc2.43`, Python `3.11.16
 
 - PyTorch `2.14.1+cpu` emits a deprecation `FutureWarning` for `torch.jit.trace`/`save`/`load` recommending `torch.export`/`torch.compile` in future migrations.
 - Forward-pass benchmarks exclude JSON parsing, HTTP serialization, feature scaling, and disk I/O.
-- `docker-compose.yml` and `.github/workflows/ci.yml` were intentionally untouched (reserved for Sprint 14).
+- `.github/workflows/ci.yml` was intentionally untouched (reserved for Sprint 14).
 - Neither `cpu_candidate_v1` nor `hardened_v1` meets the M1 93% freeze gate; `/predict` and `/upload` remain gated on `FrozenBaseline(..., require_frozen=True)`.

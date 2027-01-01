@@ -41,7 +41,7 @@ Shared helpers: `tests/data_fixtures.py`, `tests/ui_fixtures.py`, `tests/conftes
 2. **Never write into `docs/`:** Use `tmp_path`, `output_dir`, and `--output-dir`.
 3. **Controlled clocks for rate-limit tests:** Patch only the prediction module clock; never `sleep()` across windows.
 4. **Docs contract:** Relative Markdown targets and reachability from `docs/README.md` are checked by `tests/test_docs_links.py` (anchors/external URLs/fenced code skipped).
-5. **CI triggers:** Runs on every PR and on pushes to `main` (Python `3.11`/`3.12`, Node `20`, E2E on Node `22`). Docker job uses SHA-pinned Buildx + BuildKit cache (`push: false`) and digest-pinned Trivy (`--ignore-unfixed`).
+5. **CI triggers:** Runs on every PR and on pushes to `main` (Python `3.11`/`3.12`, Node `22`).
 
 ## Optional Real-Data & CleverHans Runs
 
