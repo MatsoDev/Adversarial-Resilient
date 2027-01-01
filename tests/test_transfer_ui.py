@@ -1,16 +1,13 @@
 """Node components and HTTP delivery; browser evidence is documented separately."""
 
 import json
-import shutil
-import subprocess
 
-import pytest
 from api.main import create_app
 from fastapi.testclient import TestClient
-from src.config import ROOT
 from src.evaluation.threat_context import threat_context
 
 from tests import test_attacks, test_transfer
+from tests.ui_fixtures import run_node
 
 report_fixture = test_attacks.report_fixture
 run = test_transfer.run
@@ -18,23 +15,9 @@ transfer_inputs = test_transfer.transfer_inputs
 experiment_inputs = test_attacks.experiment_inputs
 
 
-def node(script, payload):
-    if not shutil.which("node"):
-        pytest.skip("Node is unavailable")
-    subprocess.run(
-        ["node", "-e", script],
-        input=json.dumps(payload),
-        text=True,
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        timeout=30,
-    )
-
-
 def test_transfer_rendering_languages_journey_and_escaping(transfer_inputs):
     report = run(transfer_inputs)
-    node(
+    run_node(
         """
 const assert=require('node:assert/strict');
 const fs=require('fs'), data=JSON.parse(fs.readFileSync(0,'utf8'));
@@ -68,12 +51,14 @@ assert.ok(story.includes('not established'));
 assert.equal(journey.cases(data.report).length,
  data.report.results.reduce((n,r)=>n+r.examples.length+r.transfer.examples.length,0));
 """,
-        {"report": report, "legacy": report_fixture(), "context": threat_context()},
+        stdin=json.dumps(
+            {"report": report, "legacy": report_fixture(), "context": threat_context()}
+        ),
     )
 
 
 def test_transfer_loading_missing_partial_malformed_and_retry_states():
-    node(
+    run_node(
         """
 const assert=require('node:assert/strict'), fs=require('fs');
 const data=JSON.parse(fs.readFileSync(0,'utf8'));
@@ -114,7 +99,7 @@ const data=JSON.parse(fs.readFileSync(0,'utf8'));
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
 """,
-        {"legacy": report_fixture(), "context": threat_context()},
+        stdin=json.dumps({"legacy": report_fixture(), "context": threat_context()}),
     )
 
 

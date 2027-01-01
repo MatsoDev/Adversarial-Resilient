@@ -12,71 +12,12 @@ import numpy as np
 import pytest
 import torch
 from src.data.preprocessing import sha256_file, write_json_atomic
-from src.models.frozen import BUNDLE_FILES, PREPROCESSING, FrozenBaseline, make_model, transform
+from src.models.frozen import PREPROCESSING, FrozenBaseline, make_model, transform
 from src.models.tabular import TabularCNN, TabularMLP
 
+from tests.data_fixtures import build_synthetic_bundle
+
 DIM = 2381
-
-
-def _build_bundle(
-    root: Path,
-    *,
-    architecture: str = "mlp",
-    require_frozen: bool = True,
-    constant_logit: float | None = None,
-) -> tuple[Path, dict]:
-    root.mkdir(parents=True, exist_ok=True)
-    if architecture == "mlp":
-        config = {"architecture": "mlp", "hidden": [8], "dropout": 0.0}
-    else:
-        config = {"architecture": "cnn", "dropout": 0.0}
-    model = make_model(config, DIM)
-    with torch.no_grad():
-        for parameter in model.parameters():
-            parameter.zero_()
-        if constant_logit is not None:
-            model.net[-1].bias.fill_(constant_logit)
-    torch.save(model.state_dict(), root / "weights.pt")
-    np.savez(
-        root / "scaler.npz",
-        mean=np.zeros(DIM, dtype=np.float64),
-        scale=np.ones(DIM, dtype=np.float64),
-    )
-    write_json_atomic(root / "features.json", [f"f{i}" for i in range(DIM)])
-    artifacts = {
-        key: {
-            "file": filename,
-            "size_bytes": (root / filename).stat().st_size,
-            "sha256": sha256_file(root / filename),
-        }
-        for key, filename in BUNDLE_FILES.items()
-    }
-    preprocessing_sha = hashlib.sha256(
-        (PREPROCESSING + artifacts["scaler"]["sha256"]).encode()
-    ).hexdigest()
-    record = {
-        "schema_version": 1,
-        "dataset": "ember2018",
-        "feature_count": DIM,
-        "generated_at": "2026-01-01T00:00:00+00:00",
-        "manifest_sha256": "a" * 64,
-        "feature_schema_sha256": artifacts["features"]["sha256"],
-        "preprocessing": PREPROCESSING,
-        "preprocessing_sha256": preprocessing_sha,
-        "selected_config": config,
-        "temperature": 1.0,
-        "operating_threshold": 0.5,
-        "subset": False if require_frozen else True,
-        "test_evaluated": require_frozen,
-        "status": "frozen" if require_frozen else "blocked_subset",
-        "model_version": "baseline_v1" if require_frozen else "sprint4_candidate",
-        "validation_metrics": {"accuracy": 0.95},
-        "test_metrics": {"accuracy": 0.96} if require_frozen else None,
-        "test_operating_point": {"threshold": 0.5, "recall": 0.95} if require_frozen else None,
-        "artifacts": artifacts,
-    }
-    write_json_atomic(root / "bundle.json", record)
-    return root, record
 
 
 def _rewrite_bundle(root: Path, record: dict) -> dict:
@@ -105,7 +46,7 @@ def test_transform_rejects_nonfinite_inputs_and_outputs():
 
 
 def test_bundle_manifest_escape_and_oversized_manifest(tmp_path):
-    root, _ = _build_bundle(tmp_path / "bundle")
+    root, _ = build_synthetic_bundle(tmp_path / "bundle")
     outside = tmp_path / "outside.json"
     outside.write_bytes((root / "bundle.json").read_bytes())
     (root / "bundle.json").unlink()
@@ -149,14 +90,14 @@ def test_bundle_manifest_escape_and_oversized_manifest(tmp_path):
     ],
 )
 def test_bundle_metadata_validation(tmp_path, change, message):
-    root, record = _build_bundle(tmp_path / "bundle")
+    root, record = build_synthetic_bundle(tmp_path / "bundle")
     _rewrite_bundle(root, {**record, **change})
     with pytest.raises(ValueError, match=message):
         FrozenBaseline(root)
 
 
 def test_bundle_artifacts_and_oversized_weight_guard(tmp_path, monkeypatch):
-    root, record = _build_bundle(tmp_path / "bundle")
+    root, record = build_synthetic_bundle(tmp_path / "bundle")
     bad_keys = deepcopy(record)
     bad_keys["artifacts"].pop("features")
     _rewrite_bundle(root, bad_keys)
@@ -192,7 +133,7 @@ def test_bundle_artifacts_and_oversized_weight_guard(tmp_path, monkeypatch):
     ],
 )
 def test_bundle_rejects_invalid_feature_schema(tmp_path, features, rehash):
-    root, record = _build_bundle(tmp_path / "bundle")
+    root, record = build_synthetic_bundle(tmp_path / "bundle")
     write_json_atomic(root / "features.json", features)
     digest = sha256_file(root / "features.json")
     record = deepcopy(record)
@@ -218,7 +159,7 @@ def test_bundle_rejects_invalid_feature_schema(tmp_path, features, rehash):
     ],
 )
 def test_bundle_rejects_invalid_scaler(tmp_path, mean, scale):
-    root, record = _build_bundle(tmp_path / "bundle")
+    root, record = build_synthetic_bundle(tmp_path / "bundle")
     np.savez(root / "scaler.npz", mean=mean, scale=scale)
     digest = sha256_file(root / "scaler.npz")
     record = deepcopy(record)
@@ -232,7 +173,7 @@ def test_bundle_rejects_invalid_scaler(tmp_path, mean, scale):
 
 
 def test_bundle_rejects_nonfinite_weights(tmp_path):
-    root, record = _build_bundle(tmp_path / "bundle")
+    root, record = build_synthetic_bundle(tmp_path / "bundle")
     state = torch.load(root / "weights.pt", map_location="cpu", weights_only=True)
     first_key = next(iter(state))
     state[first_key].fill_(float("nan"))
@@ -248,7 +189,9 @@ def test_bundle_rejects_nonfinite_weights(tmp_path):
 
 
 def test_cnn_bundle_and_predict_validation(tmp_path):
-    root, record = _build_bundle(tmp_path / "cnn_bundle", architecture="cnn", constant_logit=0.0)
+    root, record = build_synthetic_bundle(
+        tmp_path / "cnn_bundle", architecture="cnn", constant_logit=0.0
+    )
     baseline = FrozenBaseline(root)
     valid = dict(
         preprocessing_id=record["preprocessing_sha256"],
@@ -295,7 +238,7 @@ def test_cnn_bundle_and_predict_validation(tmp_path):
 
 
 def test_candidate_bundle_allows_missing_test_operating_point(tmp_path):
-    root, record = _build_bundle(tmp_path / "candidate", require_frozen=False)
+    root, record = build_synthetic_bundle(tmp_path / "candidate", require_frozen=False)
     candidate = FrozenBaseline(root, require_frozen=False)
     assert candidate.record["model_version"] == "sprint4_candidate"
     assert json.loads((root / "bundle.json").read_text())["test_operating_point"] is None

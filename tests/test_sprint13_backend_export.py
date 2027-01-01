@@ -6,7 +6,6 @@ import csv
 import io
 import json
 import os
-import re
 import sqlite3
 import stat
 
@@ -32,6 +31,8 @@ from src.models.export import (
 from src.models.frozen import FrozenBaseline
 from src.models.tabular import TabularMLP
 
+from tests.data_fixtures import assert_valid_pdf_xref
+
 
 def _sample_result(model_version: str = "baseline_v1", scores=(0.2, 0.85)):
     return {
@@ -41,29 +42,6 @@ def _sample_result(model_version: str = "baseline_v1", scores=(0.2, 0.85)):
         "threshold": 0.5,
         "predictions": [{"label": int(s >= 0.5), "score": float(s)} for s in scores],
     }
-
-
-def _assert_valid_pdf_xref(pdf_bytes: bytes) -> None:
-    assert pdf_bytes.startswith(b"%PDF-1.4\n")
-    assert pdf_bytes.rstrip().endswith(b"%%EOF")
-    match = re.search(rb"startxref\n(\d+)\n%%EOF\s*$", pdf_bytes)
-    assert match is not None
-    xref_pos = int(match.group(1))
-    assert pdf_bytes[xref_pos : xref_pos + 5] == b"xref\n"
-    xref_section = pdf_bytes[xref_pos:].split(b"trailer\n", 1)[0].decode("ascii").splitlines()
-    assert xref_section[0] == "xref"
-    start_id, count = map(int, xref_section[1].split())
-    assert start_id == 0
-    assert count >= 6
-    entries = xref_section[2:]
-    assert len(entries) == count
-    assert entries[0] == "0000000000 65535 f "
-    for obj_num, entry in enumerate(entries[1:], start=1):
-        offset_str, gen_str, flag = entry.split()
-        assert gen_str == "00000" and flag == "n"
-        offset = int(offset_str)
-        expected_prefix = f"{obj_num} 0 obj\n".encode("ascii")
-        assert pdf_bytes[offset : offset + len(expected_prefix)] == expected_prefix
 
 
 def test_pdf_report_escapes_literals_and_strips_control_chars():
@@ -81,7 +59,7 @@ def test_pdf_report_escapes_literals_and_strips_control_chars():
         "predictions": [{"label": 1, "score": 0.9}],
     }
     pdf = build_prediction_report_pdf([evil_batch], policy_sha256="c" * 64)
-    _assert_valid_pdf_xref(pdf)
+    assert_valid_pdf_xref(pdf)
     assert b"INJECT" in pdf  # escaped inside literal, never unescaped operator
     assert rb"raw\) BT /F1 9 Tf \(INJECT" in pdf
     assert b"baseline_v1  \\(evil\\)" in pdf
@@ -107,7 +85,7 @@ def test_pdf_report_multipage_and_matches_csv_rows_verbatim():
         for i in range(1, 30)
     ]
     pdf = build_prediction_report_pdf(batches, release="v0.13.0", sprint="Sprint 13")
-    _assert_valid_pdf_xref(pdf)
+    assert_valid_pdf_xref(pdf)
     assert b"Page 2 of " in pdf
     assert b"v0.13.0" in pdf
     assert b"Sprint 13" in pdf
@@ -246,7 +224,7 @@ def test_api_history_pagination_and_report_csv_pdf_endpoints(tmp_path, monkeypat
         assert pdf_resp.status_code == 200
         assert pdf_resp.headers["content-type"] == "application/pdf"
         assert 'filename="prediction_report.pdf"' in pdf_resp.headers["content-disposition"]
-        _assert_valid_pdf_xref(pdf_resp.content)
+        assert_valid_pdf_xref(pdf_resp.content)
         pdf_text = pdf_resp.content.decode("latin-1")
         for row in csv_rows:
             for val in row.values():

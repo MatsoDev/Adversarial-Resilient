@@ -1,12 +1,12 @@
 """Presentation contracts; Node checks do not replace browser/viewport review."""
 
 import re
-import shutil
-import subprocess
 from html.parser import HTMLParser
 
 import pytest
 from src.config import ROOT
+
+from tests.ui_fixtures import run_node
 
 WEB = ROOT / "dashboard/web"
 
@@ -125,7 +125,6 @@ def test_research_status_is_consistent_and_filters_are_grouped():
     assert "line-height: 1.7" in styles
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node unavailable")
 def test_formal_arabic_status_copy_and_identifier_boundaries():
     script = r"""
 const assert=require('node:assert/strict');
@@ -208,17 +207,9 @@ for(const [text,pattern] of [
   ['Norm',/Norm/]
 ]) assert.match(translate(text,'ar'),pattern);
 """
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(WEB / "locale.js")],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(WEB / "locale.js"))
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node unavailable")
 def test_attack_chart_uses_labeled_patterns_and_table_alternative():
     script = r"""
 const assert=require('node:assert/strict');
@@ -242,17 +233,9 @@ assert.ok(html.includes('aria-pressed="true">Accuracy change (pp)'));
 assert.ok(html.includes('10.00 pp'));
 assert.ok(!html.includes('Accuracy (0–100%)'));
 """
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(WEB / "attacks.js")],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(WEB / "attacks.js"))
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node unavailable")
 def test_prediction_messages_remain_localizable_and_gates_remain_closed():
     script = r"""
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
@@ -297,14 +280,7 @@ vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),context);
   assert.equal(calls[0].options.redirect,'error');
 })().catch(error=>{console.error(error);process.exitCode=1});
 """
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(WEB / "prediction.js")],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(WEB / "prediction.js"))
     html = (WEB / "research.html").read_text()
     assert 'id="baseline-info" data-ui-copy role="status"' in html
     assert 'id="prediction-result" data-ui-copy role="status"' in html

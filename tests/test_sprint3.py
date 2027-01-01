@@ -187,6 +187,7 @@ def test_fresh_checkout_reference_results_and_local_dedup(tmp_path):
 
 
 def test_models_page_renders_measured_results(trained, monkeypatch):
+    pytest.importorskip("streamlit", reason="Optional legacy dependencies unavailable")
     import dashboard.client as client
     from streamlit.testing.v1 import AppTest
 

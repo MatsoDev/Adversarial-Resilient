@@ -163,7 +163,7 @@ header > .release-pill { margin-inline-start: auto; }
   border-color: var(--text-primary);
   color: var(--bg-surface);
 }
-.release-pill, .tag, .phase {
+.release-pill, .tag {
   display: inline-flex;
   align-items: center;
   padding: .16rem .5rem;
@@ -178,7 +178,7 @@ header > .release-pill { margin-inline-start: auto; }
   text-transform: none;
 }
 .release-pill { background: var(--bg-subtle); border-color: transparent; white-space: nowrap; }
-.tag, .phase { border-radius: var(--radius-sm); }
+.tag { border-radius: var(--radius-sm); }
 
 /* Document frame and typography */
 .content { max-width: 1200px; margin-inline: auto; padding: var(--space-6) var(--space-8) var(--space-12); counter-reset: table; }
@@ -528,8 +528,8 @@ html[lang="ar"] .cell-pending { font-style: normal; }
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
 }
-.meta-card dt, .meta-card-label { color: var(--text-muted); font-size: var(--text-2xs); font-weight: 600; }
-.meta-card dd, .meta-card-value {
+.meta-card dt { color: var(--text-muted); font-size: var(--text-2xs); font-weight: 600; }
+.meta-card dd {
   margin: var(--space-1) 0 0;
   color: var(--text-primary);
   font-family: var(--font-mono);

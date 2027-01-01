@@ -202,7 +202,7 @@ html[lang="ar"] .research-status strong { font-family: var(--font-arabic-sans); 
   }
   nav :is(a[aria-current="page"], button.active),
   .walkthrough-tabs button[aria-pressed="true"] { border: 2px solid Highlight; }
-  :is(.primary-action, .release-pill, .lab-badge, .tag) { forced-color-adjust: auto; }
+  :is(.primary-action, .release-pill, .tag) { forced-color-adjust: auto; }
   .research-status strong::before { forced-color-adjust: auto; }
 }
 @media print {

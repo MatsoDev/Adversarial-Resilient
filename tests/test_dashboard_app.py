@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from src.evaluation.artifacts import ArtifactStore
 
+pytest.importorskip("streamlit", reason="Optional legacy dependencies unavailable")
+
 ROOT = Path(__file__).resolve().parents[1]
 
 

@@ -2,8 +2,6 @@
 
 import hashlib
 import json
-import shutil
-import subprocess
 from copy import deepcopy
 
 import numpy as np
@@ -14,6 +12,7 @@ from src.config import ROOT
 from src.evaluation.attack_results import validate_attack_report
 
 from tests.test_attacks import model, policy, report_fixture
+from tests.ui_fixtures import run_node
 
 
 def example_fixture():
@@ -230,7 +229,6 @@ def test_inconsistent_case_evidence_is_rejected(mutation):
         validate_attack_report(report)
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node unavailable")
 def test_journey_rendering_is_evidence_based_and_escapes_artifacts():
     script = r"""
 const assert=require('node:assert/strict'), fs=require('node:fs');
@@ -262,20 +260,11 @@ const escaped=ui.renderCase(report,success.row,changed);
 assert.ok(!escaped.includes('<b>unexpected markup</b>'));
 assert.ok(escaped.includes('&lt;b&gt;unexpected markup&lt;/b&gt;'));
 """
-    result = subprocess.run(
-        [
-            shutil.which("node"),
-            "-e",
-            script,
-            str(ROOT / "dashboard/web/journey.js"),
-            str(ROOT / "docs/results/attack_reference.json"),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
+    run_node(
+        script,
+        str(ROOT / "dashboard/web/journey.js"),
+        str(ROOT / "docs/results/attack_reference.json"),
     )
-    assert result.returncode == 0, result.stderr
     _assert_catalogue_filters_and_shared_case_links()
 
 
@@ -387,24 +376,14 @@ async function loadJourney(experiments, search = '') {
   assert.ok(stale('catalogue-cases').childElementCount > 0);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
-    result = subprocess.run(
-        [
-            shutil.which("node"),
-            "-e",
-            script,
-            str(ROOT / "dashboard/web/journey.js"),
-            str(ROOT / "docs/results/attack_reference.json"),
-            str(ROOT / "dashboard/web/common.js"),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
+    run_node(
+        script,
+        str(ROOT / "dashboard/web/journey.js"),
+        str(ROOT / "docs/results/attack_reference.json"),
+        str(ROOT / "dashboard/web/common.js"),
     )
-    assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node unavailable")
 def test_bilingual_copy_preserves_numbers_and_does_not_translate_inside_words():
     script = r"""
 const assert=require('node:assert/strict'), fs=require('node:fs');
@@ -435,19 +414,10 @@ for(const {row,example} of ui.cases(report)) {
 const release=require(process.argv[4]);
 assert.equal(release.version,'0.8.0'); assert.equal(release.sprint,'08');
 """
-    result = subprocess.run(
-        [
-            shutil.which("node"),
-            "-e",
-            script,
-            str(ROOT / "dashboard/web/locale.js"),
-            str(ROOT / "dashboard/web/journey.js"),
-            str(ROOT / "docs/results/attack_reference.json"),
-            str(ROOT / "dashboard/web/release.js"),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
+    run_node(
+        script,
+        str(ROOT / "dashboard/web/locale.js"),
+        str(ROOT / "dashboard/web/journey.js"),
+        str(ROOT / "docs/results/attack_reference.json"),
+        str(ROOT / "dashboard/web/release.js"),
     )
-    assert result.returncode == 0, result.stderr

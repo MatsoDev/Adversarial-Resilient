@@ -1,13 +1,10 @@
 """Pure explorer checks: exact snapshot selection, norms, curve series and escaping."""
 
-import shutil
-import subprocess
-
-import pytest
 from src.config import ROOT
 
+from tests.ui_fixtures import run_node
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node runtime unavailable")
+
 def test_attack_explorer_filters_and_chart_values():
     script = r"""
 const assert = require('node:assert/strict');
@@ -50,11 +47,4 @@ const candidateHtml=ui.renderReport(candidate,'Linf','all');
 assert.match(candidateHtml,/Development model — not frozen/);
 assert.match(candidateHtml,/92.18%/); assert.match(candidateHtml,/Official test evaluated for this model: no/);
 """
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(ROOT / "dashboard/web/attacks.js")],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(ROOT / "dashboard/web/attacks.js"))

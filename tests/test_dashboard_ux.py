@@ -2,12 +2,12 @@
 
 import json
 import re
-import shutil
-import subprocess
 from html.parser import HTMLParser
 
 import pytest
 from src.config import ROOT
+
+from tests.ui_fixtures import run_node
 
 WEB = ROOT / "dashboard/web"
 PAGES = ("index", "attacks", "transfer", "research")
@@ -106,7 +106,6 @@ def test_shared_interaction_styles_cover_responsive_and_assistive_states():
     assert 'class="page-toc"' in (WEB / "index.html").read_text()
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node runtime unavailable")
 def test_new_ui_copy_is_formal_arabic_and_round_trips():
     script = r"""
 const assert=require('node:assert/strict');
@@ -125,17 +124,9 @@ for(const text of updated){
 assert.equal(translate('ASR','ar'),'ASR');
 assert.equal(translate('Epsilon','ar'),'ε');
 """
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(WEB / "locale.js")],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(WEB / "locale.js"))
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node runtime unavailable")
 def test_transfer_loading_state_sets_and_clears_busy_and_safe_fetch_options():
     script = r"""
 const assert=require('node:assert/strict');
@@ -185,15 +176,7 @@ const data=JSON.parse(fs.readFileSync(0,'utf8'));
         "mappings": [],
         "references": [],
     }
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(WEB / "transfer.js")],
-        input=json.dumps({"context": context}),
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(WEB / "transfer.js"), stdin=json.dumps({"context": context}))
 
 
 def test_scripts_have_no_untyped_buttons():
@@ -202,7 +185,6 @@ def test_scripts_have_no_untyped_buttons():
             assert 'type="button"' in match.group(0), (path.name, match.group(0))
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node runtime unavailable")
 def test_attack_reset_state_tracks_filters_and_loading_sets_busy():
     script = r"""
 const assert=require('node:assert/strict');
@@ -274,17 +256,9 @@ require('./dashboard/web/attacks.js');
   assert.ok(!content.innerHTML.includes('Accuracy (0–100%)'));
 })().catch(error=>{console.error(error);process.exitCode=1;});
 """
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(WEB / "attacks.js")],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(WEB / "attacks.js"))
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Optional Node runtime unavailable")
 def test_prediction_loading_and_gate_states_set_busy_and_keep_submit_disabled():
     script = r"""
 const assert=require('node:assert/strict');
@@ -368,14 +342,7 @@ require('./dashboard/web/prediction.js');
   assert.ok(!('data-ui-copy' in hresult.attributes));
 })().catch(error=>{console.error(error);process.exitCode=1;});
 """
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(WEB / "prediction.js")],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(WEB / "prediction.js"))
 
 
 def test_print_styles_keep_wide_tables_within_the_page():

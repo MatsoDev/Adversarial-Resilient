@@ -11,6 +11,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("streamlit", reason="Optional legacy dependencies unavailable")
+
 ROOT = Path(__file__).resolve().parents[1]
 
 

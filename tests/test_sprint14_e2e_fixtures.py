@@ -10,29 +10,28 @@ unavailable API states using ``tmp_path`` only (zero writes to ``docs/``).
 from __future__ import annotations
 
 import csv
-import hashlib
 import io
 import json
 import os
-import re
 import stat
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
-import torch
 from api.main import create_app
 from api.prediction import MAX_BODY
 from fastapi.testclient import TestClient
 from src.config import DOCS_DIR
-from src.data.preprocessing import sha256_file, write_json_atomic
+from src.data.preprocessing import sha256_file
 from src.defenses.detector import DETECTOR_ADVISORY, AdversarialDetector, DetectorConfig
 from src.defenses.ensemble import DiverseEnsemble, EnsembleMember
 from src.defenses.pipeline import PIPELINE_STAGES, DefensePipeline
 from src.defenses.sanitizer import InputSanitizer, SanitizerConfig
 from src.evaluation.artifacts import ArtifactStore
-from src.models.frozen import BUNDLE_FILES, PREPROCESSING, FrozenBaseline, make_model
+from src.models.frozen import FrozenBaseline
+
+from tests.data_fixtures import assert_valid_pdf_xref, build_synthetic_bundle
 
 DIM = 2381
 TOKEN = "s" * 32
@@ -43,68 +42,6 @@ def _scalar_policy_indices() -> tuple[int, ...]:
         (DOCS_DIR / "sprint8_reviewed_scalar_policy.json").read_text(encoding="utf-8")
     )
     return tuple(sorted(int(entry["index"]) for entry in policy["features"]))
-
-
-def _build_synthetic_bundle(
-    root: Path,
-    *,
-    require_frozen: bool = True,
-    val_accuracy: float = 0.95,
-    test_accuracy: float = 0.96,
-) -> tuple[Path, dict[str, Any]]:
-    """Build a self-contained deterministic synthetic bundle under ``tmp_path``."""
-    root.mkdir(parents=True, exist_ok=True)
-    config = {"architecture": "mlp", "hidden": [8], "dropout": 0.0}
-    model = make_model(config, DIM)
-    with torch.no_grad():
-        for param in model.parameters():
-            param.zero_()
-        # Positive weight on first/last linear layers -> sum(features) drives score deterministically.
-        model.net[0].weight.fill_(0.001)
-        model.net[-1].weight.fill_(1.0)
-        model.net[-1].bias.fill_(-0.2)
-    torch.save(model.state_dict(), root / "weights.pt")
-    np.savez(
-        root / "scaler.npz",
-        mean=np.zeros(DIM, dtype=np.float64),
-        scale=np.ones(DIM, dtype=np.float64),
-    )
-    write_json_atomic(root / "features.json", [f"f{i}" for i in range(DIM)])
-    artifacts = {
-        key: {
-            "file": filename,
-            "size_bytes": (root / filename).stat().st_size,
-            "sha256": sha256_file(root / filename),
-        }
-        for key, filename in BUNDLE_FILES.items()
-    }
-    preprocessing_sha = hashlib.sha256(
-        (PREPROCESSING + artifacts["scaler"]["sha256"]).encode()
-    ).hexdigest()
-    is_qualified = require_frozen and val_accuracy >= 0.93 and test_accuracy >= 0.93
-    record = {
-        "schema_version": 1,
-        "dataset": "ember2018",
-        "feature_count": DIM,
-        "generated_at": "2027-01-01T00:00:00+00:00",
-        "manifest_sha256": "a" * 64,
-        "feature_schema_sha256": artifacts["features"]["sha256"],
-        "preprocessing": PREPROCESSING,
-        "preprocessing_sha256": preprocessing_sha,
-        "selected_config": config,
-        "temperature": 1.0,
-        "operating_threshold": 0.5,
-        "subset": not is_qualified,
-        "test_evaluated": is_qualified,
-        "status": "frozen" if is_qualified else "blocked_validation_accuracy",
-        "model_version": "baseline_v1" if is_qualified else "sprint4_candidate",
-        "validation_metrics": {"accuracy": val_accuracy},
-        "test_metrics": {"accuracy": test_accuracy} if is_qualified else None,
-        "test_operating_point": {"threshold": 0.5, "recall": 0.95} if is_qualified else None,
-        "artifacts": artifacts,
-    }
-    write_json_atomic(root / "bundle.json", record)
-    return root, record
 
 
 def _build_synthetic_detector_dir(
@@ -435,31 +372,18 @@ def _build_fixtures() -> list[dict[str, Any]]:
 FIXTURES = _build_fixtures()
 
 
-def _assert_valid_pdf_xref(pdf_bytes: bytes) -> None:
-    assert pdf_bytes.startswith(b"%PDF-1.4\n")
-    assert pdf_bytes.rstrip().endswith(b"%%EOF")
-    match = re.search(rb"startxref\n(\d+)\n%%EOF\s*$", pdf_bytes)
-    assert match is not None
-    xref_pos = int(match.group(1))
-    assert pdf_bytes[xref_pos : xref_pos + 5] == b"xref\n"
-    entries = pdf_bytes[xref_pos:].split(b"trailer\n", 1)[0].decode("ascii").splitlines()[2:]
-    assert entries[0] == "0000000000 65535 f "
-    for obj_num, entry in enumerate(entries[1:], start=1):
-        offset_str, gen_str, flag = entry.split()
-        assert gen_str == "00000" and flag == "n"
-        offset = int(offset_str)
-        assert pdf_bytes[offset:].startswith(f"{obj_num} 0 obj\n".encode("ascii"))
-
-
 @pytest.fixture(scope="module")
 def sprint14_env(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     root = tmp_path_factory.mktemp("sprint14_e2e")
-    bundle_dir, record = _build_synthetic_bundle(root / "frozen_v1", require_frozen=True)
-    candidate_dir, _ = _build_synthetic_bundle(
+    bundle_dir, record = build_synthetic_bundle(
+        root / "frozen_v1", require_frozen=True, linear_weights=True
+    )
+    candidate_dir, _ = build_synthetic_bundle(
         root / "candidate_blocked",
         require_frozen=False,
         val_accuracy=0.925778,
         test_accuracy=0.0,
+        linear_weights=True,
     )
     det_dir, sanitizer, detector = _build_synthetic_detector_dir(
         root / "sprint11",
@@ -714,7 +638,7 @@ def test_upload_history_restart_persistence_and_report_csv_pdf_agreement(
         assert csv_resp.status_code == 200 and pdf_resp.status_code == 200
         assert csv_resp.headers["content-type"].startswith("text/csv")
         assert pdf_resp.headers["content-type"] == "application/pdf"
-        _assert_valid_pdf_xref(pdf_resp.content)
+        assert_valid_pdf_xref(pdf_resp.content)
 
         csv_rows = list(csv.DictReader(io.StringIO(csv_resp.text)))
         assert len(csv_rows) == 3  # 1 row (FIX-01) + 2 rows (FIX-10)

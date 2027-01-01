@@ -47,9 +47,11 @@ and [threat model](docs/threat_model_v1.0.md) for the project workflow and scope
 
 ## Research status
 
-Phase 1 results cover exploratory feature-space experiments. The latest
+Phase 1 results cover exploratory feature-space experiments. The best
 baseline achieved **92.5778%** operating-validation accuracy, below the
-**93%** freeze gate. The official test remains unopened. Live prediction
-requires a verified frozen model and a token. Real transfer measurements,
-technical Security review, and defense evaluation are pending.
-See the [Phase 1 report](docs/sprint8_phase1_report.md).
+**93%** freeze gate, and the official test remains unopened. Live prediction
+requires a verified frozen model and a token. Scalar-policy transfer
+measurements and Sprint 9–12 defense evaluations are recorded on a
+`candidate_exploratory` basis; technical Security review covers scalar
+feature-space bounds only. See [project status](docs/progress.md) and the
+[Phase 1 report](docs/sprint8_phase1_report.md).

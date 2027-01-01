@@ -180,13 +180,15 @@ actually verifies them:
 
 **Unverified live states (pending local artifacts/authorization):**
 - Live feature prediction flow with a verified frozen bundle (`models/sprint4/baseline_v1`) and local `PREDICTION_API_TOKEN`.
-- Real surrogate black-box transfer measurements and real defense evaluation comparisons (currently pending/planned).
+- Scalar-policy transfer and defense comparison evidence is recorded on the `candidate_exploratory` basis; verify each view against its committed report before reuse.
 
 The Streamlit implementation below is **archived / deprecated reference only**;
 it is no longer the default dashboard entry point, and the primary HTML UI
 (`dashboard/web/`) now has full parity including the MLP learning curve, EDA
 figures, and MNIST `art_samples`. `dashboard/app.py` and `dashboard/client.py`
-remain in the repository because existing Python tests still exercise them.
+remain in the repository as historical reference. Its Streamlit dependency is
+isolated in `requirements-legacy.txt`; the legacy Python tests skip unless
+those optional packages are installed.
 
 ## Legacy Streamlit interface (archived / reference only)
 
@@ -208,9 +210,11 @@ Start the API in one terminal first:
 python -m uvicorn api.main:app --reload --port 8000 --no-proxy-headers
 ```
 
-Then run the dashboard in a second terminal:
+Then install the optional legacy dependencies once and run the dashboard in a
+second terminal:
 
 ```bash
+python -m pip install -r requirements-legacy.txt
 python -m streamlit run dashboard/app.py
 ```
 

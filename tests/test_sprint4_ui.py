@@ -1,15 +1,10 @@
 """Exercise the dependency-free prediction JavaScript with a minimal DOM, when Node exists."""
 
-import shutil
-import subprocess
-
-import pytest
 from src.config import ROOT
 
+from tests.ui_fixtures import run_node
 
-@pytest.mark.skipif(
-    shutil.which("node") is None, reason="Optional Node JavaScript runtime unavailable"
-)
+
 def test_prediction_javascript_success_invalid_input_and_unavailable():
     script = r"""
 const assert = require('node:assert/strict');
@@ -52,11 +47,4 @@ for (const id of ['prediction-token', 'prediction-rows', 'prediction-representat
   assert.match(elements['baseline-info'].textContent, /not frozen/);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
-    result = subprocess.run(
-        [shutil.which("node"), "-e", script, str(ROOT / "dashboard/web/prediction.js")],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
+    run_node(script, str(ROOT / "dashboard/web/prediction.js"))

@@ -44,7 +44,8 @@ real-data opt-ins unset; combined Python line/branch coverage was **87%**
 
 | File | Covers |
 |---|---|
-| `tests/data_fixtures.py` | Synthetic EMBER JSONL and CICIDS CSV builders (not a test module) |
+| `tests/data_fixtures.py` | Synthetic EMBER JSONL, CICIDS CSV, bundle and PDF assertion builders (not a test module) |
+| `tests/ui_fixtures.py` | Shared Node runner for dashboard JavaScript checks (not a test module) |
 | `tests/test_architecture.py` | Static Python dependency direction between library, API and dashboard |
 | `tests/test_repository_hygiene.py` | Git ignore semantics for secrets, runtime outputs, templates and committed evidence |
 | `tests/test_model_sampling.py` | Shared deterministic selection, stratification, selected-only feature access and index-hash format |
@@ -57,8 +58,8 @@ real-data opt-ins unset; combined Python line/branch coverage was **87%**
 | `tests/test_preprocessing.py` | Scaler statistics, standardisation, stratified/time splits, hashing, atomic writes, manifest verification |
 | `tests/test_api_security.py` | Health/root responses, security headers on success/error responses, Host validation, HSTS, docs switch, env flags |
 | `tests/test_dashboard_security.py` | `API_URL` scheme/credential validation, IPv6 handling, same-origin redirects, bounded JSON responses |
-| `tests/test_dashboard_app.py` | Legacy Streamlit behavior with a fake `st` module and AppTest navigation/error checks |
-| `tests/test_dashboard_entrypoint.py` | Real legacy Streamlit process and script-health check |
+| `tests/test_dashboard_app.py` | Legacy Streamlit behavior with AppTest navigation/error checks; skips without optional `requirements-legacy.txt` |
+| `tests/test_dashboard_entrypoint.py` | Real legacy Streamlit process and script-health check; skips without optional `requirements-legacy.txt` |
 | `tests/test_html_dashboard.py` | Primary HTML/assets delivery and separate CSP |
 | `tests/test_training_demo.py` | Training demo feature labels, deterministic synthetic trace, `/v1/training-demo` validation/missing/nonfinite routes, page assets/CSP/tokens and committed trace |
 | `tests/test_dashboard_presentation.py` | Static navigation/CSP/assets, light palette contrast, bilingual copy round-trips and prediction states; Node checks skip without Node |

@@ -20,7 +20,7 @@ import torch
 from src.attacks.constraints import FeaturePolicy
 from src.attacks.runner import AttackConfig, BinaryLogits, generate, library_version
 from src.attacks.transfer import array_hash, directional_metrics
-from src.config import ROOT, SEED
+from src.config import SEED
 from src.data.loader import load_ember
 from src.data.preprocessing import (
     code_revision,
@@ -608,16 +608,3 @@ def generate_dataset_plots(
     plt.close(fig)
 
     return acc_path, norm_path
-
-
-def hash_existing_report(path: Path) -> str:
-    """Expose SHA-256 helper for callers checking persisted reports."""
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
-def ensure_under_root(path: Path) -> str:
-    """Return a normalized POSIX path relative to repo root when possible."""
-    resolved = Path(path).resolve()
-    if resolved.is_relative_to(ROOT.resolve()):
-        return resolved.relative_to(ROOT.resolve()).as_posix()
-    return str(resolved)

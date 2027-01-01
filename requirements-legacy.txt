@@ -1,0 +1,7 @@
+# Optional archived Streamlit dashboard reference (see dashboard/README.md).
+# The primary FastAPI/HTML dashboard does not require these packages.
+# Install after the main environment is set up:
+#   python -m pip install -r requirements-legacy.txt
+-r requirements.txt
+
+streamlit==1.66.1

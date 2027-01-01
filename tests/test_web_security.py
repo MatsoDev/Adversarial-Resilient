@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import re
-import shutil
-import subprocess
 
 import pytest
 from api.main import create_app
@@ -12,22 +10,9 @@ from api.prediction import _csv_safe
 from fastapi.testclient import TestClient
 from src.config import ROOT
 
+from tests.ui_fixtures import run_node
+
 WEB = ROOT / "dashboard/web"
-
-
-def _run_node(script: str) -> None:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Optional Node runtime unavailable")
-    result = subprocess.run(
-        [node, "-e", script],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize(
@@ -49,7 +34,7 @@ def test_prediction_report_csv_formula_neutralization(raw, expected):
 
 
 def test_common_escaping_and_csv_sanitization():
-    _run_node(
+    run_node(
         r"""
 const assert = require('node:assert/strict');
 const common = require('./dashboard/web/common.js');
@@ -66,7 +51,7 @@ assert.equal(common.pct(null), 'Unavailable');
 
 
 def test_transfer_url_allowlist_rejects_untrusted_links():
-    _run_node(
+    run_node(
         r"""
 const assert = require('node:assert/strict');
 const transfer = require('./dashboard/web/transfer.js');
@@ -91,7 +76,7 @@ assert.ok(!html.includes('javascript:'));
 
 
 def test_attacks_chart_modes_handle_heatmap_asr_and_grouped_norms():
-    _run_node(
+    run_node(
         r"""
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
