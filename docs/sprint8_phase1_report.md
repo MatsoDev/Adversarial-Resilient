@@ -1,6 +1,6 @@
 # Sprint 8 | Phase 1 performance report
 
-Review draft for the team and supervisor. M2 remains open.
+Historical Phase 1 review draft for the team and supervisor (superseded in milestone tracking by [`progress.md`](progress.md), where M2 is recorded complete on a `candidate_exploratory` basis while M1 remains blocked `< 93%`).
 
 ## EMBER results
 

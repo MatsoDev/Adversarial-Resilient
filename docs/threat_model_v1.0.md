@@ -1,5 +1,7 @@
 # Threat model v1.0 (Phase 1 closure — technical Security reviewed)
 
+> **Phase 2 Addendum Note (Sprint 14+):** This document captures the **Phase 1 closure baseline** (`v1.0`). Subsequent Phase 2 defenses (Sprints 9–12), TorchScript/PDF export (Sprint 13), and the **6** authenticated API routes (`GET /v1/baseline`, `POST /predict`, `POST /detect`, `POST /upload`, `GET /history`, `GET /report`) are documented in [`security/final_threat_analysis.md`](security/final_threat_analysis.md) and [`security/SECURITY_AUDIT.md`](security/SECURITY_AUDIT.md).
+
 **Status:** Reviewed by Security (SS-A / SS-C), **2026-12-31**. Supersedes the
 historical Sprint 1 v0.1 draft as the Phase 1 closure baseline matching the
 implemented Sprint 1–8 architecture, pinned MITRE ATLAS / OWASP ML mappings,

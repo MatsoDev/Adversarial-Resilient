@@ -5,7 +5,9 @@
 **Evidence JSON:** [`results/defense_sprint12_comparison_v1.json`](results/defense_sprint12_comparison_v1.json)
 **Figures:** [`figures/sprint12_ablation.png`](figures/sprint12_ablation.png) · [`figures/sprint12_adaptive_vs_nonadaptive.png`](figures/sprint12_adaptive_vs_nonadaptive.png)
 
-> **Gate status:** M1 remains blocked at **92.5778%** GPU / **90.9467%** CPU full operating-validation accuracy (< **93%** freeze gate). All results below reuse saved Sprint 4–11 candidate/exploratory bundles read-only (no retraining, **49.12s** CPU evaluation runtime). Feature-space attacks are **not** problem-space PE-verified.
+> **Gate status:** M1 remains blocked at **92.5778%** unarchived owner-host GPU run (**92.18%** committed extended / **91.4311%** committed GPU / **90.9467%** CPU) full operating-validation accuracy (< **93%** freeze gate). All results below reuse saved Sprint 4–11 candidate/exploratory bundles read-only (no retraining, **49.12s** CPU evaluation runtime). Feature-space attacks are **not** problem-space PE-verified.
+>
+> **Protocol note (Gate A2):** In the committed `defense_sprint12_comparison_v1.json`, `_masked_policy_pgd` applied continuous 18-feature box clamping without calling `FeaturePolicy.project()` (omitting `integer`, `nondecreasing`, and `max_increase` bounds), inflating `cpu_candidate_v1` perturbations (`L0 = 4.70 → 15.43`, `L2 = 0.19 → 0.39`) and shifting `undefended_baseline` from `91.02%` (replayed Phase 1) to `90.625%` (`checkpoint_m4.primary_policy_met: false`). `scripts/run_sprint12_ablation.py` now calls `FeaturePolicy.project()` every iteration for future runs. Also note the logit `CW-L2` probe uses `c=10.0` here (vs. `c=1.0` in Sprint 10).
 
 ---
 

@@ -8,6 +8,9 @@
    provenance and compact result serialization.
 - `examples.py`: deliberately selected measured case summaries, without full
   feature arrays or executable samples.
+- `dataset.py` (Sprint 7–8): versioned offline adversarial dataset builder,
+  SHA-256 manifest verifier (`verify_adversarial_dataset`, rejecting missing or
+  empty `artifacts`), `allow_pickle=False` loader, and norm-distribution plots.
 
 Entry point: `scripts/run_attacks.py`. See [how to reproduce](../../docs/how_to_reproduce.md)
 and [Phase 1 report](../../docs/sprint8_phase1_report.md) for protocols, limits, and

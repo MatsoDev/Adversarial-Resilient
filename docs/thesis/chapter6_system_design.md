@@ -11,7 +11,7 @@ The repository implements a strict one-way dependency architecture verified auto
 ```mermaid
 flowchart TB
     Browser["Plain HTML/CSS/JS Dashboard<br/>(EN/AR, strict CSP, no inline JS/CSS)"] -->|"Same-origin HTTP"| API["FastAPI Service (api/)<br/>main.py · artifacts.py · prediction.py"]
-    API -->|"HTTP/JSON only (no cross-import)"| Core["Reusable Library (src/)<br/>data · models · attacks · defenses · evaluation · utils"]
+    API -->|"Python imports (one-way)"| Core["Reusable Library (src/)<br/>data · models · attacks · defenses · evaluation · utils"]
     Scripts["Offline CLI Runners (scripts/)<br/>preprocess · tune · attack · defense · benchmark"] --> Core
     API --> Store["Read-Only Artifacts & Models<br/>docs/results/ · models/"]
     API --> SQLite["SQLite Audit History<br/>data/external/prediction_history.sqlite3 (0o600)"]
@@ -49,7 +49,7 @@ Post-Sprint-14 commit `7f26982` addressed three subtle operational correctness r
 
 ## 6.5 Bilingual Plain HTML/CSS/JS Dashboard
 
-`dashboard/web/` serves an accessible, framework-free UI in **English and Egyptian Arabic (RTL)** (`locale.js`), covering the Phase 1 journey (`index.html`), educational training demo (`training-demo.html`), attack explorer (`attacks.html`), transfer & realism view (`transfer.html`), defense pipeline/ablation/latency view (`defenses.html`), and research/upload/history/detect view (`research.html`).
+`dashboard/web/` serves an accessible, framework-free UI in **English and Modern Standard Arabic (RTL, ADR-12)** (`locale.js`), covering the Phase 1 journey (`index.html`), educational training demo (`training-demo.html`), attack explorer (`attacks.html`), transfer & realism view (`transfer.html`), defense pipeline/ablation/latency view (`defenses.html`), and research/upload/history/detect view (`research.html`).
 - **Strict CSP:** `script-src 'self'`, zero inline scripts/styles, `frame-ancestors 'none'`, HTML escaping (`esc()`), DOM-only Markdown rendering restricting links to `https://github.com`, and `?v=<hash>` cache-busting on local static assets.
 - **UI design & retirement of legacy UI:** Plain HTML/CSS/pure-SVG dashboard under strict self-only CSP (`theme.css` tokens, zero inline scripts/styles, zero external CDNs). Legacy Streamlit UI is retired.
 - **UI release note:** `dashboard/web/release.js` publishes **`v1.0.0 · Sprint 16`** (`Final Release`) across every dashboard page.

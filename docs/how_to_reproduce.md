@@ -3,19 +3,19 @@
 This guide reproduces the software test suite, recorded bilingual dashboard, EMBER2018 preprocessing, exploratory attacks, `adversarial_ember_v1` dataset, Sprint 9–12 Phase 2 defenses, and Sprint 13 TorchScript latency benchmarks from a clean checkout.
 
 > **Honest Gate & Scope Notice**
-> - **M1 freeze gate:** Blocked at **`92.5778%`** historical GPU / **`92.18%`** extended / **`90.9467%`** local CPU (< **`93.0000%`**). The official **`200,000`-row EMBER2018 test split remains unopened**. Live `/predict` and `/upload` stay gated behind `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
+> - **M1 freeze gate:** Blocked at **`92.5778%`** unarchived owner-host GPU run / **`92.18%`** committed extended / **`91.4311%`** committed GPU / **`90.9467%`** local CPU (< **`93.0000%`**). The official **`200,000`-row EMBER2018 test split remains unopened**. Live `/predict` and `/upload` stay gated behind `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
 > - **Phase 2 runs** execute strictly in `candidate_exploratory` mode on CPU.
-> - **M4 checkpoint (`91%` target):** `below_target` (`90.625%` policy / `68.75%` `full_stacked_dae` / `67.19%` `ensemble_only` / `65.23%` `full_stacked_nodae` on diagnostic `BPDA-PGD-10`).
-> - **No datasets, weights, `.env`, or `mlruns/`** are included in Git; Step 1–4 require **zero** external data or model weights.
+> - **M4 checkpoint (`91%` target):** `below_target` (`90.625%` continuous 18-feature box-relaxed policy / `68.75%` `full_stacked_dae` / `67.19%` `ensemble_only` / `65.23%` `full_stacked_nodae` on diagnostic `BPDA-PGD-10`).
+> - **No datasets, weights, `.env`, or `mlruns/`** are included in Git; Sections 1–3 require **zero** external data or model weights.
 
 ---
 
 ## 1. Prerequisites & Clean Setup (No Data Needed)
 
-- **OS:** Linux (canonical CI), macOS, or Windows (use `python scripts/setup_environment.py` where `make` is absent).
+- **OS:** Linux (canonical CI) or Windows (use `python scripts/setup_environment.py` where `make` is absent); pinned CPU `torch`/`torchvision` wheels have no native macOS wheels on the configured index (matches [`development.md`](development.md)).
 - **Python:** **3.11 or 3.12 only** (CI matrix: 3.11 & 3.12).
 - **Node.js:** 20+ for `make js-check` / `make js-test`; 22+ for headless Chromium E2E.
-- **Disk / RAM:** ~2 GB for `.venv` + code; **~20+ GB free disk** only if running full EMBER2018 preprocessing (Step 5).
+- **Disk / RAM:** ~2 GB for `.venv` + code; **~20+ GB free disk** only if running full EMBER2018 preprocessing (Section 4).
 
 ```bash
 git clone https://github.com/MatsoDev/Adversarial-Resilient.git
@@ -71,8 +71,8 @@ node tests/e2e/verify_dashboard.mjs http://127.0.0.1:8000
 ## 3. Serve the Recorded Dashboard (`v1.0.0 · Sprint 16`, No Data/Weights Needed)
 
 ```bash
-# Option A (port 8000; Linux/macOS/Windows)
-.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+# Option A (port 8000; Linux/Windows)
+.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-server-header
 
 # Option B (port 8501; Make shortcut)
 make dashboard
@@ -83,7 +83,7 @@ Open **`http://127.0.0.1:8000/dashboard/`** (or `:8501/dashboard/`), confirm the
 - `GET /v1/runs`, `/v1/attacks`, `/v1/transfers`, `/v1/defenses`, `/v1/latency`, `/v1/training-demo` return committed evidence with **zero weights or `.npy` arrays**.
 - `POST /predict` and `POST /upload` return HTTP `503` (or `401` without a `≥32`-char `PREDICTION_API_TOKEN`) because M1 is blocked.
 
-> **Important:** Native Uvicorn does **not** load `.env` automatically; export env vars or pass `--env-file .env`. Keep `--no-proxy-headers` so `X-Forwarded-For` cannot spoof the per-peer rate limiter (`30 req/60 s`).
+> **Important:** Native Uvicorn does **not** load `.env` automatically; export env vars or pass `--env-file .env`. Keep `--no-proxy-headers` so `X-Forwarded-For` cannot spoof the per-peer rate limiter (`30 req/60 s`) and `--no-server-header` to suppress the `Server` banner.
 
 Optional local MLflow UI (`mlflow==3.19.0` requires explicit opt-in for local file stores):
 ```bash
@@ -99,16 +99,19 @@ Place raw EMBER2018 JSONL files at `data/raw/EMBER-Dataset`, or set `EMBER_DATA_
 ### 4.1 EMBER2018 v2 Preprocessing & Verification
 
 ```bash
-# Fast synthetic-size smoke test into /tmp
-make data-smoke
+# Fast EMBER2018-only synthetic-size smoke test into /tmp
+.venv/bin/python scripts/preprocess.py --dataset ember --max-samples 2000 \
+  --output-dir /tmp/adversarial-resilient-smoke/ember --force --jobs 1
 
 # Full clean-room EMBER2018 preprocessing (510k train / 90k val / 200k test, seed=42)
 .venv/bin/python scripts/preprocess.py --dataset ember
 
 # Verify SHA-256 digests against docs/data/manifests/ember2018.json
-.venv/bin/python scripts/preprocess.py --dataset all --verify-only
+.venv/bin/python scripts/preprocess.py --dataset ember --verify-only
 
-# Regenerate EDA JSON, figures, and report
+# Optional: combined EMBER2018 + CIC-IDS-2017 smoke, verify, and EDA (requires CIC-IDS-2017 too)
+make data-smoke
+.venv/bin/python scripts/preprocess.py --dataset all --verify-only
 make eda
 ```
 
@@ -118,8 +121,9 @@ make eda
 # Sprint 3 10k-row comparison baselines
 .venv/bin/python scripts/train_baselines.py
 
-# Sprint 4 full-data CPU tuning & calibration (produces blocked cpu_candidate_v1 when <93%)
-MLFLOW_ALLOW_FILE_STORE=true .venv/bin/python scripts/tune_baseline.py
+# Sprint 4 full-data CPU tuning & calibration (exits 2 intentionally when M1 < 93%)
+MLFLOW_ALLOW_FILE_STORE=true .venv/bin/python scripts/tune_baseline.py \
+  --output-dir models/sprint4/cpu_candidate_v1
 ```
 
 Recorded reference provenance: `docs/results/sprint4_m1_attempt.json` (`cpu_candidate_v1`, `90.9467%` full op-val, `mlflow_run_id: e7ea5d19c9f3469ca383255bbe7a2424`, `weights_sha256: 628af28e63e5aa4f5a705e8e3ae574132936306fd71936efeb291e9c084bb50e`).

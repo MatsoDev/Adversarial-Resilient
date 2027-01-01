@@ -34,13 +34,13 @@ Activate with `source .venv/bin/activate` (Linux) or `.\.venv\Scripts\Activate.p
 | `node tests/e2e/verify_dashboard.mjs http://127.0.0.1:8000` | Headless Chromium CDP checks against a running server (Node 22+) |
 | `make clean` | Delete `.pytest_cache`, `.ruff_cache`, `.mypy_cache`, `__pycache__` (keeps `mlruns/`) |
 
-Without Make: `python -m ruff check src scripts tests api dashboard`, `python -m ruff format --check src scripts tests api dashboard`, `python -m pytest`. See [testing](testing.md) for focused runs and skip reasons.
+Without Make: `python -m ruff check src scripts tests api`, `python -m ruff format --check src scripts tests api`, `python -m pytest`. See [testing](testing.md) for focused runs and skip reasons.
 
 ## Run API & Dashboard
 
 ```bash
-# Option A: port 8000 (Linux/Windows; keep --no-proxy-headers)
-.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+# Option A: port 8000 (Linux/Windows; keep --no-proxy-headers --no-server-header)
+.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-server-header
 
 # Option B: port 8501 (Make shortcut)
 make dashboard

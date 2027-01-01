@@ -5,7 +5,7 @@ Serves read-only research artifacts, the bilingual HTML/CSS/pure-SVG dashboard (
 ## Run Locally
 
 ```bash
-.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload --no-proxy-headers
+.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload --no-proxy-headers --no-server-header
 ```
 
 Open <http://localhost:8000/dashboard/>. Native Uvicorn does **not** load `.env` automatically; export variables or pass `--env-file .env`. See [configuration](../docs/configuration.md) and [development & curl checks](../docs/development.md#quick-api-verification-curl).

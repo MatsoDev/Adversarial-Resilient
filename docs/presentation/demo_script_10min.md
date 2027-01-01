@@ -12,14 +12,14 @@
 
 1. Run from the repo root using the pinned virtual environment:
    ```bash
-   .venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+   .venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-server-header
    ```
    *(Optional: verify with `curl -sf http://127.0.0.1:8000/health` → `{"status":"ok"}`.)*
 2. Open browser at **`http://127.0.0.1:8000/dashboard/`** (100% zoom, `1280px+` viewport, close unrelated tabs).
    - Confirm `dashboard/web/release.js` displays **`v1.0.0 · Sprint 16`**.
 3. Pre-load tabs in order:
    - Tab 1: `/dashboard/` (Overview & Phase 1 recorded case journey)
-   - Tab 2: `/dashboard/attacks.html` (Attack comparison, synchronized `ε`-sweep scrubber & CleverHans check)
+   - Tab 2: `/dashboard/attacks.html` (Attack comparison 5-tab heatmap, grouped norm bars & CleverHans check)
    - Tab 3: `/dashboard/defenses.html` (Interactive 5-stage pipeline simulator, Pareto/dumbbell ablation charts, detector ROC-AUC & CPU latency)
    - Tab 4: `/dashboard/research.html` (Interactive EDA charts, 16-report Methodology, gated upload/predict, standalone `/detect` panel, history & CSV/PDF export)
    - Tab 5 (optional quick look): `/dashboard/transfer.html` (Transfer flow diagram, 4-layer realism ladder & ATLAS/OWASP mappings)

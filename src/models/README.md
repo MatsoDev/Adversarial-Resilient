@@ -44,7 +44,7 @@ remains validation-only; both paths use the shared mandatory-hash verifier in
 | `TrainingConfig(...)`, `train_baselines(data_root, *, config=None, models=MODEL_NAMES, results_dir=..., model_dir=..., tracking_uri=None, log_mlflow=True)` | Verify canonical train/val inputs and required hashes, fit comparison models, write checkpoints/scaler/feature names plus `training.json` under a unique batch directory, and return/publish a report with `runs`. Invalid config/artifacts raise `ValueError`; missing files raise `FileNotFoundError`. |
 | `Trial(...)`, `default_trials(epochs=10)`, `tune_baseline(data_root, output_dir, *, trials=None, max_train=None, max_val=None, seed=42, threads=2, log_mlflow=True, tracking_uri=None, device="cpu")` | EMBER only; return measured report and write a new directory (`selection.json`, `weights.pt`, `scaler.npz`, `features.json`, `bundle.json`). Existing output directories are refused, including partial prior runs. |
 | `FrozenBaseline(root, *, require_frozen=True)` | Verify compatible schema, required hashes and (by default) full-data validation/test freeze gates; load trusted CPU weights. Loading may raise `ValueError`, filesystem, parsing or torch errors. `require_frozen=False` is for local candidate research/tests, not serving. |
-| `FrozenBaseline.predict(rows, *, representation, preprocessing_id, schema_id)` | Validate 1–32 ordered 2381-dim EMBER rows and exact identities, transform raw inputs or accept bundle-scaled inputs, return calibrated probabilities/labels. Invalid inputs raise `ValueError` (numeric conversion can also raise `OverflowError`). Full contract: [API](../../api/README.md#feature-prediction). |
+| `FrozenBaseline.predict(rows, *, representation, preprocessing_id, schema_id)` | Validate 1–32 ordered 2381-dim EMBER rows and exact identities, transform raw inputs or accept bundle-scaled inputs, return calibrated probabilities/labels. Invalid inputs raise `ValueError` (numeric conversion can also raise `OverflowError`). Full contract: [API](../../api/README.md#authenticated-routes--prediction-contract). |
 
 `FrozenBaseline.model` exposes the scaled-input neural logit module for local
 research. Its signed-log1p scaler and temperature remain part of the bundle
@@ -113,7 +113,7 @@ assert len(default_trials(epochs=1)) == 6
   `representation: str` (`raw`/`scaled`), `preprocessing_id: str` and
   `schema_id: str` matching the record. It returns a dict with ordered
   `predictions` (label/score), identities, score type, threshold and latency.
-  The [API reference](../../api/README.md#feature-prediction) gives numeric limits
+  The [API reference](../../api/README.md#authenticated-routes--prediction-contract) gives numeric limits
   and the complete return fields.
 
 Minimal library examples, **not executed on real data in this pass**. They
@@ -217,6 +217,8 @@ python -m pytest tests/test_models.py tests/test_model_sampling.py tests/test_sp
 ```
 
 Success means no failures; this exercises synthetic fixtures, not M1 research acceptance.
+
+- `export.py` (Sprint 13) — TorchScript tracing export and eager-vs-TorchScript parity/CPU latency helpers (used by `scripts/benchmark_inference.py`; ONNX remains optional and skipped when `onnx` is absent).
 
 Keep new architectures in `tabular.py` (or a focused model module), reusable
 training in `src/models/`, and CLI orchestration in `scripts/`. Any bundle-format

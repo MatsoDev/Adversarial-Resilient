@@ -2,7 +2,7 @@
 
 Defensive machine learning research on static malware detection (EMBER2018) with preprocessing, baseline modeling, constrained feature-space evasion attacks, surrogate transfer evaluation, and multi-stage adversarial defenses. A FastAPI service exposes read-only artifact routes and serves a bilingual (English / Arabic RTL) HTML/CSS/pure-SVG research dashboard under strict self-only CSP.
 
-[Quick start](#quick-start) · [Dashboard](#dashboard) · [Status](#research-status) · [Documentation](docs/README.md)
+[Quick start](#quick-start) · [Dashboard](#dashboard) · [Status](docs/progress.md) · [Documentation](docs/README.md)
 
 ## Quick start
 
@@ -15,7 +15,7 @@ make setup PY=python3.11
 make dashboard
 ```
 
-Open <http://localhost:8501/dashboard/> and confirm release badge **v1.0.0 · Sprint 16**. Alternatively run the API and dashboard on port `8000` with `.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers`. See [development](docs/development.md) and [clean-checkout reproduction](docs/how_to_reproduce.md) for Windows, offline training/defense runners, and verification commands.
+Open <http://localhost:8501/dashboard/> and confirm release badge **v1.0.0 · Sprint 16**. Alternatively run the API and dashboard on port `8000` with `.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-server-header`. See [development](docs/development.md) and [clean-checkout reproduction](docs/how_to_reproduce.md) for Windows, offline training/defense runners, and verification commands.
 
 ## Dashboard
 

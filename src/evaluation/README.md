@@ -118,7 +118,7 @@ Sprint 5 attack experiments. Methods return dictionaries unless noted:
 | `read(relative, limit=2*1024*1024)` | Root-relative string and integer byte cap; return bounded `bytes` |
 | `json(relative)` | Root-relative string; parse a bounded finite JSON object and return `dict` |
 
-See [HTTP contracts and ID lists](../../api/README.md#read-only-artifact-contracts)
+See [HTTP contracts and ID lists](../../api/README.md#allowlisted-artifact-ids)
 for fields, limits and identifiers.
 These readers never load model checkpoints or dataset arrays and never claim
 local arrays were verified.
@@ -152,5 +152,12 @@ backend. See [testing](../../docs/testing.md) for the complete suite and audit r
 `transfer_results.py` validates optional source/target identity, metrics,
 directional denominators, conditional transfer and case decisions using the
 existing report/case validator. `threat_context.py` owns version-pinned
-ATLAS/OWASP mappings. The old report schema remains readable. See
-[API contracts](../../api/README.md) and [Phase 1 report](../../docs/sprint8_phase1_report.md).
+ATLAS/OWASP mappings. The old report schema remains readable.
+
+## Sprint 9–13 additions
+
+- `defense_results.py` — torch-free schema-v1 validator for Sprint 9–12 defense reports (`docs/results/defense_sprint*.json`).
+- `prediction_history.py` — local SQLite audit history (`schema_migrations` v1, POSIX `0o600`, `lstat()` symlink rejection, bounded `100`-batch retention, pagination/filtering with `NULL != false`).
+- `pdf_report.py` — zero-dependency stdlib `%PDF-1.4` and shared CSV row formatter (`history_report_rows()`, `DEFAULT_RELEASE = "v1.0.0"`, `DEFAULT_SPRINT = "Sprint 16"`).
+
+See [API contracts](../../api/README.md) and [Phase 1 report](../../docs/sprint8_phase1_report.md).

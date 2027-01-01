@@ -80,14 +80,14 @@ Unlabeled rows (`label=-1`, `200,000` in raw train JSONL) are excluded from supe
 
 ## 3. Quantitative Performance (`cpu_candidate_v1`)
 
-### 3.1 Full Operating-Validation Split (`n=22,500`, `sprint4_m1_attempt.json`)
+### 3.1 Calibration (`n=22,499`–`22,500`) & Operating-Validation (`n=22,500`) Splits (`sprint4_m1_attempt.json`)
 
-| Operating Point | Threshold | Accuracy | Precision | Recall | F1 | FPR | ROC-AUC | Log Loss | Brier | CM `[[TN, FP], [FN, TP]]` |
+| Split / Operating Point | Threshold | Accuracy | Precision | Recall | F1 | FPR | ROC-AUC | Log Loss | Brier | CM `[[TN, FP], [FN, TP]]` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Default (`before` cal.) | `0.5000` | `90.9467%` | `96.47%` | `89.12%` | `0.9265` | `5.81%` | `0.9711` | `0.2531` | `0.0712` | `[[7623, 470], [1567, 12840]]` |
-| Default (`after` cal., `T=1.3655`) | `0.5000` | `90.9467%` | `96.47%` | `89.12%` | `0.9265` | `5.81%` | `0.9711` | `0.2397` | `0.0703` | `[[7623, 470], [1567, 12840]]` |
-| Final `validation_metrics` | `0.5000` | `90.9467%` | `96.38%` | `89.21%` | `0.9266` | `5.96%` | `0.9710` | `0.2403` | `0.0710` | `[[7612, 482], [1555, 12851]]` |
-| 95%-TPR operating point | `0.1721` | `89.9244%` | `89.84%` | `95.00%` | `0.9235` | `19.11%` | `0.9710` | — | — | `[[6547, 1547], [720, 13686]]` |
+| Calibration (`before` cal.) | `0.5000` | `90.9467%` | `96.47%` | `89.12%` | `0.9265` | `5.81%` | `0.9711` | `0.2531` | `0.0712` | `[[7623, 470], [1567, 12840]]` |
+| Calibration (`after` cal., `T=1.3655`) | `0.5000` | `90.9467%` | `96.47%` | `89.12%` | `0.9265` | `5.81%` | `0.9711` | `0.2397` | `0.0703` | `[[7623, 470], [1567, 12840]]` |
+| Operating `validation_metrics` | `0.5000` | `90.9467%` | `96.38%` | `89.21%` | `0.9266` | `5.96%` | `0.9710` | `0.2403` | `0.0710` | `[[7612, 482], [1555, 12851]]` |
+| Operating 95%-TPR point | `0.1721` | `89.9244%` | `89.84%` | `95.00%` | `0.9235` | `19.11%` | `0.9710` | — | — | `[[6547, 1547], [720, 13686]]` |
 
 *Note on Trial 3:* Within the same 4-trial CPU search, Trial 3 (`hidden=[512, 256, 128]`, `lr=0.0008`, `dropout=0.25`, `weight_decay=0.01`, best epoch `4`) reached **`92.7067%`** selection accuracy (`0.97290` ROC-AUC), but had higher selection NLL (`0.26240` vs. Trial 1's `0.25878`) and therefore was **not** selected by the predeclared minimum-NLL rule.
 
@@ -99,7 +99,7 @@ Unlabeled rows (`label=-1`, `200,000` in raw train JSONL) are excluded from supe
 | 18-feature scalar policy `PGD-10` (`ε=0.10`, adapt.) | `90.62%` (`90.625%`) | — | — | `232/256` (`−0.38 pp` vs. `91%` M4 target) |
 | Diagnostic unconstrained `L∞` `FGSM` (`ε=0.10`, adapt.) | `7.03%` | — | — | All 2,381 features (not PE-realizable) |
 | Diagnostic unconstrained `L∞` `PGD-10` (`ε=0.10`, adapt.) | `5.47%` | — | — | CM `[[12, 80], [162, 2]]` |
-| Diagnostic raw-logit `CW-L2` (`steps=40`) | `8.98%` | — | — | Sprint 12 probe (`63.67%` in S10 soft probe) |
+| Diagnostic raw-logit `CW-L2` (`steps=40`) | `8.98%` | — | — | Sprint 12 probe (`c=10.0`; Sprint 10 soft probe used `c=1.0`: `63.67%`) |
 | `tabular_cnn` transfer `PGD-10` (`ε=0.10`) | `87.50%` | — | — | Cross-architecture transfer |
 
 ### 3.3 CPU Inference Latency (`sprint13_inference_latency.json`)

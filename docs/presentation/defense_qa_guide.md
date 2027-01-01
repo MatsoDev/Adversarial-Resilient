@@ -18,10 +18,10 @@
 | Block | Duration | Owner(s) | Goal |
 |---|---:|---|---|
 | Slides 1–5: Motivation, Threat Model & Datasets | `4:00` | SS-C, DS | State M1/M4 honesty early; define EMBER2018 v2 & 4-layer realism gap |
-| Slides 6–10: Phase 1 Attacks & `adversarial_ember_v1` | `4:00` | AI, DS | Present baselines, blocked M1 gate, 21 cross-checks, transfer `0/119` |
-| Live Demo (or Offline Fallback Video) | `10:00` | SS-C, AI, CS | Execute [`demo_script_10min.md`](demo_script_10min.md): `50020`/`1614` → ablation → `Alert ≠ Malware` → PDF/CSV |
-| Slides 11–18: Phase 2 Defenses, System & Threat Analysis | `5:00` | AI, CS, SS-A/B | Contrast `hardened_v1`/`full_stacked_nodae` vs. distillation collapse & DAE FPR; show CI & residual risks |
-| Slides 19–20: Conclusion & Future Work | `2:00` | SS-C | Tie RQ1–RQ5 to measured evidence; highlight P1–P6 roadmap |
+| Slides 6–9: Protocol, Baselines, Attacks & Transfer | `4:00` | AI, DS | Present locked protocol, blocked M1 gate, 21 cross-checks, transfer `0/119` |
+| Slides 10–16: Phase 2 Defenses, System & Latency | `5:00` | AI, CS | Contrast `hardened_v1`/`full_stacked_nodae` vs. distillation collapse & DAE FPR; show CI & latency |
+| Slide 17: Live Demo (or Offline Fallback Video) | `10:00` | SS-C, AI, CS | Execute [`demo_script_10min.md`](demo_script_10min.md): `50020`/`1614` → ablation → `Alert ≠ Malware` → PDF/CSV |
+| Slides 18–20: Realism Gap, Conclusion & Future Work | `2:00` | SS-C | Tie RQ1–RQ5 to measured evidence; present residual risks & P1–P6 roadmap |
 | Examiner Q&A | `5:00+` | All (routed below) | Answer honestly using exact numbers; never extrapolate unrun experiments |
 
 ### Rehearsal 1 — Diagnostic Dry Run (`T − 7 days`) — **PENDING**
@@ -41,11 +41,11 @@ Every answer below is strictly grounded in committed repository evidence.
 ### AI Engineer (AI) — Models, Adversarial Training, Distillation & BPDA
 
 **Q1. Why didn't your baseline reach the 93% M1 freeze gate, and why didn't you just tune on the test set or lower the gate?**
-- *Answer:* Our best historical GPU candidate (`owner-baseline-run-01`, GTX 1660 SUPER) hit **`92.5778%`** (`0.97093` ROC-AUC, `−0.4222 pp` below `93%`), and our local CPU candidate (`cpu_candidate_v1`, minimum-NLL Trial 1) hit **`90.9467%`** (`0.97102` ROC-AUC; Trial 3 reached `92.7067%` selection accuracy but lost minimum-NLL selection). Tuning on the **`200,000`-row official EMBER2018 test split** would cause data leakage, and lowering the gate after observing results would be p-hacking. Instead, we kept the test split **unopened** (`test_evaluated: false`), kept `FrozenBaseline(..., require_frozen=True)` returning HTTP `503` on `/predict`/`/upload`, and ran Phase 2 honestly under `candidate_exploratory` provenance.
+- *Answer:* Our best historical GPU candidate (`owner-baseline-run-01`, GTX 1660 SUPER, unarchived owner-host run — no committed JSON in `docs/results/`) hit **`92.5778%`** (`0.97093` ROC-AUC, `−0.4222 pp` below `93%`); highest committed GPU run is `91.4311%` (`sprint4_regularized_gpu10.json`), committed extended run is `92.18%` (`sprint4_extended_10epochs.json`), and local CPU candidate (`cpu_candidate_v1`, minimum-NLL Trial 1) hit **`90.9467%`** (`0.97102` ROC-AUC; Trial 3 reached `92.7067%` selection accuracy but lost minimum-NLL selection). Tuning on the **`200,000`-row official EMBER2018 test split** would cause data leakage, and lowering the gate after observing results would be p-hacking. Instead, we kept the test split **unopened** (`test_evaluated: false`), kept `FrozenBaseline(..., require_frozen=True)` returning HTTP `503` on `/predict`/`/upload`, and ran Phase 2 honestly under `candidate_exploratory` provenance.
 - *Source:* [`docs/results/sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json), [`docs/model_cards/baseline_candidate.md`](../model_cards/baseline_candidate.md).
 
 **Q2. Why did defensive distillation (`T=20→1`) fail completely — worse than the undefended baseline?**
-- *Answer:* Classic **gradient masking** (Papernot et al. / Carlini & Wagner). High-temperature distillation shrank clean input-gradient median L2 norm **`11.4×`** at `T=1` (`cpu_candidate_v1` `0.060839` → `distilled_student` **`0.005324`**), with soft targets squeezed near `0.5` (`mean=0.5002`, `std=0.0704`). Because `0.0%` of gradients fell below `1e-6`, sign-based PGD still recovered attack direction, and fresh adaptive attacks collapsed `distilled_student` to **`4.30%`** `PGD-10` (vs. `5.47%` baseline), **`5.08%`** `FGSM`, and **`6.25%`** Sprint 12 CW-L2 probe (`40.62%` / `51.85%` ASR in S10 soft logit probe vs. `63.67%` baseline). We **dropped distillation** rather than keeping a misleading defense.
+- *Answer:* Classic **gradient masking** (Carlini & Wagner). High-temperature distillation (teacher trained at `T=1.0`, student matched to `T=20.0` soft targets) shrank clean input-gradient median L2 norm **`11.4×`** at `T=1` (`cpu_candidate_v1` `0.060839` → `distilled_student` **`0.005324`**), with soft targets squeezed near `0.5` (`mean=0.5002`, `std=0.0704`). Because `0.0%` of gradients fell below `1e-6`, sign-based PGD still recovered attack direction, and fresh adaptive attacks collapsed `distilled_student` to **`4.30%`** `PGD-10` (vs. `5.47%` baseline), **`5.08%`** `FGSM`, and **`6.25%`** Sprint 12 CW-L2 probe (`c=10.0`; vs. `40.62%` / `51.85%` ASR in Sprint 10 `c=1.0` soft logit probe vs. `63.67%` baseline). We **dropped distillation** rather than keeping a misleading defense.
 - *Source:* [`docs/results/defense_sprint10_m3.json`](../results/defense_sprint10_m3.json), [`docs/results/defense_sprint12_comparison_v1.json`](../results/defense_sprint12_comparison_v1.json).
 
 **Q3. Why is `full_stacked_nodae` (`65.23%` BPDA) recommended over `full_stacked_dae` (`68.75%` BPDA)?**
@@ -81,7 +81,7 @@ Every answer below is strictly grounded in committed repository evidence.
 - *Source:* [`docs/thesis/chapter6_system_design.md`](../thesis/chapter6_system_design.md), `tests/test_sprint14_e2e_fixtures.py`.
 
 **Q9. What is the real CPU inference overhead of your hardened stack, and why no ONNX?**
-- *Answer:* Exported via `torch.jit.trace` with exact numerical parity (`max |Δ logit| = 0.0` across `16` samples), `hardened_v1` batch-1 p50 drops from `1.1117 ms` (eager) to **`0.9755 ms`** (`15,996.53 rows/s` at batch 32). The full `full_stacked_nodae` Python pipeline runs at **`1.038 ms/sample`** CPU (`~9×` baseline `0.117 ms/sample`). ONNX export is honestly reported as **`skipped_missing_dependency`** because adding unpinned `onnx` was avoided to keep the serving image minimal and reproducible.
+- *Answer:* Exported via `torch.jit.trace` with exact numerical parity (`max |Δ logit| = 0.0` across `16` samples), `hardened_v1` batch-1 p50 drops from `1.1117 ms` (eager) to **`0.9755 ms`** (`15,996.53 rows/s` at batch 32). The full `full_stacked_nodae` Python pipeline runs at **`1.038 ms/sample`** CPU (`~9×` baseline `0.117 ms/sample`). ONNX export is honestly reported as **`skipped_missing_dependency`** because adding unpinned `onnx` was avoided to keep the pinned CPU runtime environment minimal and reproducible.
 - *Source:* [`docs/results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json).
 
 **Q10. How did you verify security and reproducibility across the app and CI?**
@@ -93,7 +93,7 @@ Every answer below is strictly grounded in committed repository evidence.
 ### Security — Malware (SS-A), Network (SS-B) & Threat Analysis (SS-C)
 
 **Q11. Why does `detector_v1` achieve `AUC 1.0000` on PGD-10/BPDA yet only `AUC 0.50–0.52` on your 18-feature scalar policy? (SS-A)**
-- *Answer:* That is one of our most important honest findings. `detector_v1` consumes `52` **global** sanitizer residual/bound summary statistics aggregated across all `2,381` features. Dense unconstrained `L∞` attacks perturb ~`2,315–2,371` coordinates, creating a huge global residual (`AUC 1.0000`, `TPR 100.00%`). By contrast, the 18-feature scalar policy modifies only ~`4–5` coordinates on average, leaving global statistics statistically indistinguishable from clean files (`AUC 0.5112` FGSM, `0.5153` PGD-10, `0.4998` CW-L2, `0.5058` S12 hardened policy PGD-10; `TPR 1.56%–2.34%`). **Sparse attacks require per-feature or domain-invariant detectors**, listed as future work.
+- *Answer:* That is one of our most important honest findings. `detector_v1` consumes `52` **global** sanitizer residual/bound summary statistics aggregated across all `2,381` features. Dense unconstrained `L∞` attacks perturb ~`2,315–2,371` coordinates, creating a huge global residual (`AUC 1.0000`, `TPR 100.00%`). By contrast, the 18-feature scalar policy modifies only **`~4.7` coordinates** on average in fully projected Phase 1 replay (`AUC 0.5112` FGSM, `0.5153` PGD-10, `0.4998` CW-L2; `TPR 1.56%–2.34%`). Note on Sprint 12 `adaptive_policy`: the committed JSON (`0.5058` AUC) used continuous 18-feature box relaxation without `FeaturePolicy.project()`, modifying **`~15.43` coordinates** on `cpu_candidate_v1` (fixed in code for future runs). **Sparse attacks require per-feature or domain-invariant detectors**, listed as future work.
 - *Source:* [`docs/security/final_threat_analysis.md`](../security/final_threat_analysis.md).
 
 **Q12. Are your adversarial examples actually runnable, evasive Windows malware? (SS-A / SS-C)**
