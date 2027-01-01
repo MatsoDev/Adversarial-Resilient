@@ -47,6 +47,7 @@ from src.defenses.protocol import (
     verify_ember_splits_manifest,
 )
 from src.evaluation.defense_results import validate_defense_report
+from src.evaluation.figures import render_sprint9_figures
 from src.models.frozen import FrozenBaseline, transform
 from src.models.sampling import index_hash, sample_indices, validation_partitions
 from src.utils.seed import set_seed
@@ -65,247 +66,8 @@ def _format_eps(value: float) -> str:
     return f"{value:g}".replace(".", "p")
 
 
-def _generate_defense_plot(report: dict[str, Any], out_path: Path) -> Path:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    out_path = Path(out_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-
-    bg = "#FAF8F4"
-    fg = "#1E1B18"
-    muted = "#6E655D"
-    grid = "#E5DED3"
-    base_color = "#B8502E"
-    hard_color = "#2C5E6B"
-    clean_color = "#4A443F"
-    cw_color = "#7D4E7A"
-
-    models = report["models"]
-    base_key = "cpu_candidate_v1"
-    hard_key = "hardened_v1"
-    base_clean = models[base_key]["clean_metrics"]["accuracy"] * 100.0
-    hard_clean = models[hard_key]["clean_metrics"]["accuracy"] * 100.0
-    base_fpr = (models[base_key]["clean_metrics"]["false_positive_rate"] or 0.0) * 100.0
-    hard_fpr = (models[hard_key]["clean_metrics"]["false_positive_rate"] or 0.0) * 100.0
-
-    evals = report["evaluations"]
-    replayed_pgd = sorted(
-        (e["parameters"]["epsilon"], e["metrics"]["attacked_accuracy"] * 100.0)
-        for e in evals
-        if e["model"] == hard_key
-        and e["evaluation_type"] == "replayed_phase1"
-        and e["attack"] == "PGD"
-    )
-    adaptive_pgd = sorted(
-        (e["parameters"]["epsilon"], e["metrics"]["attacked_accuracy"] * 100.0)
-        for e in evals
-        if e["model"] == hard_key
-        and e["evaluation_type"] == "adaptive_policy"
-        and e["attack"] == "PGD"
-    )
-    adaptive_fgsm = sorted(
-        (e["parameters"]["epsilon"], e["metrics"]["attacked_accuracy"] * 100.0)
-        for e in evals
-        if e["model"] == hard_key
-        and e["evaluation_type"] == "adaptive_policy"
-        and e["attack"] == "FGSM"
-    )
-    base_policy_pgd = sorted(
-        (e["parameters"]["epsilon"], e["metrics"]["attacked_accuracy"] * 100.0)
-        for e in evals
-        if e["model"] == base_key
-        and e["evaluation_type"] == "replayed_phase1"
-        and e["attack"] == "PGD"
-    )
-    cw_hard = [
-        e for e in evals if e["model"] == hard_key and e["evaluation_type"] == "held_out_cw_l2"
-    ]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 5.0), dpi=160)
-    fig.patch.set_facecolor(bg)
-
-    # Panel 1: Locked policy-constrained protocol + clean/FPR comparison
-    ax1.set_facecolor(bg)
-    categories = [
-        "Clean\naccuracy",
-        "Benign\nFPR",
-        "Replayed\nPGD ε=0.1",
-        "Adaptive\nPGD ε=0.1",
-        "Held-out\nCW-L2",
-    ]
-    base_pgd_01 = dict(base_policy_pgd).get(0.1, base_clean)
-    hard_rep_01 = dict(replayed_pgd).get(0.1, hard_clean)
-    hard_adp_01 = dict(adaptive_pgd).get(0.1, hard_clean)
-    base_cw_entries = [
-        e
-        for e in evals
-        if e["model"] == base_key
-        and e["evaluation_type"] == "replayed_phase1"
-        and e["attack"] == "CW-L2"
-    ]
-    base_cw_val = (
-        base_cw_entries[0]["metrics"]["attacked_accuracy"] * 100.0
-        if base_cw_entries
-        else base_clean
-    )
-    hard_cw_val = cw_hard[0]["metrics"]["attacked_accuracy"] * 100.0 if cw_hard else hard_clean
-    base_fgsm_01 = dict(
-        (e["parameters"]["epsilon"], e["metrics"]["attacked_accuracy"] * 100.0)
-        for e in evals
-        if e["model"] == base_key
-        and e["evaluation_type"] == "replayed_phase1"
-        and e["attack"] == "FGSM"
-    ).get(0.1, base_clean)
-    hard_adp_fgsm_01 = dict(adaptive_fgsm).get(0.1, hard_clean)
-
-    # Add clean/FPR and policy endpoints cleanly
-    x_pos = np.arange(len(categories))
-    width = 0.36
-    base_vals = [base_clean, base_fpr, base_pgd_01, base_pgd_01, base_cw_val]
-    hard_vals = [hard_clean, hard_fpr, hard_rep_01, hard_adp_01, hard_cw_val]
-    bars1 = ax1.bar(
-        x_pos - width / 2,
-        base_vals,
-        width,
-        color=base_color,
-        alpha=0.88,
-        label=f"Baseline ({base_key})",
-    )
-    bars2 = ax1.bar(
-        x_pos + width / 2,
-        hard_vals,
-        width,
-        color=hard_color,
-        alpha=0.90,
-        label=f"Hardened ({hard_key})",
-    )
-    for bars in (bars1, bars2):
-        for bar in bars:
-            h = bar.get_height()
-            ax1.text(
-                bar.get_x() + bar.get_width() / 2,
-                h + 1.4,
-                f"{h:.1f}%",
-                ha="center",
-                va="bottom",
-                fontsize=6.8,
-                color=fg,
-            )
-    ax1.set_xticks(x_pos)
-    ax1.set_xticklabels(categories, fontsize=8.0, color=fg)
-    ax1.set_ylim(0, 116)
-    ax1.set_ylabel("Percentage (%)", color=fg, fontsize=9.5)
-    ax1.set_title(
-        "A. Locked 18-Feature Scalar Policy Protocol\n"
-        f"(FGSM ε=0.1: base {base_fgsm_01:.2f}% · adaptive hardened {hard_adp_fgsm_01:.2f}%)",
-        color=fg,
-        fontsize=10.2,
-        fontweight="bold",
-        pad=10,
-    )
-    ax1.grid(True, axis="y", color=grid, linewidth=0.8)
-    ax1.spines["top"].set_visible(False)
-    ax1.spines["right"].set_visible(False)
-    ax1.spines["left"].set_color(muted)
-    ax1.spines["bottom"].set_color(muted)
-    ax1.legend(
-        frameon=True, facecolor="#FFFFFF", edgecolor=grid, fontsize=7.6, loc="upper center", ncol=2
-    )
-
-    # Panel 2: Supplementary unconstrained L-inf stress check
-    ax2.set_facecolor(bg)
-    stress = report.get("stress_checks", [])
-    for model_name, color, label_prefix in (
-        (base_key, base_color, "Baseline"),
-        (hard_key, hard_color, "Hardened"),
-    ):
-        pts_pgd = sorted(
-            (s["parameters"]["epsilon"], s["metrics"]["attacked_accuracy"] * 100.0)
-            for s in stress
-            if s["model"] == model_name and s["attack"] == "PGD"
-        )
-        pts_fgsm = sorted(
-            (s["parameters"]["epsilon"], s["metrics"]["attacked_accuracy"] * 100.0)
-            for s in stress
-            if s["model"] == model_name and s["attack"] == "FGSM"
-        )
-        if pts_pgd:
-            xs, ys = zip(*pts_pgd, strict=True)
-            ax2.plot(
-                [0.0, *xs],
-                [
-                    base_clean if model_name == base_key else hard_clean,
-                    *ys,
-                ],
-                marker="s",
-                linewidth=2.2,
-                markersize=6.2,
-                color=color,
-                label=f"{label_prefix} PGD-10",
-            )
-        if pts_fgsm:
-            xs, ys = zip(*pts_fgsm, strict=True)
-            ax2.plot(
-                [0.0, *xs],
-                [
-                    base_clean if model_name == base_key else hard_clean,
-                    *ys,
-                ],
-                marker="o",
-                linestyle="--",
-                linewidth=1.5,
-                markersize=5.0,
-                color=color,
-                alpha=0.72,
-                label=f"{label_prefix} FGSM",
-            )
-    ax2.axhline(93.0, color=cw_color, linestyle=":", linewidth=1.2, label="M1 gate (93%, not met)")
-    ax2.axhline(50.0, color=clean_color, linestyle=":", linewidth=0.9, alpha=0.5)
-    ax2.set_ylim(0, 104)
-    ax2.set_xlabel("Perturbation budget ε (all 2,381 standardized features)", color=fg, fontsize=9)
-    ax2.set_ylabel("Accuracy (%)", color=fg, fontsize=9.5)
-    ax2.set_title(
-        "B. Diagnostic Unconstrained L∞ Stress Check\n"
-        "(feature-space probe only; NOT problem-space PE attack)",
-        color=fg,
-        fontsize=10.2,
-        fontweight="bold",
-        pad=10,
-    )
-    ax2.grid(True, color=grid, linewidth=0.8)
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-    ax2.spines["left"].set_color(muted)
-    ax2.spines["bottom"].set_color(muted)
-    ax2.legend(frameon=True, facecolor="#FFFFFF", edgecolor=grid, fontsize=7.6, loc="lower left")
-
-    n_samples = report["protocol"]["cohort_size"]
-    tr = report["training"]
-    fig.suptitle(
-        f"Sprint 9 Adversarial Training (hardened_v1) — EMBER2018 val cohort (n={n_samples})\n"
-        f"candidate/exploratory (M1 blocked < 93%) · mode={tr.get('constraint_mode')} · "
-        f"clean_ratio={tr.get('clean_ratio')} · pgd_steps={tr.get('pgd_steps')}",
-        color=fg,
-        fontsize=11.0,
-        fontweight="bold",
-        y=0.98,
-    )
-    fig.text(
-        0.01,
-        0.01,
-        f"train_rows={tr.get('train_rows')} · epochs={tr.get('epochs')} · "
-        f"eps_schedule={tr.get('eps_schedule')} · seed={report['protocol']['seed']} · "
-        "val cohort strictly excluded from training",
-        color=muted,
-        fontsize=7.6,
-    )
-    fig.tight_layout(rect=(0, 0.03, 1, 0.92))
-    fig.savefig(out_path, dpi=160, facecolor=bg)
-    plt.close(fig)
-    return out_path
+def _generate_defense_plots(report: dict[str, Any], out_dir: Path) -> list[Path]:
+    return render_sprint9_figures(report, out_dir)
 
 
 def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
@@ -318,7 +80,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     policy_path = Path(args.policy_path)
     bundle_out = Path(args.bundle_out)
     report_out = Path(args.report_out)
-    figure_out = Path(args.figure_out)
+    figures_dir = Path(args.figures_dir)
 
     logger.info("Loading baseline candidate bundle from %s", baseline_dir)
     baseline = FrozenBaseline(baseline_dir, require_frozen=False)
@@ -680,11 +442,12 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     )
     validate_defense_report(report)
     write_json_atomic(report_out, report)
-    _generate_defense_plot(report, figure_out)
+    written = _generate_defense_plots(report, figures_dir)
     logger.info(
-        "Saved validated defense report to %s and figure to %s (%.2fs total)",
+        "Saved validated defense report to %s and %d figures to %s (%.2fs total)",
         report_out,
-        figure_out,
+        len(written),
+        figures_dir,
         total_seconds,
     )
     return report
@@ -704,7 +467,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--report-out", default=str(RESULTS_DIR / "defense_sprint9_hardened_v1.json")
     )
-    parser.add_argument("--figure-out", default=str(FIGURES_DIR / "sprint9_adv_training.png"))
+    parser.add_argument("--figures-dir", default=str(FIGURES_DIR))
     parser.add_argument("--train-rows", type=int, default=25000)
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=256)

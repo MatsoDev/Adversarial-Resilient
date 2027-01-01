@@ -113,13 +113,16 @@ def test_eda_cli_writes_json_report_and_figures_for_both_datasets(tmp_path):
 
     figures = {path.name for path in (output / "figures").glob("*.png")}
     assert {
+        "data_cicids_class_counts.png",
+        "data_cicids_per_file.png",
+    } <= figures
+    assert not figures & {
         "data_ember_label_counts.png",
         "data_ember_appeared_by_label.png",
         "data_ember_feature_groups.png",
-        "data_cicids_class_counts.png",
-        "data_cicids_per_file.png",
+        "data_cicids_inf_nan.png",
         "data_cicids_feature_histograms.png",
-    } <= figures
+    }
 
 
 @pytest.mark.parametrize(

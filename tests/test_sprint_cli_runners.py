@@ -332,7 +332,6 @@ def _real_cohort_loader(expected_sha: str):
 def test_sprint8_generate_adversarial_dataset_cli(ws: SyntheticWorkspace, tmp_path: Path) -> None:
     adv_out = tmp_path / "adv_cli"
     manifest_out = tmp_path / "adversarial_manifest.json"
-    figures_dir = tmp_path / "figures"
 
     rc = gen_adv_cli.main(
         [
@@ -346,8 +345,6 @@ def test_sprint8_generate_adversarial_dataset_cli(ws: SyntheticWorkspace, tmp_pa
             str(adv_out),
             "--manifest-out",
             str(manifest_out),
-            "--figures-dir",
-            str(figures_dir),
             "--cohort-size",
             "8",
             "--split",
@@ -378,8 +375,6 @@ def test_sprint8_generate_adversarial_dataset_cli(ws: SyntheticWorkspace, tmp_pa
     assert manifest["cohort_size"] == 8
     assert manifest["cohort_indices_sha256"] == ws.cohort_indices_sha256
     assert len(manifest["configurations"]) == 7  # 3 FGSM + 3 PGD + 1 CW-L2
-    assert (figures_dir / "sprint7_accuracy_vs_eps.png").is_file()
-    assert (figures_dir / "sprint7_perturbation_norms.png").is_file()
 
     # Error path: refusing overwrite returns exit code 1.
     rc_err = gen_adv_cli.main(
@@ -395,7 +390,6 @@ def test_sprint8_generate_adversarial_dataset_cli(ws: SyntheticWorkspace, tmp_pa
             "--manifest-out",
             str(tmp_path / "m2.json"),
             "--skip-cw",
-            "--skip-plots",
             "--allow-candidate",
         ]
     )
@@ -412,7 +406,7 @@ def test_sprint9_defense_pipeline_cli(
 
     monkeypatch.setattr(s9_cli, "load_locked_cohort", _real_cohort_loader(ws.cohort_indices_sha256))
     report_out = tmp_path / "defense_sprint9.json"
-    figure_out = tmp_path / "sprint9.png"
+    figures_dir = tmp_path / "sprint9_figs"
     rc = s9_cli.main(
         [
             "--data-dir",
@@ -427,8 +421,8 @@ def test_sprint9_defense_pipeline_cli(
             str(ws.hardened_dir),
             "--report-out",
             str(report_out),
-            "--figure-out",
-            str(figure_out),
+            "--figures-dir",
+            str(figures_dir),
             "--train-rows",
             "16",
             "--epochs",
@@ -447,7 +441,8 @@ def test_sprint9_defense_pipeline_cli(
     )
     assert rc == 0
     assert (ws.hardened_dir / "bundle.json").is_file()
-    assert figure_out.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    for name in ("sprint9_policy_protocol.png", "sprint9_linf_stress.png"):
+        assert (figures_dir / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
 
     report = json.loads(report_out.read_text(encoding="utf-8"))
     validate_defense_report(report)
@@ -467,7 +462,7 @@ def test_sprint10_ensemble_distillation_cli(
         s10_cli, "load_locked_cohort", _real_cohort_loader(ws.cohort_indices_sha256)
     )
     report_out = tmp_path / "defense_sprint10.json"
-    figure_out = tmp_path / "sprint10.png"
+    figures_dir = tmp_path / "sprint10_figs"
     rc = s10_cli.main(
         [
             "--data-dir",
@@ -484,8 +479,8 @@ def test_sprint10_ensemble_distillation_cli(
             str(ws.s10_models_dir),
             "--report-out",
             str(report_out),
-            "--figure-out",
-            str(figure_out),
+            "--figures-dir",
+            str(figures_dir),
             "--train-rows",
             "16",
             "--cnn-epochs",
@@ -509,7 +504,12 @@ def test_sprint10_ensemble_distillation_cli(
     assert (ws.s10_models_dir / "hist_gbdt" / "bundle.json").is_file()
     assert (ws.s10_models_dir / "distilled_student" / "bundle.json").is_file()
     assert (ws.s10_models_dir / "ensemble_3" / "ensemble.json").is_file()
-    assert figure_out.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    for name in (
+        "sprint10_model_families.png",
+        "sprint10_transfer_heatmap.png",
+        "sprint10_distillation.png",
+    ):
+        assert (figures_dir / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
 
     report = json.loads(report_out.read_text(encoding="utf-8"))
     validate_defense_report(report)
@@ -528,7 +528,7 @@ def test_sprint11_sanitizer_detector_pipeline_and_main(
         s11_cli, "load_locked_cohort", _real_cohort_loader(ws.cohort_indices_sha256)
     )
     report_out = tmp_path / "defense_sprint11.json"
-    figure_out = tmp_path / "sprint11.png"
+    figures_dir = tmp_path / "sprint11_figs"
 
     report = s11_cli.run_sprint11_pipeline(
         data_dir=ws.data_dir,
@@ -539,7 +539,7 @@ def test_sprint11_sanitizer_detector_pipeline_and_main(
         policy_path=ws.policy_path,
         output_models_dir=ws.s11_models_dir,
         report_path=report_out,
-        figure_path=figure_out,
+        figures_dir=figures_dir,
         sanitizer_train_rows=16,
         det_train_per_class=12,
         det_cal_per_class=12,
@@ -553,7 +553,8 @@ def test_sprint11_sanitizer_detector_pipeline_and_main(
     assert report["baseline_frozen"] is False
     assert (ws.s11_models_dir / "sanitizer" / "sanitizer.json").is_file()
     assert (ws.s11_models_dir / "detector" / "detector.json").is_file()
-    assert figure_out.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    for name in ("sprint11_sanitizer_clean_accuracy.png", "sprint11_bpda_robustness.png"):
+        assert (figures_dir / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     assert len(report["adaptive_bpda"]) == 3
     assert report["detector"]["feature_mode"] == "sanitizer_only"
     _assert_policy_provenance(report, ws.policy_path)
@@ -636,12 +637,14 @@ def test_sprint12_ablation_pipeline_and_main(
     assert "checkpoint_m4" in report
     _assert_policy_provenance(report, ws.policy_path)
     assert "policy_canonical_sha256_s9_s10" not in report["training"]
-    assert (figures_dir / "sprint12_ablation.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-    assert (
-        (figures_dir / "sprint12_adaptive_vs_nonadaptive.png")
-        .read_bytes()
-        .startswith(b"\x89PNG\r\n\x1a\n")
-    )
+    for name in (
+        "sprint12_ablation_accuracy.png",
+        "sprint12_ablation_fpr.png",
+        "sprint12_replay_vs_adaptive.png",
+        "sprint12_adaptive_gap.png",
+        "sprint12_cnn_transfer.png",
+    ):
+        assert (figures_dir / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
 
     # Cover main() CLI parsing without touching repo paths.
     captured: dict[str, Any] = {}

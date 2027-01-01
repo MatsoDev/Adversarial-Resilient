@@ -16,13 +16,12 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch  # Import before native dataframe/plotting libraries on Windows.
-from src.attacks.dataset import generate_adversarial_dataset, generate_dataset_plots
+from src.attacks.dataset import generate_adversarial_dataset
 from src.attacks.runner import AttackConfig
 from src.config import (
     ADVERSARIAL_DIR,
     DATA_MANIFESTS_DIR,
     EMBER_PROCESSED_DIR,
-    FIGURES_DIR,
     FROZEN_BASELINE_DIR,
     SEED,
 )
@@ -41,7 +40,6 @@ def main(argv=None) -> int:
         type=Path,
         default=DATA_MANIFESTS_DIR / "adversarial_ember_v1.json",
     )
-    parser.add_argument("--figures-dir", type=Path, default=FIGURES_DIR)
     parser.add_argument("--cohort-size", type=int, default=256)
     parser.add_argument("--split", choices=["val", "test"], default="val")
     parser.add_argument("--seed", type=int, default=SEED)
@@ -51,7 +49,6 @@ def main(argv=None) -> int:
     parser.add_argument("--cw-iterations", type=int, default=20)
     parser.add_argument("--cw-binary-search-steps", type=int, default=3)
     parser.add_argument("--skip-cw", action="store_true")
-    parser.add_argument("--skip-plots", action="store_true")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument(
         "--allow-candidate",
@@ -82,7 +79,7 @@ def main(argv=None) -> int:
         )
 
     try:
-        manifest, norm_arrays = generate_adversarial_dataset(
+        manifest, _norm_arrays = generate_adversarial_dataset(
             args.data_dir,
             args.bundle,
             args.policy,
@@ -95,9 +92,6 @@ def main(argv=None) -> int:
             allow_candidate=args.allow_candidate,
             candidate_reason=args.candidate_reason,
         )
-        if not args.skip_plots:
-            acc_path, norm_path = generate_dataset_plots(manifest, norm_arrays, args.figures_dir)
-            logging.info("Generated plots: %s, %s", acc_path, norm_path)
     except (OSError, ValueError, KeyError) as error:
         logging.error("Adversarial dataset generation blocked/failed: %s", error)
         return 1

@@ -13,13 +13,13 @@ from fastapi.testclient import TestClient
 from src.attacks.dataset import (
     config_slug,
     generate_adversarial_dataset,
-    generate_dataset_plots,
     load_adversarial_array,
     norm_summary,
     verify_adversarial_dataset,
 )
 from src.attacks.runner import AttackConfig
 from src.evaluation.artifacts import FIGURES, ArtifactStore
+from src.evaluation.figures import PUBLISHED_FIGURES
 
 from tests import test_attacks
 
@@ -110,11 +110,7 @@ def test_generate_verify_and_plot_candidate_dataset_in_tmp_path(dataset_inputs, 
     assert np.array_equal(adv["y"], clean["y"])
     assert np.array_equal(adv["split_indices"], clean["split_indices"])
     assert norm_arrays[first_cfg["id"]]["L0"].shape == (manifest["cohort_size"],)
-
-    # Plots are written only to tmp_path and are valid PNG files.
-    acc_png, norm_png = generate_dataset_plots(manifest, norm_arrays, figures_dir)
-    assert acc_png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-    assert norm_png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert not list(figures_dir.glob("sprint7_*.png"))
 
     # Tampering triggers verification failure.
     adv_path = out_dir / first_cfg["file"]
@@ -169,16 +165,19 @@ def test_refuses_overwrite_duplicate_configs_and_candidate_test_split(dataset_in
 
 
 def test_artifact_store_loads_transfer_reference_and_new_figures(tmp_path):
-    assert "sprint7_accuracy_vs_eps" in FIGURES
-    assert "sprint7_perturbation_norms" in FIGURES
+    assert FIGURES == PUBLISHED_FIGURES
+    assert "sprint7_accuracy_vs_eps" not in FIGURES
+    assert "sprint7_perturbation_norms" not in FIGURES
+    assert "sprint9_policy_protocol" in FIGURES
+    assert "sprint10_transfer_heatmap" in FIGURES
     results_dir = tmp_path / "results"
     results_dir.mkdir()
     fig_dir = tmp_path / "figures"
     fig_dir.mkdir()
 
     png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
-    (fig_dir / "sprint7_accuracy_vs_eps.png").write_bytes(png_bytes)
-    (fig_dir / "sprint7_perturbation_norms.png").write_bytes(png_bytes)
+    (fig_dir / "sprint9_policy_protocol.png").write_bytes(png_bytes)
+    (fig_dir / "sprint10_transfer_heatmap.png").write_bytes(png_bytes)
 
     good = deepcopy(test_attacks.report_fixture())
     (results_dir / "attack_reference.json").write_text(json.dumps(good), encoding="utf-8")
@@ -187,5 +186,6 @@ def test_artifact_store_loads_transfer_reference_and_new_figures(tmp_path):
     with TestClient(create_app(store=store, baseline_dir=tmp_path / "no-model")) as client:
         assert client.get("/v1/attacks").json()["experiments"] == [good]
         assert client.get("/v1/transfers").json()["status"] == "pending"
-        assert client.get("/v1/figures/sprint7_accuracy_vs_eps").status_code == 200
-        assert client.get("/v1/figures/sprint7_perturbation_norms").status_code == 200
+        assert client.get("/v1/figures/sprint9_policy_protocol").status_code == 200
+        assert client.get("/v1/figures/sprint10_transfer_heatmap").status_code == 200
+        assert client.get("/v1/figures/sprint7_accuracy_vs_eps").status_code == 404

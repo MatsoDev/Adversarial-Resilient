@@ -18,7 +18,7 @@ def test_quickstart_synthetic_smoke(tmp_path):
         assert math.isfinite(fgsm[k]), k
     assert len(results["accuracy_vs_eps"]) >= 2
     assert (tmp_path / "results" / "art_quickstart_results.json").exists()
-    assert (tmp_path / "figures" / "art_samples.png").exists()
+    assert not (tmp_path / "figures" / "art_samples.png").exists()
     assert (tmp_path / "figures" / "art_accuracy_vs_eps.png").exists()
 
     client = MlflowClient(tracking_uri=(tmp_path / "mlruns").as_uri())

@@ -354,8 +354,11 @@ def test_validator_handles_sprint12_sections_and_rejects_bad_payloads() -> None:
 def test_artifacts_registry_and_api_routes_for_sprint12(tmp_path: Path) -> None:
     assert "comparison-v1" in REPORTS
     assert "sprint12" not in REPORTS
-    assert "sprint12_ablation" in FIGURES
-    assert "sprint12_adaptive_vs_nonadaptive" in FIGURES
+    assert "sprint12_ablation_accuracy" in FIGURES
+    assert "sprint12_ablation_fpr" in FIGURES
+    assert "sprint12_replay_vs_adaptive" in FIGURES
+    assert "sprint12_adaptive_gap" in FIGURES
+    assert "sprint12_cnn_transfer" in FIGURES
 
     docs = tmp_path / "docs"
     (docs / "results").mkdir(parents=True)

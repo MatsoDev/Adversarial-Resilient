@@ -3,7 +3,6 @@
 Environment check for the attack stack, not a malware or intrusion result.
 
 Outputs:
-  docs/figures/art_samples.png        - original-vs-adversarial grid
   docs/figures/art_accuracy_vs_eps.png - accuracy-vs-epsilon curves
   docs/results/art_quickstart_results.json
   mlruns/ (local MLflow tracking, gitignored)
@@ -358,40 +357,9 @@ def cleverhans_check(model, x_np, y_np, eps: float) -> dict:
 
 
 def save_figures(x_orig, x_fgsm, x_pgd, y_true, y_pred_fgsm, table, figures_dir: Path) -> None:
-    import matplotlib
+    from src.evaluation.figures import render_art_accuracy_figure
 
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    import numpy as np
-
-    n = min(5, len(x_orig))
-    fig, axes = plt.subplots(3, n, figsize=(2 * n, 6))
-    for i in range(n):
-        axes[0, i].imshow(x_orig[i, 0], cmap="gray", vmin=0, vmax=1)
-        axes[0, i].set_title(f"orig y={y_true[i]}")
-        axes[0, i].axis("off")
-        axes[1, i].imshow(np.clip(x_fgsm[i, 0], 0, 1), cmap="gray", vmin=0, vmax=1)
-        axes[1, i].set_title(f"FGSM pred={y_pred_fgsm[i]}")
-        axes[1, i].axis("off")
-        axes[2, i].imshow(np.clip(x_pgd[i, 0], 0, 1), cmap="gray", vmin=0, vmax=1)
-        axes[2, i].set_title("PGD")
-        axes[2, i].axis("off")
-    fig.tight_layout()
-    fig.savefig(figures_dir / "art_samples.png", dpi=120)
-    plt.close(fig)
-
-    eps = [r["eps"] for r in table]
-    plt.figure(figsize=(6, 4))
-    plt.plot(eps, [r["fgsm_acc"] for r in table], marker="o", label="FGSM")
-    plt.plot(eps, [r["pgd_acc"] for r in table], marker="s", label="PGD")
-    plt.xlabel("epsilon")
-    plt.ylabel("adversarial accuracy")
-    plt.title("MNIST accuracy vs epsilon")
-    plt.legend()
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    plt.savefig(figures_dir / "art_accuracy_vs_eps.png", dpi=120)
-    plt.close()
+    render_art_accuracy_figure(table, figures_dir)
     logger.info("wrote figures to %s", figures_dir)
 
 
@@ -425,7 +393,7 @@ def log_mlflow(
                     mlflow.log_metric(f"{k}_asr", v["attack_success_rate"])
         try:
             mlflow.log_artifact(str(results_dir / "art_quickstart_results.json"))
-            for p in ["art_samples.png", "art_accuracy_vs_eps.png"]:
+            for p in ["art_accuracy_vs_eps.png"]:
                 fp = figures_dir / p
                 if fp.exists():
                     mlflow.log_artifact(str(fp))

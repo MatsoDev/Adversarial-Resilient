@@ -75,6 +75,7 @@ from src.defenses.sanitizer import InputSanitizer
 from src.evaluation.attacks import attack_metrics
 from src.evaluation.binary import binary_metrics
 from src.evaluation.defense_results import validate_defense_report
+from src.evaluation.figures import render_sprint12_figures
 from src.models.frozen import FrozenBaseline
 from src.utils.seed import set_seed
 from torch import nn
@@ -255,244 +256,8 @@ def _label_counts(labels: tuple[str, ...]) -> dict[str, int]:
     return {k: int(c.get(k, 0)) for k in ("Malware", "Benign", "Suspicious", "Unavailable")}
 
 
-def _generate_figures(report: dict[str, Any], out_dir: Path) -> tuple[Path, Path]:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    out_dir.mkdir(parents=True, exist_ok=True)
-    bg = "#FAF8F4"
-    fg = "#1E1B18"
-    muted = "#6E655D"
-    grid = "#E5DED3"
-    col_clean = "#2C5E6B"
-    col_policy = "#8B6F47"
-    col_nonadapt = "#4A8B9C"
-    col_adapt = "#B8502E"
-    col_cw = "#7D4E7A"
-
-    ablation = report["ablation"]
-    short_labels = [row["short_label"] for row in ablation]
-    n_cfg = len(ablation)
-    x = np.arange(n_cfg)
-
-    # Figure 1: Complete 8-config ablation matrix (clean, FPR, policy PGD-10, diag PGD-10/BPDA)
-    fig1_path = out_dir / "sprint12_ablation.png"
-    fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(15.5, 5.8), dpi=160, gridspec_kw={"width_ratios": [1.55, 1.0]}
-    )
-    fig.patch.set_facecolor(bg)
-    for ax in (ax1, ax2):
-        ax.set_facecolor(bg)
-        ax.grid(axis="y", color=grid, linewidth=0.8, zorder=0)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        ax.spines["left"].set_color(muted)
-        ax.spines["bottom"].set_color(muted)
-        ax.tick_params(colors=fg, labelsize=8.5)
-
-    w = 0.21
-    clean_vals = [r["clean_accuracy"] * 100.0 for r in ablation]
-    policy_vals = [r["adaptive_policy_pgd10_acc"] * 100.0 for r in ablation]
-    diag_vals = [r["adaptive_linf_pgd10_acc"] * 100.0 for r in ablation]
-    bpda_or_cw = [
-        (
-            r["adaptive_bpda_pgd10_acc"]
-            if r["adaptive_bpda_pgd10_acc"] is not None
-            else r["adaptive_cw_l2_logit_acc"]
-        )
-        * 100.0
-        for r in ablation
-    ]
-
-    ax1.bar(x - 1.5 * w, clean_vals, w, color=col_clean, label="Clean accuracy", zorder=3)
-    ax1.bar(
-        x - 0.5 * w,
-        policy_vals,
-        w,
-        color=col_policy,
-        label="Adaptive 18-feat policy PGD-10",
-        zorder=3,
-    )
-    ax1.bar(
-        x + 0.5 * w, diag_vals, w, color=col_adapt, label="Adaptive diag. PGD-10 (ε=0.10)", zorder=3
-    )
-    ax1.bar(
-        x + 1.5 * w, bpda_or_cw, w, color=col_cw, label="BPDA (san.) / CW-L2 logit probe", zorder=3
-    )
-    ax1.axhline(
-        91.0, color="#1E1B18", linestyle="--", linewidth=1.1, label="M4 91% target", zorder=4
-    )
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(short_labels, rotation=22, ha="right", fontsize=7.8)
-    ax1.set_ylim(0, 122)
-    ax1.set_ylabel("Accuracy (%)", color=fg, fontsize=10)
-    ax1.set_title(
-        "A. Ablation accuracy across 8 configurations (n=256)",
-        color=fg,
-        fontsize=11,
-        fontweight="bold",
-        pad=10,
-    )
-    ax1.legend(loc="upper center", fontsize=7.6, frameon=True, facecolor=bg, edgecolor=grid, ncol=2)
-
-    # Panel B: Benign Clean FPR tradeoff
-    fpr_vals = [r["benign_fpr"] * 100.0 for r in ablation]
-    bar_colors = [
-        col_adapt if v > 20.0 else col_policy if v > 10.0 else col_clean for v in fpr_vals
-    ]
-    bars = ax2.bar(x, fpr_vals, width=0.58, color=bar_colors, zorder=3)
-    for bar, val in zip(bars, fpr_vals, strict=True):
-        ax2.text(
-            bar.get_x() + bar.get_width() / 2.0,
-            val + 0.8,
-            f"{val:.1f}%",
-            ha="center",
-            va="bottom",
-            fontsize=7.6,
-            color=fg,
-            fontweight="bold",
-        )
-    ax2.set_xticks(x)
-    ax2.set_xticklabels(short_labels, rotation=22, ha="right", fontsize=7.6)
-    ax2.set_ylim(0, max(fpr_vals) + 10)
-    ax2.set_ylabel("Benign False Positive Rate (%)", color=fg, fontsize=10)
-    ax2.set_title(
-        "B. Clean benign FPR tradeoff (n=92 benign)",
-        color=fg,
-        fontsize=11,
-        fontweight="bold",
-        pad=10,
-    )
-
-    fig.suptitle(
-        "Sprint 12 · Complete defense ablation matrix (candidate/exploratory · locked EMBER val256)",
-        color=fg,
-        fontsize=12.5,
-        fontweight="bold",
-        y=0.98,
-    )
-    fig.text(
-        0.5,
-        0.01,
-        "M1 blocked at 92.5778% GPU / 90.9467% CPU < 93%. Diagnostic L∞ & CW-L2/BPDA probes are feature-space only (not PE-verified).",
-        ha="center",
-        fontsize=8.2,
-        color=muted,
-    )
-    fig.subplots_adjust(left=0.055, right=0.98, top=0.86, bottom=0.25, wspace=0.24)
-    fig.savefig(fig1_path, facecolor=bg, dpi=160)
-    plt.close(fig)
-
-    # Figure 2: Non-adaptive replay vs Adaptive attack gap (highlighting distillation collapse & BPDA)
-    fig2_path = out_dir / "sprint12_adaptive_vs_nonadaptive.png"
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.0, 5.6), dpi=160)
-    fig.patch.set_facecolor(bg)
-    for ax in (ax1, ax2):
-        ax.set_facecolor(bg)
-        ax.grid(axis="y", color=grid, linewidth=0.8, zorder=0)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        ax.spines["left"].set_color(muted)
-        ax.spines["bottom"].set_color(muted)
-        ax.tick_params(colors=fg, labelsize=8.5)
-
-    non_adapt_linf = [r["non_adaptive_linf_pgd10_acc"] * 100.0 for r in ablation]
-    adapt_linf = [
-        (
-            r["adaptive_bpda_pgd10_acc"]
-            if r["adaptive_bpda_pgd10_acc"] is not None
-            else r["adaptive_linf_pgd10_acc"]
-        )
-        * 100.0
-        for r in ablation
-    ]
-    cw_vals = [r["adaptive_cw_l2_logit_acc"] * 100.0 for r in ablation]
-    transfer_vals = [r["adaptive_cnn_transfer_pgd10_acc"] * 100.0 for r in ablation]
-
-    w2 = 0.27
-    ax1.bar(
-        x - w2,
-        non_adapt_linf,
-        w2,
-        color=col_nonadapt,
-        label="Non-adaptive replay (base PGD-10)",
-        zorder=3,
-    )
-    ax1.bar(x, adapt_linf, w2, color=col_adapt, label="Adaptive PGD-10 / BPDA (ε=0.10)", zorder=3)
-    ax1.bar(x + w2, cw_vals, w2, color=col_cw, label="Adaptive CW-L2 logit probe", zorder=3)
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(short_labels, rotation=22, ha="right", fontsize=7.8)
-    ax1.set_ylim(0, 114)
-    ax1.set_ylabel("Robust accuracy (%)", color=fg, fontsize=10)
-    ax1.set_title(
-        "A. Non-adaptive replay vs adaptive attacks (L∞ ε=0.10)",
-        color=fg,
-        fontsize=11,
-        fontweight="bold",
-        pad=10,
-    )
-    ax1.legend(loc="upper right", fontsize=7.6, frameon=True, facecolor=bg, edgecolor=grid)
-
-    # Panel B: Adaptive gap (Non-adaptive minus Adaptive) & CNN transfer
-    gap_vals = [na - ad for na, ad in zip(non_adapt_linf, adapt_linf, strict=True)]
-    bars_g = ax2.bar(
-        x - 0.18, gap_vals, 0.36, color=col_adapt, label="Replay − Adaptive gap (pp)", zorder=3
-    )
-    ax2.bar(
-        x + 0.18,
-        transfer_vals,
-        0.36,
-        color=col_clean,
-        alpha=0.9,
-        label="CNN transfer PGD-10 acc (%)",
-        zorder=3,
-    )
-    for bar, val in zip(bars_g, gap_vals, strict=True):
-        ax2.text(
-            bar.get_x() + bar.get_width() / 2.0,
-            max(val, 0) + 1.0,
-            f"{val:+.1f}",
-            ha="center",
-            va="bottom",
-            fontsize=7.3,
-            color=fg,
-        )
-    ax2.axhline(0.0, color=muted, linewidth=0.9)
-    ax2.set_xticks(x)
-    ax2.set_xticklabels(short_labels, rotation=22, ha="right", fontsize=7.8)
-    ax2.set_ylim(min(min(gap_vals) - 8, -5), max(max(gap_vals), max(transfer_vals)) + 16)
-    ax2.set_ylabel("Percentage points / Accuracy (%)", color=fg, fontsize=10)
-    ax2.set_title(
-        "B. Adaptive gap & cross-family CNN transfer accuracy",
-        color=fg,
-        fontsize=11,
-        fontweight="bold",
-        pad=10,
-    )
-    ax2.legend(loc="upper right", fontsize=7.6, frameon=True, facecolor=bg, edgecolor=grid)
-
-    fig.suptitle(
-        "Sprint 12 · Adaptive vs non-adaptive evaluation gap (distillation & sanitizer BPDA exposed)",
-        color=fg,
-        fontsize=12.5,
-        fontweight="bold",
-        y=0.98,
-    )
-    fig.text(
-        0.5,
-        0.01,
-        "High non-adaptive replay accuracy overstates robustness for differentiable models without adaptive PGD/BPDA/CW-L2 testing.",
-        ha="center",
-        fontsize=8.2,
-        color=muted,
-    )
-    fig.subplots_adjust(left=0.055, right=0.98, top=0.86, bottom=0.25, wspace=0.22)
-    fig.savefig(fig2_path, facecolor=bg, dpi=160)
-    plt.close(fig)
-
-    return fig1_path, fig2_path
+def _generate_figures(report: dict[str, Any], out_dir: Path) -> list[Path]:
+    return render_sprint12_figures(report, out_dir)
 
 
 def run_ablation(
@@ -1400,8 +1165,14 @@ def run_ablation(
 
     validate_defense_report(report)
     write_json_atomic(report_out, report)
-    fig1, fig2 = _generate_figures(report, figures_dir)
-    logger.info("Saved report %s and figures %s, %s (%.2fs)", report_out, fig1, fig2, total_seconds)
+    written = _generate_figures(report, figures_dir)
+    logger.info(
+        "Saved report %s and %d figures to %s (%.2fs)",
+        report_out,
+        len(written),
+        figures_dir,
+        total_seconds,
+    )
     return report
 
 

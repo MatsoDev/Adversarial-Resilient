@@ -76,6 +76,7 @@ from src.defenses.sanitizer import InputSanitizer, SanitizerConfig
 from src.evaluation.attacks import attack_metrics
 from src.evaluation.binary import binary_metrics
 from src.evaluation.defense_results import validate_defense_report
+from src.evaluation.figures import render_sprint11_figures
 from src.models.frozen import BUNDLE_FILES, PREPROCESSING, FrozenBaseline, transform
 from src.models.sampling import index_hash, sample_indices
 from src.utils.seed import set_seed
@@ -201,179 +202,8 @@ def _eval_sanitized_classifier(
     }
 
 
-def _generate_figure(report: dict[str, Any], out_path: Path) -> Path:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    out_path = Path(out_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-
-    bg = "#FAF8F4"
-    fg = "#1E1B18"
-    muted = "#6E655D"
-    grid = "#E5DED3"
-    col_clean = "#2C5E6B"
-    col_nodae = "#8B6F47"
-    col_dae = "#7D4E7A"
-    col_fpr = "#B8502E"
-
-    fig = plt.figure(figsize=(15.0, 5.4), dpi=160)
-    fig.patch.set_facecolor(bg)
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.25, 1.05, 1.05], wspace=0.34)
-
-    # Panel A: ROC curves for primary standalone detector (seen vs policy vs unseen vs BPDA)
-    ax1 = fig.add_subplot(gs[0, 0])
-    ax1.set_facecolor(bg)
-    det_evals = report["detector"]["evaluations"]
-    curve_styles = [
-        ("seen_linf_pgd10_eps0p10", "Seen PGD-10 ε=0.10", "#2C5E6B", "-", 2.1),
-        ("seen_linf_fgsm_eps0p10", "Seen FGSM ε=0.10", "#4A8B9C", "--", 1.8),
-        ("unseen_cw_l2_logit_margin", "Unseen CW-L2 (logit)", "#7D4E7A", "-", 2.1),
-        ("unseen_cnn_transfer_pgd10_eps0p10", "Unseen CNN transfer PGD-10", "#B8502E", "-.", 1.9),
-        ("policy_pgd_eps0p1_i10", "18-feat policy PGD-10", "#8B6F47", ":", 2.0),
-        ("adaptive_bpda_pgd10_base_full", "Adaptive BPDA PGD-10", "#1E1B18", "--", 1.7),
-    ]
-    eval_by_id = {row["id"]: row for row in det_evals}
-    for eid, label, color, ls, lw in curve_styles:
-        row = eval_by_id.get(eid)
-        if not row:
-            continue
-        roc = row.get("roc_curve") or {}
-        fpr = roc.get("fpr", [])
-        tpr = roc.get("tpr", [])
-        if fpr and tpr:
-            ax1.plot(
-                fpr,
-                tpr,
-                color=color,
-                linestyle=ls,
-                linewidth=lw,
-                label=f"{label} (AUC {row['roc_auc']:.3f})",
-            )
-    ax1.plot([0, 1], [0, 1], color=muted, linestyle=":", linewidth=1.0, alpha=0.6)
-    ax1.set_title("A. Standalone detector ROC (locked n=256)", color=fg, fontsize=10.5, pad=10)
-    ax1.set_xlabel("False positive rate (clean cohort)", color=fg, fontsize=9)
-    ax1.set_ylabel("True positive rate (attack detection)", color=fg, fontsize=9)
-    ax1.set_xlim(-0.02, 1.02)
-    ax1.set_ylim(-0.02, 1.04)
-    ax1.grid(True, color=grid, linewidth=0.7)
-    ax1.tick_params(colors=muted, labelsize=8.5)
-    ax1.legend(loc="lower right", fontsize=7.2, frameon=True, facecolor=bg, edgecolor=grid)
-
-    # Panel B: Clean accuracy & FPR before vs after sanitization
-    ax2 = fig.add_subplot(gs[0, 1])
-    ax2.set_facecolor(bg)
-    models = report["models"]
-    labels = ["Baseline\nMLP", "Hardened\nMLP (S9)"]
-    raw_acc = [
-        models["cpu_candidate_v1"]["clean_metrics"]["accuracy"] * 100.0,
-        models["hardened_v1"]["clean_metrics"]["accuracy"] * 100.0,
-    ]
-    nodae_acc = [
-        models["cpu_candidate_v1_san_nodae"]["clean_metrics"]["accuracy"] * 100.0,
-        models["hardened_v1_san_nodae"]["clean_metrics"]["accuracy"] * 100.0,
-    ]
-    dae_acc = [
-        models["cpu_candidate_v1_san_full"]["clean_metrics"]["accuracy"] * 100.0,
-        models["hardened_v1_san_full"]["clean_metrics"]["accuracy"] * 100.0,
-    ]
-    x = np.arange(len(labels))
-    w = 0.25
-    b1 = ax2.bar(x - w, raw_acc, w, color=col_clean, label="Raw (no sanitizer)")
-    b2 = ax2.bar(x, nodae_acc, w, color=col_nodae, label="Clip+IQR+Squeeze")
-    b3 = ax2.bar(x + w, dae_acc, w, color=col_dae, label="+ DAE")
-    for bars in (b1, b2, b3):
-        for bar in bars:
-            h = bar.get_height()
-            ax2.text(
-                bar.get_x() + bar.get_width() / 2.0,
-                h + 1.0,
-                f"{h:.1f}%",
-                ha="center",
-                va="bottom",
-                fontsize=7.3,
-                color=fg,
-            )
-    ax2.set_xticks(x)
-    ax2.set_xticklabels(labels, color=fg, fontsize=9)
-    ax2.set_ylim(0, 106)
-    ax2.set_ylabel("Clean accuracy (%)", color=fg, fontsize=9)
-    ax2.set_title("B. Clean accuracy before / after sanitizer", color=fg, fontsize=10.5, pad=10)
-    ax2.grid(True, axis="y", color=grid, linewidth=0.7)
-    ax2.set_axisbelow(True)
-    ax2.tick_params(colors=muted, labelsize=8.5)
-    ax2.legend(loc="lower center", fontsize=7.3, frameon=True, facecolor=bg, edgecolor=grid)
-
-    # Panel C: Sanitizer-aware adaptive BPDA PGD-10 (eps=0.10) robust accuracy vs raw PGD-10
-    ax3 = fig.add_subplot(gs[0, 2])
-    ax3.set_facecolor(bg)
-    bpda_rows = {row["id"]: row for row in report["adaptive_bpda"]}
-    raw_pgd_rows = {
-        row["model"]: row
-        for row in report["stress_checks"]
-        if row["attack"] == "PGD" and abs(row["parameters"]["epsilon"] - 0.1) < 1e-9
-    }
-    cat_labels = [
-        "Base MLP\n(raw PGD)",
-        "Base +\nNo-DAE",
-        "Base +\nFull (+DAE)",
-        "Hard. +\nFull (+DAE)",
-    ]
-    vals = [
-        raw_pgd_rows["cpu_candidate_v1"]["metrics"]["attacked_accuracy"] * 100.0,
-        bpda_rows["bpda_pgd10_base_nodae"]["metrics"]["attacked_accuracy"] * 100.0,
-        bpda_rows["bpda_pgd10_base_full"]["metrics"]["attacked_accuracy"] * 100.0,
-        bpda_rows["bpda_pgd10_hardened_full"]["metrics"]["attacked_accuracy"] * 100.0,
-    ]
-    colors = [col_fpr, col_nodae, col_dae, col_clean]
-    xp = np.arange(len(cat_labels))
-    bars = ax3.bar(xp, vals, 0.56, color=colors, alpha=0.92)
-    for bar, val in zip(bars, vals, strict=True):
-        ax3.text(
-            bar.get_x() + bar.get_width() / 2.0,
-            val + 1.4,
-            f"{val:.1f}%",
-            ha="center",
-            va="bottom",
-            fontsize=7.6,
-            color=fg,
-        )
-    ax3.set_xticks(xp)
-    ax3.set_xticklabels(cat_labels, color=fg, fontsize=8.0)
-    ax3.set_ylim(0, 100)
-    ax3.set_ylabel("Robust accuracy (%)", color=fg, fontsize=9)
-    ax3.set_title("C. Unconstrained PGD-10 (ε=0.10) vs BPDA", color=fg, fontsize=10.5, pad=10)
-    ax3.grid(True, axis="y", color=grid, linewidth=0.7)
-    ax3.set_axisbelow(True)
-    ax3.tick_params(colors=muted, labelsize=8.5)
-
-    for ax in (ax1, ax2, ax3):
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        ax.spines["left"].set_color(grid)
-        ax.spines["bottom"].set_color(grid)
-
-    fig.suptitle(
-        "Sprint 11 · Input Sanitizer & Standalone Adversarial Detector (candidate_exploratory, n=256)",
-        color=fg,
-        fontsize=12.0,
-        fontweight="bold",
-        y=0.99,
-    )
-    fig.text(
-        0.5,
-        0.01,
-        "M1 blocked (<93% freeze gate). Advisory: an adversarial alert does not prove malware. Unconstrained L∞ & BPDA probes are diagnostic.",
-        ha="center",
-        color=muted,
-        fontsize=7.8,
-    )
-    fig.subplots_adjust(top=0.83, bottom=0.18, left=0.055, right=0.98)
-    fig.savefig(out_path, dpi=160, facecolor=bg)
-    plt.close(fig)
-    return out_path
+def _generate_figures(report: dict[str, Any], out_dir: Path) -> list[Path]:
+    return render_sprint11_figures(report, out_dir)
 
 
 def run_sprint11_pipeline(
@@ -386,7 +216,7 @@ def run_sprint11_pipeline(
     policy_path: Path = ROOT / LOCKED_POLICY_RELPATH,
     output_models_dir: Path = SPRINT11_MODELS_DIR,
     report_path: Path = RESULTS_DIR / "defense_sprint11_sanitizer_detector.json",
-    figure_path: Path = FIGURES_DIR / "sprint11_detector_roc.png",
+    figures_dir: Path = FIGURES_DIR,
     sanitizer_train_rows: int = 12000,
     det_train_per_class: int = 1800,
     det_cal_per_class: int = 450,
@@ -1158,9 +988,9 @@ def run_sprint11_pipeline(
 
     validate_defense_report(report)
     write_json_atomic(report_path, report)
-    _generate_figure(report, figure_path)
+    written = _generate_figures(report, figures_dir)
     logger.info("Sprint 11 report written to %s in %.2fs", report_path, total_seconds)
-    logger.info("Sprint 11 figure written to %s", figure_path)
+    logger.info("Sprint 11 wrote %d figures to %s", len(written), figures_dir)
     return report
 
 
@@ -1179,9 +1009,9 @@ def main() -> None:
         default=RESULTS_DIR / "defense_sprint11_sanitizer_detector.json",
     )
     parser.add_argument(
-        "--figure-out",
+        "--figures-dir",
         type=Path,
-        default=FIGURES_DIR / "sprint11_detector_roc.png",
+        default=FIGURES_DIR,
     )
     args = parser.parse_args()
 
@@ -1189,7 +1019,7 @@ def main() -> None:
     report = run_sprint11_pipeline(
         output_models_dir=args.models_out,
         report_path=args.report_out,
-        figure_path=args.figure_out,
+        figures_dir=args.figures_dir,
         sanitizer_train_rows=args.sanitizer_train_rows,
         det_train_per_class=args.det_train_rows,
         det_cal_per_class=args.det_cal_rows,

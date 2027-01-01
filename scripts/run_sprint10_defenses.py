@@ -77,6 +77,7 @@ from src.defenses.protocol import (
     verify_ember_splits_manifest,
 )
 from src.evaluation.defense_results import validate_defense_report
+from src.evaluation.figures import render_sprint10_figures
 from src.models.frozen import FrozenBaseline, transform
 from src.models.sampling import index_hash, sample_indices, validation_partitions
 from src.utils.seed import set_seed
@@ -89,259 +90,8 @@ def _format_eps(value: float) -> str:
     return f"{value:g}".replace(".", "p")
 
 
-def _generate_m3_figure(report: dict[str, Any], out_path: Path) -> Path:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    out_path = Path(out_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-
-    bg = "#FAF8F4"
-    fg = "#1E1B18"
-    muted = "#6E655D"
-    grid = "#E5DED3"
-    col_clean = "#2C5E6B"
-    col_fpr = "#B8502E"
-    col_pgd = "#7D4E7A"
-
-    models = report["models"]
-    ordered_keys = [
-        k
-        for k in (
-            "cpu_candidate_v1",
-            "hardened_v1",
-            "tabular_cnn",
-            "hist_gbdt",
-            "ensemble_3_hard",
-            "ensemble_3_soft",
-            "distilled_teacher",
-            "distilled_student",
-        )
-        if k in models
-    ]
-    short_labels = {
-        "cpu_candidate_v1": "Baseline\nMLP",
-        "hardened_v1": "Hardened\nMLP (S9)",
-        "tabular_cnn": "Tabular\nCNN",
-        "hist_gbdt": "Hist\nGBDT",
-        "ensemble_3_hard": "Ensemble\nHard Vote",
-        "ensemble_3_soft": "Ensemble\nSoft Mean",
-        "distilled_teacher": "Distill\nTeacher",
-        "distilled_student": "Distill\nStudent",
-    }
-
-    stress_map: dict[str, float] = {}
-    for s in report.get("stress_checks", []):
-        if s["attack"] == "PGD" and abs(s["parameters"]["epsilon"] - 0.1) < 1e-9:
-            stress_map[s["model"]] = s["metrics"]["attacked_accuracy"] * 100.0
-
-    clean_vals = [models[k]["clean_metrics"]["accuracy"] * 100.0 for k in ordered_keys]
-    fpr_vals = [
-        (models[k]["clean_metrics"]["false_positive_rate"] or 0.0) * 100.0 for k in ordered_keys
-    ]
-    pgd_vals = [stress_map.get(k, np.nan) for k in ordered_keys]
-
-    fig = plt.figure(figsize=(14.6, 5.5), dpi=160)
-    fig.patch.set_facecolor(bg)
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.55, 1.0, 0.95], wspace=0.38)
-
-    # Panel A: Clean vs FPR vs diagnostic unconstrained PGD-10 (eps=0.10)
-    ax1 = fig.add_subplot(gs[0, 0])
-    ax1.set_facecolor(bg)
-    x = np.arange(len(ordered_keys))
-    w = 0.26
-    b1 = ax1.bar(x - w, clean_vals, w, color=col_clean, alpha=0.92, label="Clean acc")
-    b2 = ax1.bar(x, fpr_vals, w, color=col_fpr, alpha=0.88, label="Benign FPR")
-    pgd_plot_vals = [0.0 if np.isnan(v) else v for v in pgd_vals]
-    b3 = ax1.bar(x + w, pgd_plot_vals, w, color=col_pgd, alpha=0.88, label="PGD-10 ε=0.10 (uncon.)")
-    for idx, bar in enumerate(b3):
-        if np.isnan(pgd_vals[idx]):
-            bar.set_hatch("//")
-            bar.set_alpha(0.25)
-            bar.set_height(0.0)
-            ax1.text(
-                bar.get_x() + bar.get_width() / 2,
-                3.0,
-                "n/a",
-                ha="center",
-                va="bottom",
-                fontsize=6.2,
-                color=muted,
-                rotation=90,
-            )
-    for bars in (b1, b2):
-        for bar in bars:
-            h = bar.get_height()
-            ax1.text(
-                bar.get_x() + bar.get_width() / 2,
-                h + 1.2,
-                f"{h:.0f}",
-                ha="center",
-                va="bottom",
-                fontsize=5.8,
-                color=fg,
-            )
-    ax1.axhline(
-        93.0, color=col_fpr, linestyle=":", linewidth=1.0, alpha=0.75, label="M1 gate (93%)"
-    )
-    ax1.set_xticks(x)
-    ax1.set_xticklabels([short_labels.get(k, k) for k in ordered_keys], fontsize=7.2, color=fg)
-    ax1.set_ylim(0, 112)
-    ax1.set_ylabel("Percentage (%)", fontsize=9.0, color=fg)
-    ax1.set_title(
-        "A. M3 Model Families (n=256 locked cohort)\n(PGD-10 bars are diagnostic unconstrained L∞)",
-        fontsize=9.6,
-        fontweight="bold",
-        color=fg,
-        pad=9,
-    )
-    ax1.grid(True, axis="y", color=grid, linewidth=0.7)
-    ax1.spines["top"].set_visible(False)
-    ax1.spines["right"].set_visible(False)
-    ax1.spines["left"].set_color(muted)
-    ax1.spines["bottom"].set_color(muted)
-    ax1.legend(
-        frameon=True, facecolor="#FFFFFF", edgecolor=grid, fontsize=6.9, loc="upper right", ncol=2
-    )
-
-    # Panel B: 3x3 intra-ensemble transferability heatmap (diagnostic unconstrained PGD-10)
-    ax2 = fig.add_subplot(gs[0, 1])
-    ax2.set_facecolor(bg)
-    tm = report["transfer_matrices"]["unconstrained_pgd_eps0p1"]
-    srcs = tm["sources"]
-    tgts = tm["targets"]
-    arr = np.full((len(srcs), len(tgts)), np.nan, dtype=np.float64)
-    for r_idx, row in enumerate(tm["matrix"]):
-        for c_idx, cell in enumerate(row):
-            if cell["status"] == "measured" and cell["attack_success_rate"] is not None:
-                arr[r_idx, c_idx] = cell["attack_success_rate"] * 100.0
-    cmap = plt.get_cmap("YlOrRd").copy()
-    cmap.set_bad(color="#E6E1D9")
-    im = ax2.imshow(np.ma.masked_invalid(arr), cmap=cmap, vmin=0, vmax=100, aspect="auto")
-    for r_idx in range(len(srcs)):
-        for c_idx in range(len(tgts)):
-            cell = tm["matrix"][r_idx][c_idx]
-            if cell["status"] != "measured":
-                txt = "n/a\n(trees)"
-                tcol = muted
-            else:
-                val = arr[r_idx, c_idx]
-                tag = "WB" if cell["is_white_box"] else "TR"
-                txt = f"{val:.1f}%\n({tag})"
-                tcol = "#FFFFFF" if val >= 60 else fg
-            ax2.text(
-                c_idx,
-                r_idx,
-                txt,
-                ha="center",
-                va="center",
-                fontsize=7.6,
-                fontweight="bold"
-                if cell["status"] == "measured" and cell["is_white_box"]
-                else "normal",
-                color=tcol,
-            )
-    ax2.set_xticks(range(len(tgts)))
-    ax2.set_xticklabels(tgts, fontsize=7.6, color=fg, rotation=15, ha="right")
-    ax2.set_yticks(range(len(srcs)))
-    ax2.set_yticklabels(srcs, fontsize=7.6, color=fg)
-    ax2.set_xlabel("Target model", fontsize=8.5, color=fg)
-    ax2.set_ylabel("Attack source", fontsize=8.5, color=fg)
-    ax2.set_title(
-        "B. 3×3 Intra-Ensemble Transfer\n(ASR %, diagnostic PGD-10 ε=0.10)",
-        fontsize=9.6,
-        fontweight="bold",
-        color=fg,
-        pad=9,
-    )
-    cbar = fig.colorbar(im, ax=ax2, fraction=0.046, pad=0.04)
-    cbar.ax.tick_params(labelsize=7.0, colors=fg)
-    cbar.set_label("Conditional ASR (%)", fontsize=7.5, color=fg)
-
-    # Panel C: Distillation diagnostic (T=1 PGD-10 vs logit-space CW-L2 probe)
-    ax3 = fig.add_subplot(gs[0, 2])
-    ax3.set_facecolor(bg)
-    dist = report["distillation"]
-    probes = dist["logit_cw_l2_probes"]
-    d_keys = [
-        k for k in ("cpu_candidate_v1", "distilled_teacher", "distilled_student") if k in probes
-    ]
-    d_labels = ["Baseline\nMLP", "Distill\nTeacher", "Distill\nStudent"]
-    d_pgd_asr = []
-    d_cw_asr = []
-    for k in d_keys:
-        matching = [
-            s
-            for s in report.get("stress_checks", [])
-            if s["model"] == k
-            and s["attack"] == "PGD"
-            and abs(s["parameters"]["epsilon"] - 0.1) < 1e-9
-        ]
-        d_pgd_asr.append(
-            (matching[0]["metrics"]["attack_success_rate"] or 0.0) * 100.0 if matching else 0.0
-        )
-        d_cw_asr.append((probes[k]["metrics"]["attack_success_rate"] or 0.0) * 100.0)
-    xd = np.arange(len(d_keys))
-    wd = 0.34
-    bd1 = ax3.bar(
-        xd - wd / 2, d_pgd_asr, wd, color=col_clean, alpha=0.90, label="T=1 PGD-10 ε=0.10"
-    )
-    bd2 = ax3.bar(xd + wd / 2, d_cw_asr, wd, color=col_fpr, alpha=0.90, label="Logit CW-L2 probe")
-    for bars in (bd1, bd2):
-        for bar in bars:
-            h = bar.get_height()
-            ax3.text(
-                bar.get_x() + bar.get_width() / 2,
-                h + 1.5,
-                f"{h:.1f}%",
-                ha="center",
-                va="bottom",
-                fontsize=6.8,
-                color=fg,
-            )
-    ax3.set_xticks(xd)
-    ax3.set_xticklabels(d_labels[: len(d_keys)], fontsize=8.0, color=fg)
-    ax3.set_ylim(0, 114)
-    ax3.set_ylabel("Conditional ASR (%)", fontsize=9.0, color=fg)
-    ax3.set_title(
-        f"C. Distillation Check (T={dist['train_temperature']:g}→1)\n(Sign PGD-10 vs logit CW-L2 probe)",
-        fontsize=9.6,
-        fontweight="bold",
-        color=fg,
-        pad=9,
-    )
-    ax3.grid(True, axis="y", color=grid, linewidth=0.7)
-    ax3.spines["top"].set_visible(False)
-    ax3.spines["right"].set_visible(False)
-    ax3.spines["left"].set_color(muted)
-    ax3.spines["bottom"].set_color(muted)
-    ax3.legend(frameon=True, facecolor="#FFFFFF", edgecolor=grid, fontsize=7.0, loc="upper left")
-
-    n_samples = report["protocol"]["cohort_size"]
-    fig.suptitle(
-        f"Sprint 10 / M3 · Diverse 3-Model Ensemble & Defensive Distillation — EMBER2018 val (n={n_samples})\n"
-        "candidate/exploratory (M1 blocked < 93% freeze gate) · official test split unopened",
-        fontsize=11.0,
-        fontweight="bold",
-        color=fg,
-        y=0.99,
-    )
-    fig.text(
-        0.01,
-        0.01,
-        f"cohort_sha={report['protocol']['cohort_indices_sha256'][:12]}… · "
-        f"policy_sha={report['protocol']['policy_sha256'][:12]}… · "
-        f"runtime={report['runtime']['total_seconds']:.1f}s CPU · "
-        "non-differentiable hist_gbdt evaluated as transfer target only",
-        fontsize=7.4,
-        color=muted,
-    )
-    fig.subplots_adjust(left=0.05, right=0.97, top=0.80, bottom=0.16)
-    fig.savefig(out_path, dpi=160, facecolor=bg)
-    plt.close(fig)
-    return out_path
+def _generate_m3_figures(report: dict[str, Any], out_dir: Path) -> list[Path]:
+    return render_sprint10_figures(report, out_dir)
 
 
 def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
@@ -355,7 +105,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     policy_path = Path(args.policy_path)
     out_models = Path(args.models_out)
     report_out = Path(args.report_out)
-    figure_out = Path(args.figure_out)
+    figures_dir = Path(args.figures_dir)
 
     logger.info(
         "Loading baseline (%s) and Sprint 9 hardened (%s) bundles read-only",
@@ -1105,11 +855,12 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     # Recompute deterministic bundle digest metadata? Keep report_id from build_defense_report.
     validate_defense_report(report)
     write_json_atomic(report_out, report)
-    _generate_m3_figure(report, figure_out)
+    written = _generate_m3_figures(report, figures_dir)
     logger.info(
-        "Saved Sprint 10 M3 report to %s and figure to %s (%.2fs total)",
+        "Saved Sprint 10 M3 report to %s and %d figures to %s (%.2fs total)",
         report_out,
-        figure_out,
+        len(written),
+        figures_dir,
         total_seconds,
     )
     return report
@@ -1128,7 +879,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--policy-path", default=str(ROOT / LOCKED_POLICY_RELPATH))
     parser.add_argument("--models-out", default=str(MODELS_DIR / "sprint10"))
     parser.add_argument("--report-out", default=str(RESULTS_DIR / "defense_sprint10_m3.json"))
-    parser.add_argument("--figure-out", default=str(FIGURES_DIR / "sprint10_m3_comparison.png"))
+    parser.add_argument("--figures-dir", default=str(FIGURES_DIR))
     parser.add_argument("--train-rows", type=int, default=25000)
     parser.add_argument("--cnn-epochs", type=int, default=4)
     parser.add_argument("--cnn-seed", type=int, default=101)

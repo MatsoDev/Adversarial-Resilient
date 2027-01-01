@@ -170,7 +170,7 @@ def test_real_committed_report_contracts():
     for name in ("ember2018", "cicids2017"):
         assert store.dataset(name)["local_verification"] == "not_checked"
     assert store.demo()["dataset"] == "MNIST"
-    assert store.figure("art_samples")["png_base64"]
+    assert store.figure("art_accuracy_vs_eps")["png_base64"]
 
 
 def test_fresh_checkout_reference_results_and_local_dedup(tmp_path):

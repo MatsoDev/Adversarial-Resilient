@@ -50,7 +50,7 @@ def test_runtime_files_are_ignored_but_source_templates_and_evidence_are_not(tmp
         "docs/results/baseline_reference.json",
         "docs/results/art_quickstart_results.json",
         "docs/data/manifests/ember2018.json",
-        "docs/figures/art_samples.png",
+        "docs/figures/art_accuracy_vs_eps.png",
     }
     result = subprocess.run(
         [git, "-c", f"core.excludesFile={excludes}", "check-ignore", "--no-index", "-z", "--stdin"],

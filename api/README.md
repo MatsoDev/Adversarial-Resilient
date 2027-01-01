@@ -43,7 +43,7 @@ OpenAPI (`/docs`, `/redoc`, `/openapi.json`) is enabled unless `API_DOCS_ENABLED
 Defined in [`src/evaluation/artifacts.py`](../src/evaluation/artifacts.py) (unknown IDs → `404`, invalid/missing → `503`):
 - **Datasets (2):** `ember2018`, `cicids2017`
 - **Reports (16):** `ember2018`, `cicids2017`, `adversarial-ember`, `eda`, `threat-model`, `feasibility`, `phase1`, `phase2-protocol`, `sprint9`, `sprint10`, `sprint11`, `comparison-v1`, `sprint13`, `final-threat-analysis`, `ember-literature`, `cicids-literature`
-- **Figures (16):** `art_accuracy_vs_eps`, `art_samples`, `data_ember_appeared_by_label`, `data_ember_feature_groups`, `data_ember_label_counts`, `data_cicids_class_counts`, `data_cicids_feature_histograms`, `data_cicids_inf_nan`, `data_cicids_per_file`, `sprint7_accuracy_vs_eps`, `sprint7_perturbation_norms`, `sprint9_adv_training`, `sprint10_m3_comparison`, `sprint11_detector_roc`, `sprint12_ablation`, `sprint12_adaptive_vs_nonadaptive`
+- **Figures (18):** `art_accuracy_vs_eps`, `data_cicids_class_counts`, `data_cicids_per_file`, `data_cicids_hist_flow_duration`, `data_cicids_hist_flow_bytes`, `data_cicids_hist_flow_packets`, `sprint9_policy_protocol`, `sprint9_linf_stress`, `sprint10_model_families`, `sprint10_transfer_heatmap`, `sprint10_distillation`, `sprint11_sanitizer_clean_accuracy`, `sprint11_bpda_robustness`, `sprint12_ablation_accuracy`, `sprint12_ablation_fpr`, `sprint12_replay_vs_adaptive`, `sprint12_adaptive_gap`, `sprint12_cnn_transfer`
 
 Reads accept contained regular files only (`O_NOFOLLOW`/`O_NONBLOCK`/`S_ISREG`), max `2 MiB` per file, `4 MiB` aggregate response budget for list endpoints, strict finite JSON parsing, and mtime-keyed caching.
 

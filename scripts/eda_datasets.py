@@ -2,7 +2,6 @@
 
 Default outputs:
   docs/results/data_eda.json
-  docs/figures/data_ember_*.png
   docs/figures/data_cicids_*.png
   docs/data/eda_report.md
 
@@ -58,6 +57,12 @@ from src.data.preprocessing import (  # noqa: E402
     load_json,
     write_json_atomic,
 )
+from src.evaluation.figures import (  # noqa: E402
+    CICIDS_HISTOGRAM_FEATURES,
+    render_cicids_class_counts,
+    render_cicids_histograms,
+    render_cicids_per_file,
+)
 from src.utils.seed import set_seed  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -97,14 +102,6 @@ def _output_paths(args: argparse.Namespace) -> tuple[Path, Path, Path]:
             base / "data" / "eda_report.md",
         )
     return RESULTS_DIR / "data_eda.json", FIGURES_DIR, DATA_DOCS_DIR / "eda_report.md"
-
-
-def _save_figure(fig, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=120, bbox_inches="tight", metadata={"Software": "matplotlib"})
-    import matplotlib.pyplot as plt
-
-    plt.close(fig)
 
 
 def _sample_frame(frame: pd.DataFrame, *, max_samples: int, seed: int) -> pd.DataFrame:
@@ -181,11 +178,7 @@ def _ember_eda(
     figures_dir: Path,
     use_processed: bool,
 ) -> dict[str, Any]:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
+    del figures_dir  # Retired EMBER EDA figures are no longer generated.
     files = discover_ember_files(source, strict=False)
     train_meta, test_meta, file_stats = scan_ember_metadata(
         files, jobs=max(1, jobs), show_progress=True
@@ -221,47 +214,6 @@ def _ember_eda(
             "split_strategy": manifest.get("split_strategy", {}),
             "duplicates": manifest.get("duplicates", {}),
         }
-
-    labels = sorted(label_counts)
-    counts = [label_counts[label] for label in labels]
-    fig, ax = plt.subplots(figsize=(6, 3.5))
-    positions = np.arange(len(labels))
-    ax.bar(positions, counts, color=["#4c72b0", "#55a868", "#c44e52"][: len(labels)])
-    ax.set_xticks(positions)
-    ax.set_xticklabels(labels)
-    ax.set_yscale("log")
-    ax.set_xlabel("label (-1 unlabelled, 0 benign, 1 malicious)")
-    ax.set_ylabel("rows (log scale)")
-    ax.set_title("EMBER2018 source label counts")
-    for index, value in enumerate(counts):
-        ax.text(index, value, f"{value:,}", ha="center", va="bottom", fontsize=8)
-    _save_figure(fig, figures_dir / "data_ember_label_counts.png")
-
-    fig, ax = plt.subplots(figsize=(8, 4))
-    x = np.arange(len(appeared.index))
-    for label in appeared.columns:
-        ax.plot(x, appeared[label].to_numpy(), marker="o", markersize=2, label=f"label {label}")
-    ax.set_yscale("log")
-    ax.set_xlabel("appeared month (index)")
-    ax.set_ylabel("rows (log scale)")
-    ax.set_title("EMBER2018 appeared-by-label distribution")
-    ax.legend()
-    ax.grid(alpha=0.25)
-    tick_step = max(1, len(appeared.index) // 8)
-    ax.set_xticks(x[::tick_step])
-    ax.set_xticklabels(appeared.index[::tick_step], rotation=45, ha="right", fontsize=7)
-    _save_figure(fig, figures_dir / "data_ember_appeared_by_label.png")
-
-    if feature_groups:
-        names = list(feature_groups)
-        fractions = [feature_groups[name]["nonzero_fraction"] for name in names]
-        fig, ax = plt.subplots(figsize=(7, 3.5))
-        ax.bar(names, fractions, color="#4c72b0")
-        ax.set_ylabel("fraction of entries non-zero")
-        ax.set_title(f"EMBER feature-group sparsity (sample n={len(sample_meta):,})")
-        ax.tick_params(axis="x", rotation=35)
-        ax.set_ylim(0, 1.05)
-        _save_figure(fig, figures_dir / "data_ember_feature_groups.png")
 
     return {
         "source": {
@@ -303,11 +255,6 @@ def _cicids_eda(
     figures_dir: Path,
     use_processed: bool,
 ) -> dict[str, Any]:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
     files = discover_cicids_files(source, strict=False)
     total_rows = 0
     per_file: dict[str, Any] = {}
@@ -458,79 +405,15 @@ def _cicids_eda(
                 "max": float(np.max(column)),
             }
         binary_sample = np.asarray(sample_binary)
-        fig, axes = plt.subplots(2, 2, figsize=(10, 6.5))
-        for axis, name in zip(axes.ravel(), selected_features[:4], strict=False):
-            index = feature_names.index(name)
-            values = sample_matrix[:, index]
-            if name in ("Flow Bytes/s", "Flow Packets/s", "Flow Duration"):
-                values = np.log1p(np.maximum(values, 0))
-                axis.set_xlabel(f"log1p({name})")
-            else:
-                axis.set_xlabel(name)
-            axis.hist(
-                values[binary_sample == 0],
-                bins=40,
-                alpha=0.6,
-                label="BENIGN",
-                color="#55a868",
-            )
-            axis.hist(
-                values[binary_sample == 1],
-                bins=40,
-                alpha=0.6,
-                label="ATTACK",
-                color="#c44e52",
-            )
-            axis.set_ylabel("rows")
-            axis.legend(fontsize=7)
-            axis.tick_params(labelsize=7)
-        fig.suptitle(f"CIC-IDS-2017 sample feature distributions (n={len(sample_features):,})")
-        fig.tight_layout()
-        _save_figure(fig, figures_dir / "data_cicids_feature_histograms.png")
+        histogram_inputs = {
+            name: sample_matrix[:, feature_names.index(name)]
+            for name in CICIDS_HISTOGRAM_FEATURES
+            if feature_names and name in feature_names
+        }
+        render_cicids_histograms(histogram_inputs, binary_sample, figures_dir)
 
-    class_labels = list(overall_counts)
-    class_counts = [overall_counts[label] for label in class_labels]
-    fig, ax = plt.subplots(figsize=(9, 4.5))
-    ax.barh(class_labels[::-1], class_counts[::-1], color="#4c72b0")
-    ax.set_xscale("log")
-    ax.set_xlabel("rows (log scale)")
-    ax.set_title("CIC-IDS-2017 class distribution (all source rows)")
-    for index, value in enumerate(class_counts[::-1]):
-        ax.text(value, index, f" {value:,}", va="center", fontsize=7)
-    _save_figure(fig, figures_dir / "data_cicids_class_counts.png")
-
-    fig, ax = plt.subplots(figsize=(9, 4))
-    names = list(per_file)
-    benign = [per_file[name]["label_counts"].get("BENIGN", 0) for name in names]
-    attack = [
-        per_file[name]["rows"] - per_file[name]["label_counts"].get("BENIGN", 0) for name in names
-    ]
-    x = np.arange(len(names))
-    ax.bar(x, benign, label="BENIGN", color="#55a868")
-    ax.bar(x, attack, bottom=benign, label="ATTACK", color="#c44e52")
-    ax.set_xticks(x)
-    ax.set_xticklabels(
-        [name.replace(".pcap_ISCX.csv", "") for name in names], rotation=35, ha="right"
-    )
-    ax.set_ylabel("rows")
-    ax.set_title("CIC-IDS-2017 rows per source file")
-    ax.legend()
-    _save_figure(fig, figures_dir / "data_cicids_per_file.png")
-
-    affected = sorted(set(inf_counts) | set(nan_counts))
-    if affected:
-        fig, ax = plt.subplots(figsize=(7, 3.5))
-        x = np.arange(len(affected))
-        inf_values = [inf_counts.get(name, 0) for name in affected]
-        nan_values = [nan_counts.get(name, 0) for name in affected]
-        ax.bar(x - 0.18, inf_values, width=0.36, label="inf", color="#c44e52")
-        ax.bar(x + 0.18, nan_values, width=0.36, label="NaN", color="#8172b2")
-        ax.set_xticks(x)
-        ax.set_xticklabels(affected, rotation=20, ha="right")
-        ax.set_ylabel("values")
-        ax.set_title("CIC-IDS-2017 non-finite values per column")
-        ax.legend()
-        _save_figure(fig, figures_dir / "data_cicids_inf_nan.png")
+    render_cicids_class_counts(overall_counts, figures_dir)
+    render_cicids_per_file(per_file, figures_dir)
 
     return {
         "source": {
