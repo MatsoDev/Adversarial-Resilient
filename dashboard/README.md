@@ -43,7 +43,7 @@ python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
 Open <http://localhost:8000/dashboard/>. Success means the release label is
-**v0.8.0 · Sprint 08**. Expand **Recorded case catalogue** to find
+**v1.0.0 · Sprint 16**. Expand **Recorded case catalogue** to find
 and replay a case from the selected experiment. See the
 [journey guide](../docs/ai_journey.md) for filter and link behavior.
 `make dashboard` or the Compose dashboard service uses

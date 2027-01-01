@@ -1,5 +1,12 @@
 # Decisions log
 
+## Sprint 16 final release (`v1.0.0`) & honest M1/M4 scoping — 2027-01-01
+
+- **Tag the software/documentation handover as `v1.0.0 · Sprint 16`, not as a frozen baseline.** `dashboard/web/release.js` identifies the **UI/repository release** independently of model qualification. Publishing `v1.0.0 · Sprint 16` closes the Semester 2 software/documentation handover while preserving M1 as **`blocked_validation_accuracy`** (**`92.5778%`** historical GPU / **`90.9467%`** local CPU < **`93%`**, official `200,000`-row test split unopened, `FrozenBaseline(..., require_frozen=True)` enforced at HTTP `503`).
+- **Keep M4 reported as `below_target` and ship `full_stacked_nodae` as the documented reference stack.** Primary 18-feature scalar policy peaks at `90.625%` vs. `91%`; diagnostic unconstrained `BPDA-PGD-10` reaches `65.23%` (`full_stacked_nodae`, `17.39%` clean FPR, `100.00%` dense detection at `1.56%` FPR). Defensive distillation remains **dropped** (`11.4×` gradient shrinkage → `4.30%` adaptive `PGD-10`) and the 4-epoch DAE remains **disabled** on the default path (`52.17%` clean FPR).
+- **Preserve historical Sprint 8 narrative verbatim.** Historical records (`docs/sprint8_demo.md`, `docs/ai_journey.md`) keep their original `v0.8.0 · Sprint 08` context while active guides and `dashboard/web/release.js` advance to `v1.0.0 · Sprint 16`.
+- **Separate automated deliverables from pending human/host actions.** Two live dress rehearsals, backup demo video recording, independent Phase 1 reproduction, supervisor sign-off, and Docker-host `mlflow` digest bump (`v3.17.2` → `v3.19.0+`) + `make docker-build docker-scan` remain explicitly marked **pending**.
+
 ## Phase 2 policy fingerprints and bundle integrity — 2027-01-01
 
 - **Policy provenance records both digests.** `policy_sha256` is the canonical

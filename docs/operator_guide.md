@@ -32,7 +32,7 @@ export PREDICTION_API_TOKEN="REPLACE_WITH_32_PLUS_CHAR_RANDOM_TOKEN"
 .venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-Open **`http://127.0.0.1:8000/dashboard/`** (note: `dashboard/web/release.js` reads `v0.8.0 · Sprint 08` pending Sprint 16 release tagging). Native Uvicorn does **not** load `.env` automatically; export environment variables or pass `--env-file .env`.
+Open **`http://127.0.0.1:8000/dashboard/`** (confirm release label **`v1.0.0 · Sprint 16`** from `dashboard/web/release.js`). Native Uvicorn does **not** load `.env` automatically; export environment variables or pass `--env-file .env`.
 
 Optional local MLflow UI (requires explicit file-store opt-in on `mlflow==3.19.0`):
 

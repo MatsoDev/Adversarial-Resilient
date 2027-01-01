@@ -18,7 +18,7 @@ setup command to verify the environment without installing packages. See the
 ## Open the HTML dashboard
 
 Use the [dashboard launch commands](development.md#run-the-api-and-dashboard-without-docker)
-and check for **v0.8.0 · Sprint 08**. Open **Recorded case catalogue**, filter
+and check for **v1.0.0 · Sprint 16**. Open **Recorded case catalogue**, filter
 by `PGD`, and select a case. The case link opens at the first replay step.
 Use the [journey guide](ai_journey.md#replay-a-case-from-the-catalogue) for
 filtering and sharing, or the [Phase 1 walkthrough](sprint8_demo.md) for the

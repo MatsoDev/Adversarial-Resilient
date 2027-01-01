@@ -95,7 +95,7 @@ also run the service on port 8000 on Linux or Windows:
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-Open <http://localhost:8000/dashboard/>, confirm **v0.8.0 · Sprint 08**, and
+Open <http://localhost:8000/dashboard/>, confirm **v1.0.0 · Sprint 16**, and
 expand **Recorded case catalogue**. The overview also links
 `/dashboard/training-demo.html`, a three-stage before/during/after training
 walkthrough. The legacy Streamlit entry point is documented in the

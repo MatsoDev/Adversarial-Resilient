@@ -5,7 +5,10 @@ with adversarial examples (FGSM/PGD/CW), with defenses planned. The repo has a
 pinned CPU environment, ART demo on MNIST,
 read-only FastAPI artifact routes, classical/MLP training and recorded EMBER
 validation runs, CPU MLP/CNN tuning/calibration and gated feature prediction.
-FastAPI serves the HTML/CSS/JS dashboard at `/dashboard/`. The Sprint 8 release
+FastAPI serves the HTML/CSS/JS dashboard at `/dashboard/` (**v1.0.0 · Sprint 16**
+final release handover; see [`docs/sprint16_handover.md`](docs/sprint16_handover.md),
+[`docs/how_to_reproduce.md`](docs/how_to_reproduce.md), and
+[`docs/model_cards/`](docs/model_cards/baseline_candidate.md)). The historical Sprint 8 release
 on `main` includes a Phase 1 walkthrough, a recorded case catalogue and case
 links; the overview also links a separate before/after training demo
 (`/dashboard/training-demo.html`) backed by `/v1/training-demo` and the
