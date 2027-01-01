@@ -39,6 +39,7 @@ REPORTS = {
     "sprint10": "sprint10_report.md",
     "sprint11": "sprint11_report.md",
     "sprint12": "sprint12_report.md",
+    "sprint13": "sprint13_report.md",
     "comparison-v1": "comparison_report_v1.md",
     "ember-literature": "literature/anderson_2018_ember.md",
     "cicids-literature": "literature/sharafaldin_2018_cicids2017.md",
@@ -486,6 +487,18 @@ class ArtifactStore:
             raise ArtifactUnavailable("Training demo history is missing or empty")
         if not isinstance(data["attribution"].get("top_features"), list):
             raise ArtifactUnavailable("Training demo attribution is invalid")
+        return data
+
+    def latency(self) -> dict:
+        """Serve the committed Sprint 13 CPU latency and TorchScript parity report."""
+        data = self.json("results/sprint13_inference_latency.json")
+        if (
+            data.get("schema_version") != 1
+            or not isinstance(data.get("models"), dict)
+            or not data["models"]
+            or not isinstance(data.get("onnx_export"), dict)
+        ):
+            raise ArtifactUnavailable("Latency benchmark artifact schema is invalid")
         return data
 
     def report(self, name: str) -> dict:

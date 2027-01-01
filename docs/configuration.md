@@ -137,6 +137,8 @@ paths in modules. The main locations are:
 | `BASELINE_MODELS_DIR` / `BASELINE_RESULTS_DIR` | `models/baselines/`, `docs/results/baselines/` (ignored development outputs) |
 | `ATTACK_RESULTS_DIR` | `docs/results/attacks/` (ignored local measured attack reports) |
 | `FROZEN_BASELINE_DIR` | `models/sprint4/baseline_v1/` (default trusted inference bundle; no environment override) |
+| `SPRINT11_MODELS_DIR` | `models/sprint11/` (default local sanitizer/detector bundle for `POST /detect`; absent returns `unavailable`) |
+| `PREDICTION_HISTORY_PATH` | `data/external/prediction_history.sqlite3` (local SQLite batch history with `schema_migrations` table, POSIX `0o600`) |
 | `FIGURES_DIR` / `RESULTS_DIR` | `docs/figures/`, `docs/results/` (committed demo/EDA outputs) |
 | `DATA_MANIFESTS_DIR` | `docs/data/manifests/` (committed full-run manifests) |
 

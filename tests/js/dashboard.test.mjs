@@ -1227,3 +1227,150 @@ test('defenses.js renders Sprint 12 pipeline flow, 8-config ablation matrix, ada
   assert.ok(htmlReplay.includes('71.09%'));
   assert.ok(!/\bstyle="/.test(htmlReplay), 'Sprint 12 replay view must not emit inline style attributes');
 });
+
+test('Sprint 13 prediction.js helpers cover buildHistoryUrl, renderDetectSummary, PDF export, pagination, and /detect', async () => {
+  assert.equal(prediction.buildHistoryUrl({}), '/history');
+  assert.equal(
+    prediction.buildHistoryUrl({limit: '10', offset: 20, modelVersion: 'baseline_v1', detectorFlag: 'true'}),
+    '/history?limit=10&offset=20&model_version=baseline_v1&detector_flag=true'
+  );
+
+  // Unavailable detector MUST display unavailable (null), never clean
+  const unavailHtml = prediction.renderDetectSummary({
+    detector_status: 'unavailable',
+    detector_alert: null,
+    detector_score: null,
+    detector_threshold: null,
+    sanitizer_version: null,
+    latency_ms: 1.25,
+    advisory: 'An adversarial alert does not prove malware.',
+    detections: [],
+  });
+  assert.ok(unavailHtml.includes('unavailable (null)'));
+  assert.ok(unavailHtml.includes('An adversarial alert does not prove malware.'));
+  assert.ok(!unavailHtml.toLowerCase().includes('clean'));
+
+  // Available alert renders rows and escapes advisory
+  const availHtml = prediction.renderDetectSummary({
+    detector_status: 'available',
+    detector_version: 'det_v1',
+    detector_alert: true,
+    detector_score: 0.9123,
+    detector_threshold: 0.5,
+    sanitizer_version: 'san_v1',
+    latency_ms: 2.5,
+    advisory: 'Alert <x>',
+    detections: [{score: 0.9123, alert: true}],
+  });
+  assert.ok(availHtml.includes('Alert &lt;x&gt;'));
+  assert.ok(availHtml.includes('0.9123'));
+
+  const pagedHtml = prediction.renderHistorySummary({
+    batches: [{batch_id: 2, recorded_at: '2027-01-01T00:00:00Z', model_version: 'baseline_v1', representation: 'raw', detector_status: null, predictions: [{}]}],
+    total: 5,
+    offset: 1,
+    limit: 1,
+  });
+  assert.ok(pagedHtml.includes('Showing 1 of 5 matching batches (offset 1)'));
+  assert.ok(pagedHtml.includes('unavailable'));
+
+  // Browser DOM wiring for PDF export, pagination, and /detect
+  const origDoc = globalThis.document;
+  const origWin = globalThis.window;
+  const origFetch = globalThis.fetch;
+  const origCreateObj = URL.createObjectURL;
+  const origRevokeObj = URL.revokeObjectURL;
+
+  const makeEl = id => ({
+    id,
+    value: '',
+    innerHTML: '',
+    textContent: '',
+    disabled: false,
+    hidden: false,
+    files: [],
+    attrs: {},
+    setAttribute(n, v) { this.attrs[n] = v; },
+    toggleAttribute(n, force) { this.attrs[n] = Boolean(force); },
+    replaceChildren() { this.innerHTML = ''; },
+    click() {},
+  });
+  const els = new Map();
+  const get = id => { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); };
+  const seen = [];
+  let clickedDownload = null;
+
+  try {
+    get('prediction-token').value = 't'.repeat(32);
+    get('prediction-representation').value = 'raw';
+    get('prediction-rows').value = JSON.stringify([Array(2381).fill(0)]);
+    get('detect-preprocessing-id').value = 'a'.repeat(64);
+    get('detect-schema-id').value = 'b'.repeat(64);
+    get('history-limit').value = '1';
+
+    globalThis.document = {
+      getElementById: get,
+      createElement: () => ({click() { clickedDownload = this.download; }}),
+    };
+    globalThis.window = {ARSM_COMMON: common};
+    globalThis.fetch = async (url, options) => {
+      seen.push({url, method: options.method});
+      if (url === '/report?format=pdf') return {ok: true, blob: async () => new Blob(['%PDF-1.4'])};
+      if (url.startsWith('/history')) {
+        return {ok: true, json: async () => ({batches: [{batch_id: 1, recorded_at: 't', representation: 'raw', predictions: []}], total: 2, limit: 1, offset: url.includes('offset=1') ? 1 : 0})};
+      }
+      if (url === '/detect') {
+        return {ok: true, json: async () => ({detector_status: 'unavailable', detector_alert: null, detections: [], latency_ms: 0.5, advisory: 'An adversarial alert does not prove malware.'})};
+      }
+      return {ok: false, status: 404};
+    };
+    URL.createObjectURL = () => 'blob:mock-pdf';
+    URL.revokeObjectURL = () => {};
+
+    const resolved = require.resolve('../../dashboard/web/prediction.js');
+    delete require.cache[resolved];
+    require('../../dashboard/web/prediction.js');
+
+    await get('history-export-pdf').onclick();
+    assert.equal(seen.at(-1).url, '/report?format=pdf');
+    assert.equal(clickedDownload, 'prediction_report.pdf');
+
+    await get('history-load').onclick();
+    assert.equal(seen.at(-1).url, '/history?limit=1');
+    assert.equal(get('history-next').disabled, false);
+    assert.equal(get('history-prev').disabled, true);
+
+    await get('history-next').onclick();
+    assert.equal(seen.at(-1).url, '/history?limit=1&offset=1');
+    assert.equal(get('history-prev').disabled, false);
+
+    await get('detect-submit').onclick();
+    assert.equal(seen.at(-1).url, '/detect');
+    assert.ok(get('detect-summary').innerHTML.includes('unavailable (null)'));
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.window = origWin;
+    globalThis.fetch = origFetch;
+    URL.createObjectURL = origCreateObj;
+    URL.revokeObjectURL = origRevokeObj;
+  }
+});
+
+test('Sprint 13 defenses.js renders real CPU latency benchmark table and escapes HTML', () => {
+  const latency = JSON.parse(fs.readFileSync('docs/results/sprint13_inference_latency.json', 'utf8'));
+  const html = defenses.renderLatencyReport(latency);
+  assert.ok(html.includes('Measured CPU inference latency and TorchScript export'));
+  assert.ok(html.includes('cpu_candidate_v1'));
+  assert.ok(html.includes('hardened_v1'));
+  assert.ok(html.includes('Skipped (onnx not installed)'));
+  assert.ok(html.includes('Passed'));
+  assert.ok(!/\bstyle="/.test(html), 'latency view must not emit inline style attributes');
+
+  const escaped = defenses.renderLatencyReport({
+    ...latency,
+    m1_status: '<script>bad</script>',
+    models: {bad_model: {status: 'unavailable', reason: '<b>missing</b>'}},
+  });
+  assert.ok(escaped.includes('&lt;script&gt;bad&lt;/script&gt;'));
+  assert.ok(escaped.includes('&lt;b&gt;missing&lt;/b&gt;'));
+});

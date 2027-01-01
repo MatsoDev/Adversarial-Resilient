@@ -32,6 +32,7 @@
 | 10 · M3 Ensemble & distillation | [Report](sprint10_report.md) · [Defense JSON](results/defense_sprint10_m3.json) · [Figure](figures/sprint10_m3_comparison.png) |
 | 11 · Sanitization & detector | [Report](sprint11_report.md) · [Defense JSON](results/defense_sprint11_sanitizer_detector.json) · [Figure](figures/sprint11_detector_roc.png) |
 | 12 · M4 Pipeline & ablation | [Comparison Report v1](comparison_report_v1.md) · [Report](sprint12_report.md) · [Defense JSON](results/defense_sprint12_comparison_v1.json) · [Ablation fig](figures/sprint12_ablation.png) · [Adaptive gap fig](figures/sprint12_adaptive_vs_nonadaptive.png) |
+| 13 · Backend & export polish | [Report](sprint13_report.md) · [Latency JSON](results/sprint13_inference_latency.json) |
 
 Use the [threat model v1.0](threat_model_v1.0.md) (superseding the historical
 [Sprint 1 draft v0.1](threat_model_v0.1.md)),
