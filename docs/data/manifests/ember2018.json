@@ -17,12 +17,12 @@
     },
     "scaler_mean": {
       "file": "scaler_mean.npy",
-      "sha256": "9bd287cdfc79e7e37eaf80b749614294ab1c40a945d41ceeb46696efc1760a16",
+      "sha256": "24a3a6dc78237696bf6697bacd385afd359020618a9b75277c96864c91ed57b8",
       "size_bytes": 19176
     },
     "scaler_scale": {
       "file": "scaler_scale.npy",
-      "sha256": "f3680f3ab66c0a44d0743632e4b5971140ef9f2877456948dbb9ecb2f37caf29",
+      "sha256": "6a4b8898075d2a14d22c9423700e9a462cd2b417d7eedd08a581ce04b3d0f3ad",
       "size_bytes": 19176
     },
     "test_X": {
@@ -98,7 +98,7 @@
       "size_bytes": 90128
     }
   },
-  "code_revision": "4098512aaa0737e1a33ec3713804e911ecbe7002",
+  "code_revision": "52aa062f330a1902518ee2fa0d6a7ba70ae058ed",
   "dataset": "ember2018",
   "dataset_version": "EMBER2018 feature version 2 (2381 dimensions)",
   "duplicates": {
@@ -107,7 +107,7 @@
     "duplicate_sha256_rows_in_supervised_train": 0,
     "removed_train_or_val_rows_duplicating_test": 0
   },
-  "generated_at": "2026-11-05T23:06:44+00:00",
+  "generated_at": "2026-12-31T20:23:49+00:00",
   "notes": [
     "label=-1 rows are counted but excluded from supervised train/val and arrays",
     "processed arrays are gitignored; only this manifest is committed",

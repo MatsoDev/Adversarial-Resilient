@@ -122,9 +122,14 @@ def test_regularized_trials_and_explicit_device_validation(tmp_path, monkeypatch
         Trial(optimizer="unknown"),
         Trial(weight_decay=-1),
         Trial(weight_decay=float("nan")),
+        Trial(lr_scheduler="step"),
+        Trial(grad_clip=0.0),
+        Trial(grad_clip=-1.0),
+        Trial(grad_clip=float("nan")),
     ):
         with pytest.raises(ValueError):
             trial.validate()
+    Trial(optimizer="adamw", weight_decay=0.01, lr_scheduler="cosine", grad_clip=1.0).validate()
     with pytest.raises(ValueError, match="Device"):
         tune_baseline(tmp_path, tmp_path / "no-write", device="mps")
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
@@ -776,3 +781,59 @@ def test_artifact_store_caches_until_file_changes(tmp_path, monkeypatch):
     baseline_file.write_text(json.dumps(baseline_ref) + " ", encoding="utf-8")
     store.runs()
     assert len(reads) == 1
+
+
+def test_vectorized_minibatches_match_per_row_transform_on_memmap(tmp_path):
+    from src.models.tuning import _iter_minibatches
+
+    rng = np.random.default_rng(7)
+    raw = (rng.normal(size=(13, 8)) * 1e4).astype(np.float32)
+    y = rng.integers(0, 2, size=13, dtype=np.int8)
+    mm_path = tmp_path / "X.npy"
+    np.save(mm_path, raw)
+    mm = np.load(mm_path, mmap_mode="r", allow_pickle=False)
+    mean = np.linspace(-0.5, 0.5, 8, dtype=np.float64)
+    scale = np.linspace(0.5, 2.0, 8, dtype=np.float64)
+    indices = np.array([12, 0, 5, 3, 9, 1, 7, 10, 2], dtype=np.int64)
+
+    gen_a = torch.Generator().manual_seed(42)
+    gen_b = torch.Generator().manual_seed(42)
+    batches = list(_iter_minibatches(mm, y, indices, mean, scale, 4, gen_a, drop_last=True))
+    assert [len(batch) for batch, _ in batches] == [4, 4]
+
+    expected_order = torch.randperm(len(indices), generator=gen_b).numpy()[:8]
+    expected_idx = indices[expected_order]
+    expected_rows = np.stack([transform(mm[i], mean, scale) for i in expected_idx])
+    actual_rows = torch.cat([batch for batch, _ in batches]).numpy()
+    actual_labels = torch.cat([labels for _, labels in batches]).numpy()
+    np.testing.assert_allclose(actual_rows, expected_rows, atol=1e-7)
+    np.testing.assert_array_equal(actual_labels, y[expected_idx].astype(np.float32))
+
+
+def test_cosine_scheduler_and_grad_clip_preserve_frozen_bundle_compat(ember, tmp_path):
+    trial = Trial(
+        hidden=(16, 8),
+        dropout=0.1,
+        learning_rate=0.002,
+        batch_size=16,
+        epochs=3,
+        optimizer="adamw",
+        weight_decay=0.01,
+        lr_scheduler="cosine",
+        grad_clip=1.0,
+    )
+    out = tmp_path / "cosine_run"
+    report = tune_baseline(ember, out, trials=(trial,), log_mlflow=False)
+    assert report["status"] == "blocked_subset"
+    assert report["selected_config"]["lr_scheduler"] == "cosine"
+    assert report["selected_config"]["grad_clip"] == 1.0
+    assert len(report["trials"][0]["history"]) == 3
+    bundle = FrozenBaseline(out, require_frozen=False)
+    rows = np.load(ember / "val_X.npy", allow_pickle=False)[:2]
+    out_pred = bundle.predict(
+        rows,
+        representation="raw",
+        preprocessing_id=report["preprocessing_sha256"],
+        schema_id=report["feature_schema_sha256"],
+    )
+    assert len(out_pred["predictions"]) == 2

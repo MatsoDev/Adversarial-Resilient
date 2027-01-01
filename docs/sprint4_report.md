@@ -3,6 +3,46 @@
 **Date:** 2026-11-11. Scope: [Sprint 4](sprint4.md), grounded in the original
 tune/freeze milestone and approved early feature prediction delivery.
 
+## Phase 1 closure M1 attempt — 2026-12-31
+
+After regenerating the full local EMBER2018 processed arrays (`510,000` train /
+`90,000` validation / `200,000` official test; `--verify-only` passed on all 14
+artifacts with `subset=False`), a four-trial, eight-epoch CPU AdamW + cosine
+schedule search (`batch_size=512`, `grad_clip=1.0`, `seed=42`, `--threads 4`)
+was executed using [the predeclared CPU search config](results/sprint4_cpu_search_config.json).
+Unmodified generated evidence: [local CPU Attempt 1 report](results/sprint4_m1_attempt.json).
+
+| Trial | Architecture | LR | Weight decay | Dropout | Best epoch | Selection accuracy | Selection NLL | Selection ROC-AUC |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | MLP 1024/512/256 | 0.0005 | 0.010 | 0.25 | 1 | 90.7800% | 0.27324 | 0.97004 |
+| 1 | MLP 1024/512/128 | 0.0003 | 0.020 | 0.30 | 1 | 90.9067% | 0.25878 | 0.97083 |
+| 2 | MLP 768/384/192 | 0.0005 | 0.005 | 0.20 | 1 | 91.1933% | 0.26511 | 0.97116 |
+| 3 | MLP 512/256/128 | 0.0008 | 0.010 | 0.25 | 4 | 92.7067% | 0.26240 | 0.97290 |
+
+Under the locked deterministic selection rule (`minimum selection NLL; first trial wins ties`),
+Trial 1 (`epoch=1`, selection NLL `0.25878`) won selection over Trial 3
+(which reached **92.7067%** selection accuracy and **0.97290** ROC-AUC at epoch 4
+with selection NLL `0.26240`). Independent temperature calibration (`T=1.36547`
+on 22,500 calibration rows, improving calibration NLL `0.25311 -> 0.23972` and
+Brier score `0.07115 -> 0.07032`) yielded the following results on the 22,500
+operating-validation rows:
+
+- **Status:** `blocked_validation_accuracy` (M1 freeze gate `>= 93.0000%` strictly untouched; `models/sprint4/baseline_v1` was not frozen and the completed candidate bundle was retained at ignored `models/sprint4/cpu_candidate_v1/`).
+- **Default threshold (`0.5`) operating-validation metrics:** accuracy **90.9467%** (`0.909467`), ROC-AUC **0.97102** (`0.971023`), F1 **0.92657**, precision **96.3849%**, recall **89.2059%**, FPR **5.9550%**, FNR **10.7941%**, confusion matrix `[[7612, 482], [1555, 12851]]`.
+- **95%-TPR operating threshold (`0.172113`):** accuracy **89.9244%**, recall **95.0021%**, FPR **19.1129%**, confusion matrix `[[6547, 1547], [720, 13686]]`.
+- **Official 200k test split:** **UNOPENED** (`test_evaluated: false`, `test_metrics: null`).
+
+A second focused CPU search (`Attempt 2`) was cancelled before completion and
+M1 retries were capped per owner/user directive (`2027-01-01T00:40:28Z`), keeping
+the 93.0000% validation and test accuracy gates strictly untouched and recording
+M1 honestly as `blocked_validation_accuracy` with the official 200k test split
+unopened. Across all measured runs, the highest full-data operating-validation
+accuracy remains **92.5778%** (`0.97093` ROC-AUC) from the prior
+`owner-baseline-run-01` run documented in [the Sprint 6 report](sprint6_report.md#baseline-training-follow-up--2026-11-21),
+while local CPU Attempt 1 recorded **90.9467%** operating-validation accuracy
+(`0.97102` ROC-AUC) on the NLL-selected Trial 1 and **92.7067%** selection
+accuracy (`0.97290` ROC-AUC) on Trial 3.
+
 ## Measured follow-up — 2026-11-14
 
 The full six-configuration, three-epoch search completed on the local Windows

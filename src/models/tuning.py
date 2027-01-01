@@ -20,7 +20,6 @@ from scipy.special import expit
 from sklearn.metrics import brier_score_loss, log_loss
 from sklearn.preprocessing import StandardScaler
 from torch import nn
-from torch.utils.data import DataLoader, Dataset
 
 from src.config import MLRUNS_DIR, ROOT, SEED
 from src.data import load_ember
@@ -48,6 +47,8 @@ class Trial:
     epochs: int = 10
     optimizer: str = "adam"
     weight_decay: float = 0.0
+    lr_scheduler: str = "none"
+    grad_clip: float | None = None
 
     def validate(self):
         if (
@@ -56,6 +57,10 @@ class Trial:
             or not 0 <= self.weight_decay <= 1
         ):
             raise ValueError("Invalid optimizer/weight decay")
+        if self.lr_scheduler not in {"none", "cosine"}:
+            raise ValueError("Invalid learning rate scheduler")
+        if self.grad_clip is not None and (not np.isfinite(self.grad_clip) or self.grad_clip <= 0):
+            raise ValueError("Invalid gradient clip")
         if self.architecture not in {"mlp", "cnn"}:
             raise ValueError("Unknown architecture")
         if not self.hidden or min(self.hidden) < 1 or max(self.hidden) > 2048:
@@ -102,16 +107,28 @@ def probability_metrics(y, logits, temperature):
     }
 
 
-class _Rows(Dataset):
-    def __init__(self, X, y, indices, mean, scale):
-        self.X, self.y, self.indices, self.mean, self.scale = X, y, indices, mean, scale
-
-    def __len__(self):
-        return len(self.indices)
-
-    def __getitem__(self, i):
-        index = self.indices[i]
-        return transform(self.X[index], self.mean, self.scale), np.float32(self.y[index])
+def _iter_minibatches(
+    X,
+    y,
+    indices,
+    mean,
+    scale,
+    batch_size: int,
+    generator: torch.Generator,
+    *,
+    drop_last: bool = False,
+    pin_memory: bool = False,
+):
+    order = torch.randperm(len(indices), generator=generator).numpy()
+    limit = len(order) - (len(order) % batch_size if drop_last else 0)
+    for start in range(0, limit, batch_size):
+        batch_indices = indices[order[start : start + batch_size]]
+        batch = torch.from_numpy(transform(X[batch_indices], mean, scale))
+        labels = torch.from_numpy(np.asarray(y[batch_indices], dtype=np.float32))
+        if pin_memory:
+            batch = batch.pin_memory()
+            labels = labels.pin_memory()
+        yield batch, labels
 
 
 def logits_for(model, X, indices, mean, scale):
@@ -140,29 +157,43 @@ def _fit(
     optimizer = optimizer_class(
         model.parameters(), lr=trial.learning_rate, weight_decay=trial.weight_decay
     )
-    loader = DataLoader(
-        _Rows(X, y, train_indices, mean, scale),
-        batch_size=trial.batch_size,
-        shuffle=True,
-        drop_last=len(train_indices) % trial.batch_size == 1,
-        generator=torch.Generator().manual_seed(seed),
-        pin_memory=device == "cuda",
+    scheduler = (
+        torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=trial.epochs)
+        if trial.lr_scheduler == "cosine"
+        else None
     )
+    generator = torch.Generator().manual_seed(seed)
+    drop_last = len(train_indices) % trial.batch_size == 1
+    pin_memory = device == "cuda"
     best_loss, best_state, best_epoch = float("inf"), None, None
     history = []
     for epoch in range(trial.epochs):
         model.train()
         total, count = 0.0, 0
-        for batch, labels in loader:
+        for batch, labels in _iter_minibatches(
+            X,
+            y,
+            train_indices,
+            mean,
+            scale,
+            trial.batch_size,
+            generator,
+            drop_last=drop_last,
+            pin_memory=pin_memory,
+        ):
             batch, labels = batch.to(device), labels.to(device)
             optimizer.zero_grad()
             loss = nn.functional.binary_cross_entropy_with_logits(model(batch), labels)
             if not torch.isfinite(loss):
                 raise ValueError("Nonfinite training loss")
             loss.backward()
+            if trial.grad_clip is not None:
+                nn.utils.clip_grad_norm_(model.parameters(), trial.grad_clip)
             optimizer.step()
             total += loss.item() * len(labels)
             count += len(labels)
+        if scheduler is not None:
+            scheduler.step()
         logits = logits_for(model, val_X, selection, mean, scale)
         val_loss = float(np.mean(np.logaddexp(0, logits) - val_y[selection] * logits))
         history.append({"epoch": epoch + 1, "train_loss": total / count, "selection_nll": val_loss})
