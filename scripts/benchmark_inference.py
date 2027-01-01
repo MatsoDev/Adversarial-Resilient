@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import argparse
 import platform
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 import torch
@@ -95,11 +99,12 @@ def run_benchmark(
     report: dict[str, Any] = {
         "schema_version": 1,
         "sprint": 13,
-        "release": "v0.13.0",
+        "release": "v1.0.0",
         "evidence_stage": "candidate_exploratory",
         "baseline_frozen": False,
         "m1_status": (
-            "M1 blocked at 92.5778% GPU / 90.9467% CPU < 93%; official test unopened. "
+            "M1 blocked at 92.5778% unarchived owner-host GPU / 92.18% extended / "
+            "91.4311% committed GPU / 90.9467% CPU < 93%; official test unopened. "
             "Benchmarks below measure local candidate/exploratory bundles only."
         ),
         "generated_at": datetime.now(UTC).isoformat(),

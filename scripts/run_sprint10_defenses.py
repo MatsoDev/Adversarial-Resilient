@@ -8,9 +8,9 @@ Builds and evaluates:
    with explicit hard majority voting vs soft-mean probability outputs and 3x3
    intra-ensemble transferability matrices (both policy-constrained and diagnostic
    unconstrained ``linf_box``).
-2. Papernot-style defensive distillation (teacher -> student ``TabularMLP``,
-   trained at ``T=20.0``, evaluated at ``T=1.0``) with explicit CW-L2 and
-   gradient-masking diagnostics.
+2. Defensive distillation (teacher trained at ``T=1.0`` -> student ``TabularMLP``
+   trained on soft targets at ``T=20.0``, evaluated at ``T=1.0``) with explicit
+   CW-L2 and gradient-masking diagnostics.
 
 Usage:
     .venv/bin/python -m scripts.run_sprint10_defenses
@@ -23,9 +23,13 @@ from __future__ import annotations
 
 import argparse
 import logging
+import sys
 import time
 from pathlib import Path
 from typing import Any
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 import torch
@@ -70,6 +74,7 @@ from src.defenses.protocol import (
     load_locked_cohort,
     load_reviewed_policy,
     run_linf_stress_check,
+    verify_ember_splits_manifest,
 )
 from src.evaluation.defense_results import validate_defense_report
 from src.models.frozen import FrozenBaseline, transform
@@ -371,6 +376,9 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError("Manifest mismatch between baseline and locked cohort")
 
     logger.info("Loading EMBER train/val arrays (memory-mapped)")
+    verify_ember_splits_manifest(
+        data_dir, ("train", "val"), expected_manifest_sha256=baseline.record["manifest_sha256"]
+    )
     train_ds = load_ember("train", root=data_dir, mmap_mode="r")
     val_ds = load_ember("val", root=data_dir, mmap_mode="r")
     _, _, operating_pool = validation_partitions(val_ds.y, baseline.record["seed"])

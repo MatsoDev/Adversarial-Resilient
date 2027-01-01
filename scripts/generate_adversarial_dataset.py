@@ -60,7 +60,8 @@ def main(argv=None) -> int:
     )
     parser.add_argument(
         "--candidate-reason",
-        default="Sprint 8 P1-04 candidate/exploratory adversarial dataset on operating validation (M1 blocked < 93%)",
+        default="",
+        help="Explicit reason required when --allow-candidate is set",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)

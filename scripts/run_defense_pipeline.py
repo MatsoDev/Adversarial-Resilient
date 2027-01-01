@@ -17,6 +17,9 @@ import time
 from pathlib import Path
 from typing import Any
 
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import numpy as np
 import torch
 from src.attacks.runner import AttackConfig, BinaryLogits, generate, library_version
@@ -41,6 +44,7 @@ from src.defenses.protocol import (
     load_locked_cohort,
     load_reviewed_policy,
     run_linf_stress_check,
+    verify_ember_splits_manifest,
 )
 from src.evaluation.defense_results import validate_defense_report
 from src.models.frozen import FrozenBaseline, transform
@@ -327,6 +331,9 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
 
     logger.info(
         "Loading EMBER train split (stratified %d rows, seed=%d)", args.train_rows, args.seed
+    )
+    verify_ember_splits_manifest(
+        data_dir, ("train", "val"), expected_manifest_sha256=baseline.record["manifest_sha256"]
     )
     train_ds = load_ember("train", root=data_dir, mmap_mode="r")
     val_ds = load_ember("val", root=data_dir, mmap_mode="r")

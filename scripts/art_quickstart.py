@@ -181,7 +181,8 @@ def run_demo(args: argparse.Namespace, output_dir: Path | None = None) -> dict:
     `mlruns/`). Tests pass `output_dir` (e.g. pytest `tmp_path`) so synthetic
     runs never overwrite the committed demo artifacts.
     """
-    ensure_dirs()
+    if output_dir is None:
+        ensure_dirs()
     set_seed(args.seed)
 
     results_dir = output_dir / "results" if output_dir else RESULTS_DIR
@@ -341,18 +342,18 @@ def cleverhans_check(model, x_np, y_np, eps: float) -> dict:
         return {"skipped": True, "reason": str(e)}
     model.eval()
     out: dict = {}
-    with _torch.no_grad():
-        xb = _torch.from_numpy(x_np)
-        for name, fn in [
-            ("fgsm", lambda: fast_gradient_method(model, xb, eps, _np.inf)),
-            ("pgd", lambda: projected_gradient_descent(model, xb, eps, 0.05, 10, _np.inf)),
-        ]:
-            try:
-                xa = fn().numpy()
+    xb = _torch.from_numpy(x_np)
+    for name, fn in [
+        ("fgsm", lambda: fast_gradient_method(model, xb, eps, _np.inf)),
+        ("pgd", lambda: projected_gradient_descent(model, xb, eps, 0.05, 10, _np.inf)),
+    ]:
+        try:
+            xa = fn().detach().numpy()
+            with _torch.no_grad():
                 pred = model(_torch.from_numpy(xa)).argmax(1).numpy()
-                out[name] = {"adv_accuracy": float((pred == y_np).mean())}
-            except Exception as e:
-                out[name] = {"failed": True, "error": str(e)}
+            out[name] = {"adv_accuracy": float((pred == y_np).mean())}
+        except Exception as e:
+            out[name] = {"failed": True, "error": str(e)}
     return out
 
 

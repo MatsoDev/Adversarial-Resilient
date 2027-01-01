@@ -28,6 +28,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
+from pathlib import Path
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import logging
 import shutil
 import time
@@ -65,6 +70,7 @@ from src.defenses.protocol import (
     load_locked_cohort,
     load_reviewed_policy,
     predict_probabilities,
+    verify_ember_splits_manifest,
 )
 from src.defenses.sanitizer import InputSanitizer, SanitizerConfig
 from src.evaluation.attacks import attack_metrics
@@ -417,6 +423,9 @@ def run_sprint11_pipeline(
 
     logger.info(
         "Loading EMBER2018 train split lazily (memory-mapped) for sanitizer & detector fitting"
+    )
+    verify_ember_splits_manifest(
+        data_dir, ("train",), expected_manifest_sha256=baseline.record["manifest_sha256"]
     )
     train_ds = load_ember("train", root=data_dir, mmap_mode="r")
     X_train_all, y_train_all = train_ds.X, train_ds.y
@@ -1163,10 +1172,24 @@ def main() -> None:
     parser.add_argument("--dae-epochs", type=int, default=4)
     parser.add_argument("--target-fpr", type=float, default=0.05)
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--models-out", type=Path, default=SPRINT11_MODELS_DIR)
+    parser.add_argument(
+        "--report-out",
+        type=Path,
+        default=RESULTS_DIR / "defense_sprint11_sanitizer_detector.json",
+    )
+    parser.add_argument(
+        "--figure-out",
+        type=Path,
+        default=FIGURES_DIR / "sprint11_detector_roc.png",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     report = run_sprint11_pipeline(
+        output_models_dir=args.models_out,
+        report_path=args.report_out,
+        figure_path=args.figure_out,
         sanitizer_train_rows=args.sanitizer_train_rows,
         det_train_per_class=args.det_train_rows,
         det_cal_per_class=args.det_cal_rows,

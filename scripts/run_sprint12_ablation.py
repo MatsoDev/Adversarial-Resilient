@@ -26,10 +26,14 @@ from __future__ import annotations
 import argparse
 import logging
 import platform
+import sys
 import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 import torch
@@ -91,8 +95,22 @@ def _masked_policy_pgd(
     step_size: float = 0.01,
     temperature: float = 1.0,
     sanitizer: InputSanitizer | None = None,
+    policy: Any | None = None,
+    original_raw: np.ndarray | None = None,
+    mean: np.ndarray | None = None,
+    scale: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Fast batched 18-feature scalar-policy PGD-10 (with optional BPDA)."""
+    """Fast batched 18-feature scalar-policy PGD-10 (with optional BPDA).
+
+    When ``policy``, ``original_raw``, ``mean``, and ``scale`` are supplied,
+    every iteration projects through ``FeaturePolicy.project()`` to enforce
+    ``integer``, ``nondecreasing``, ``max_increase``, and immutable-coordinate
+    invariants (note: committed Sprint 12 JSON predates this enforcement and is
+    documented as continuous 18-feature box relaxation under Gate A2).
+    """
+    proj_args = (policy, original_raw, mean, scale)
+    if any(v is not None for v in proj_args) and any(v is None for v in proj_args):
+        raise ValueError("policy, original_raw, mean, and scale must all be provided together")
     criterion = nn.BCEWithLogitsLoss()
     was_training = model.training
     model.eval()
@@ -110,6 +128,15 @@ def _masked_policy_pgd(
             x = x.detach() + step
             delta = torch.clamp(x - x0, -epsilon, epsilon) * mask
             x = torch.clamp(x0 + delta, min=low, max=high)
+            if policy is not None:
+                projected = policy.project(
+                    x.detach().numpy(),
+                    original_raw,
+                    mean,
+                    scale,
+                    epsilon=epsilon,
+                )
+                x = torch.from_numpy(np.asarray(projected, dtype=np.float32))
             # Keep immutable coordinates bit-identical to x0.
             x = torch.where(mask > 0.5, x, x0)
         return x.detach().numpy().astype(np.float32)
@@ -577,6 +604,10 @@ def run_ablation(
         epsilon=0.10,
         steps=10,
         temperature=base_temp,
+        policy=policy,
+        original_raw=cohort.X_raw,
+        mean=baseline.mean,
+        scale=baseline.scale,
     )
     X_base_cw = _logit_cw_l2_attack(base_model, X_clean, y, steps=40, max_linf=0.10)
 
@@ -598,6 +629,10 @@ def run_ablation(
         epsilon=0.10,
         steps=10,
         temperature=h_temp,
+        policy=policy,
+        original_raw=cohort.X_raw,
+        mean=baseline.mean,
+        scale=baseline.scale,
     )
     X_hard_cw = _logit_cw_l2_attack(hardened_model, X_clean, y, steps=40, max_linf=0.10)
 
@@ -619,6 +654,10 @@ def run_ablation(
         epsilon=0.10,
         steps=10,
         temperature=s_temp,
+        policy=policy,
+        original_raw=cohort.X_raw,
+        mean=baseline.mean,
+        scale=baseline.scale,
     )
     X_stud_cw = _logit_cw_l2_attack(student_model, X_clean, y, steps=40, max_linf=0.10)
 
@@ -644,6 +683,10 @@ def run_ablation(
         steps=10,
         temperature=base_temp,
         sanitizer=sanitizer_nodae,
+        policy=policy,
+        original_raw=cohort.X_raw,
+        mean=baseline.mean,
+        scale=baseline.scale,
     )
     X_base_nodae_bpda_cw = _logit_cw_l2_attack(
         base_model, X_clean, y, steps=40, max_linf=0.10, sanitizer=sanitizer_nodae
@@ -670,6 +713,10 @@ def run_ablation(
         steps=10,
         temperature=h_temp,
         sanitizer=sanitizer_nodae,
+        policy=policy,
+        original_raw=cohort.X_raw,
+        mean=baseline.mean,
+        scale=baseline.scale,
     )
     X_hard_nodae_bpda_cw = _logit_cw_l2_attack(
         hardened_model, X_clean, y, steps=40, max_linf=0.10, sanitizer=sanitizer_nodae
@@ -696,6 +743,10 @@ def run_ablation(
         steps=10,
         temperature=h_temp,
         sanitizer=sanitizer_full,
+        policy=policy,
+        original_raw=cohort.X_raw,
+        mean=baseline.mean,
+        scale=baseline.scale,
     )
     X_hard_full_bpda_cw = _logit_cw_l2_attack(
         hardened_model, X_clean, y, steps=40, max_linf=0.10, sanitizer=sanitizer_full
@@ -1294,6 +1345,44 @@ def run_ablation(
             X_clean, sanitizer_full.transform(X_clean)
         ),
     }
+    detector_eval_rows = []
+    for det_id, det_attack, det_cat, det_adv in (
+        (
+            "det_full_stacked_nodae_bpda",
+            "BPDA-PGD-10 (no-DAE, hardened)",
+            "adaptive_sanitizer_aware",
+            X_hard_nodae_bpda,
+        ),
+        (
+            "det_full_stacked_dae_bpda",
+            "BPDA-PGD-10 (+DAE, hardened)",
+            "adaptive_sanitizer_aware",
+            X_hard_full_bpda,
+        ),
+        (
+            "det_hardened_cw_l2_logit",
+            "CW-L2 logit-margin (hardened)",
+            "unseen_attack_family",
+            X_hard_cw,
+        ),
+        (
+            "det_policy_pgd10_hardened",
+            "18-feat policy PGD-10 (hardened)",
+            "policy_scalar_18feat",
+            X_hard_policy_pgd10,
+        ),
+    ):
+        det_metrics = detector.evaluate(X_clean, det_adv, sanitizer=sanitizer_full)
+        detector_eval_rows.append(
+            {
+                "id": det_id,
+                "attack": det_attack,
+                "category": det_cat,
+                "roc_auc": float(det_metrics["roc_auc"]),
+                "tpr": float(det_metrics["tpr"]),
+                "fpr": float(det_metrics["fpr"]),
+            }
+        )
     report["detector"] = {
         "version": detector_meta.get("detector_version", detector.version),
         "feature_mode": detector.config.feature_mode,
@@ -1303,70 +1392,7 @@ def run_ablation(
         "calibration_fpr": detector.calibration_fpr,
         "calibration_tpr": detector.calibration_tpr,
         "advisory": DETECTOR_ADVISORY,
-        "evaluations": [
-            {
-                "id": "det_full_stacked_nodae_bpda",
-                "attack": "BPDA-PGD-10 (no-DAE, hardened)",
-                "category": "adaptive_sanitizer_aware",
-                "roc_auc": float(
-                    detector.evaluate(X_clean, X_hard_nodae_bpda, sanitizer=sanitizer_full)[
-                        "roc_auc"
-                    ]
-                ),
-                "tpr": float(
-                    detector.evaluate(X_clean, X_hard_nodae_bpda, sanitizer=sanitizer_full)["tpr"]
-                ),
-                "fpr": float(
-                    detector.evaluate(X_clean, X_hard_nodae_bpda, sanitizer=sanitizer_full)["fpr"]
-                ),
-            },
-            {
-                "id": "det_full_stacked_dae_bpda",
-                "attack": "BPDA-PGD-10 (+DAE, hardened)",
-                "category": "adaptive_sanitizer_aware",
-                "roc_auc": float(
-                    detector.evaluate(X_clean, X_hard_full_bpda, sanitizer=sanitizer_full)[
-                        "roc_auc"
-                    ]
-                ),
-                "tpr": float(
-                    detector.evaluate(X_clean, X_hard_full_bpda, sanitizer=sanitizer_full)["tpr"]
-                ),
-                "fpr": float(
-                    detector.evaluate(X_clean, X_hard_full_bpda, sanitizer=sanitizer_full)["fpr"]
-                ),
-            },
-            {
-                "id": "det_hardened_cw_l2_logit",
-                "attack": "CW-L2 logit-margin (hardened)",
-                "category": "unseen_attack_family",
-                "roc_auc": float(
-                    detector.evaluate(X_clean, X_hard_cw, sanitizer=sanitizer_full)["roc_auc"]
-                ),
-                "tpr": float(
-                    detector.evaluate(X_clean, X_hard_cw, sanitizer=sanitizer_full)["tpr"]
-                ),
-                "fpr": float(
-                    detector.evaluate(X_clean, X_hard_cw, sanitizer=sanitizer_full)["fpr"]
-                ),
-            },
-            {
-                "id": "det_policy_pgd10_hardened",
-                "attack": "18-feat policy PGD-10 (hardened)",
-                "category": "policy_scalar_18feat",
-                "roc_auc": float(
-                    detector.evaluate(X_clean, X_hard_policy_pgd10, sanitizer=sanitizer_full)[
-                        "roc_auc"
-                    ]
-                ),
-                "tpr": float(
-                    detector.evaluate(X_clean, X_hard_policy_pgd10, sanitizer=sanitizer_full)["tpr"]
-                ),
-                "fpr": float(
-                    detector.evaluate(X_clean, X_hard_policy_pgd10, sanitizer=sanitizer_full)["fpr"]
-                ),
-            },
-        ],
+        "evaluations": detector_eval_rows,
     }
     report["adaptive_bpda"] = adaptive_bpda_rows
     report["ablation"] = ablation_rows
