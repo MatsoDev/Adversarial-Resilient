@@ -40,6 +40,10 @@ def artifact_router(store: ArtifactStore) -> APIRouter:
     def attacks():
         return serve(store.attacks)
 
+    @router.get("/defenses")
+    def defenses():
+        return serve(store.defenses)
+
     @router.get("/transfers")
     def transfers():
         data = dict(serve(store.attacks))

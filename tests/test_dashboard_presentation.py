@@ -88,11 +88,17 @@ class NavigationParser(HTMLParser):
             self.primary = False
 
 
-@pytest.mark.parametrize("page", ["index", "attacks", "transfer", "research"])
+@pytest.mark.parametrize("page", ["index", "attacks", "transfer", "defenses", "research"])
 def test_primary_navigation_and_local_assets_are_consistent(page):
     parser = NavigationParser()
     parser.feed((WEB / f"{page}.html").read_text())
-    assert parser.links == ["index.html", "attacks.html", "transfer.html", "research.html"]
+    assert parser.links == [
+        "index.html",
+        "attacks.html",
+        "transfer.html",
+        "defenses.html",
+        "research.html",
+    ]
     assert parser.assets.index("theme.css") > parser.assets.index("styles.css")
     assert parser.assets.index("visuals.css") > parser.assets.index("theme.css")
     if page == "index":
@@ -105,7 +111,7 @@ def test_research_status_is_consistent_and_filters_are_grouped():
         "Exploratory, feature-space only · Real transfer pending · "
         "Frozen benchmark not yet accepted · Defenses planned"
     )
-    for page in ("index", "attacks", "transfer", "research"):
+    for page in ("index", "attacks", "transfer", "defenses", "research"):
         html = (WEB / f"{page}.html").read_text()
         assert (
             f'<div class="research-status"><strong>Research status</strong><span>{status}</span></div>'

@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 from src.config import DOCS_DIR
 from src.evaluation.attack_results import validate_attack_report
+from src.evaluation.defense_results import validate_defense_report
 
 DATASETS = ("ember2018", "cicids2017")
 REPORTS = {
@@ -32,6 +33,8 @@ REPORTS = {
     "sprint6": "sprint6_report.md",
     "sprint6-mappings": "sprint6_mappings.md",
     "phase1": "sprint8_phase1_report.md",
+    "phase2-protocol": "phase2_evaluation_protocol.md",
+    "sprint9": "sprint9_report.md",
     "ember-literature": "literature/anderson_2018_ember.md",
     "cicids-literature": "literature/sharafaldin_2018_cicids2017.md",
 }
@@ -47,6 +50,7 @@ FIGURES = (
     "data_cicids_per_file",
     "sprint7_accuracy_vs_eps",
     "sprint7_perturbation_norms",
+    "sprint9_adv_training",
 )
 LIMIT = 2 * 1024 * 1024
 RUN_RESPONSE_LIMIT = 4 * 1024 * 1024
@@ -198,6 +202,81 @@ class ArtifactStore:
             "attacks", "experiments", directory, (reference, transfer_reference), _load
         )
 
+    def defenses(self) -> dict:
+        """Bounded local listing of validated Phase 2 defense reports (Sprints 9-12)."""
+        directory = self.root / "results"
+
+        def _dir_sig() -> tuple:
+            entries: list[tuple[str, int, int]] = []
+            if directory.resolve().is_relative_to(self.root):
+                for path in sorted(directory.glob("defense_sprint*.json"), key=lambda p: p.name):
+                    try:
+                        info = path.stat()
+                        entries.append((path.name, info.st_mtime_ns, info.st_size))
+                    except OSError:
+                        entries.append((path.name, -1, -1))
+            return (tuple(entries),)
+
+        def _load() -> dict:
+            reports, unavailable, total, truncated = [], 0, 0, False
+            paths = (
+                heapq.nlargest(
+                    MAX_BATCHES + 1,
+                    directory.glob("defense_sprint*.json"),
+                    key=lambda p: p.name,
+                )
+                if directory.resolve().is_relative_to(self.root)
+                else []
+            )
+            seen: set[str] = set()
+            for path in paths[:MAX_BATCHES]:
+                relative = path.relative_to(self.root).as_posix()
+                try:
+                    report = validate_defense_report(self.json(relative))
+                    identity = report["report_id"]
+                    if identity in seen:
+                        continue
+                    size = len(json.dumps(report, allow_nan=False).encode("utf-8"))
+                    if total + size > RUN_RESPONSE_LIMIT - 512:
+                        truncated = True
+                        break
+                    reports.append(report)
+                    seen.add(identity)
+                    total += size
+                except (
+                    ArtifactUnavailable,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                    OverflowError,
+                    RecursionError,
+                ):
+                    unavailable += 1
+            return {
+                "schema_version": 1,
+                "defenses": reports,
+                "status": "completed" if reports else "pending",
+                "pending_reason": (
+                    "Requires completed Phase 2 defense evaluation reports under "
+                    "docs/results/defense_sprint*.json matching protocol schema v1."
+                ),
+                "unavailable_reports": unavailable,
+                "truncated": len(paths) > MAX_BATCHES or truncated,
+            }
+
+        signature = _dir_sig()
+        now = time.monotonic()
+        with self._cache_lock:
+            cached = self._cache.get("defenses")
+            if cached is not None:
+                expires_at, cached_sig, payload = cached
+                if now < expires_at and cached_sig == signature:
+                    return {**payload, "defenses": list(payload["defenses"])}
+        payload = _load()
+        with self._cache_lock:
+            self._cache["defenses"] = (time.monotonic() + CACHE_TTL_SECONDS, signature, payload)
+        return {**payload, "defenses": list(payload["defenses"])}
+
     def read(self, relative: str, limit: int = LIMIT) -> bytes:
         try:
             path = (self.root / relative).resolve()
@@ -346,8 +425,11 @@ class ArtifactStore:
         """Compute live research-maturity flags from recorded artifacts only."""
         attack_data = self.attacks()
         experiments = attack_data["experiments"]
+        defense_data = self.defenses()
         transfer_count = sum(1 for report in experiments if "transfer_source" in report["identity"])
-        defense_count = sum(1 for report in experiments if report.get("defense"))
+        defense_count = len(defense_data["defenses"]) + sum(
+            1 for report in experiments if report.get("defense")
+        )
         frozen_count = sum(
             1 for report in experiments if report.get("experiment_stage") == "frozen_baseline"
         )

@@ -49,10 +49,16 @@ def test_dashboard_html_and_assets_keep_separate_csp():
     research = client.get("/dashboard/research.html")
     assert 'id="prediction-rows"' in research.text
     assert 'id="prediction-token" type="password"' in research.text
-    for html in (page.text, research.text, client.get("/dashboard/attacks.html").text):
+    for html in (
+        page.text,
+        research.text,
+        client.get("/dashboard/attacks.html").text,
+        client.get("/dashboard/defenses.html").text,
+    ):
         assert re.search(r'src="release\.js\?v=[0-9a-f]{8}"', html)
         assert re.search(r'src="locale\.js\?v=[0-9a-f]{8}"', html)
         assert "data-release" in html
+        assert 'href="defenses.html"' in html
     for name in [
         "styles.css",
         "theme.css",
@@ -60,6 +66,8 @@ def test_dashboard_html_and_assets_keep_separate_csp():
         "prediction.js",
         "journey.js",
         "journey.css",
+        "defenses.js",
+        "defenses.css",
         "release.js",
     ]:
         assert client.get("/dashboard/" + name).status_code == 200
@@ -91,6 +99,7 @@ def test_dashboard_illustrations_serve_locally_without_changing_csp():
         "/dashboard/",
         "/dashboard/attacks.html",
         "/dashboard/transfer.html",
+        "/dashboard/defenses.html",
         "/dashboard/research.html",
     ):
         page = client.get(route)

@@ -1,0 +1,108 @@
+/* Phase 2 defense evaluation view. Tokens come from theme.css. */
+#defense-content { min-width: 0; }
+#defense-snapshot { display: block; width: 100%; max-width: 100%; margin-block: var(--space-2); }
+.defense-banner {
+  border-inline-start: 4px solid var(--status-exploratory, #b8502e);
+  background: var(--bg-surface, #fff);
+}
+.defense-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+.defense-kpi {
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-surface, #fff);
+}
+.defense-kpi-label {
+  display: block;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.defense-kpi-value {
+  display: block;
+  margin-block: var(--space-1);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.defense-kpi-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.defense-badge {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+.defense-badge-replayed { border-color: #6e655d; color: #4a443f; }
+.defense-badge-adaptive { border-color: #2c5e6b; color: #2c5e6b; }
+.defense-badge-heldout { border-color: #7d4e7a; color: #7d4e7a; }
+.defense-badge-stress { border-color: #b8502e; color: #b8502e; }
+.defense-protocol-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-2);
+}
+.defense-protocol-item {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--bg-page);
+}
+.defense-protocol-item dt {
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.defense-protocol-item dd {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.defense-note-list {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+.defense-figure {
+  margin: var(--space-3) 0 0;
+}
+.defense-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: #faf8f4;
+}
+.defense-figure figcaption {
+  margin-block-start: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.defense-training-history {
+  margin-block-start: var(--space-3);
+}
+.defense-delta-pos { color: #2c5e6b; font-weight: 700; }
+.defense-delta-neg { color: #b8502e; font-weight: 700; }

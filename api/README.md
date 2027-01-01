@@ -34,6 +34,7 @@ filesystem paths.
 | `GET` | `/v1/runs` | Validated Sprint 3 comparison runs and availability/truncation counts |
 | `GET` | `/v1/status` | Live artifact-driven research-maturity flags and summary strip text |
 | `GET` | `/v1/attacks` | Validated completed attack experiments; pending state without reports; never executes attacks |
+| `GET` | `/v1/defenses` | Validated Phase 2 defense reports (`docs/results/defense_sprint*.json`); pending state when empty |
 | `GET` | `/v1/transfers` | Same bounded envelope, filtered to validated transfer-bearing reports; pending without measurements |
 | `GET` | `/v1/threat-context` | Version-pinned SS-C reviewed mappings, four realism statuses and optional/domain/lab status; problem-space validity remains unestablished |
 | `GET` | `/v1/demo` | MNIST report, `dataset: "MNIST"`, `purpose: "tooling_demo"` |
@@ -65,10 +66,11 @@ Allowlisted IDs are defined in
 - Datasets: `ember2018`, `cicids2017`.
 - Reports: `ember2018`, `cicids2017`, `eda`, `threat-model`, `feasibility`,
   `sprint1`, `sprint2`, `sprint4`, `sprint6`, `sprint6-mappings`, `phase1`,
-  `ember-literature`, `cicids-literature`.
+  `phase2-protocol`, `sprint9`, `ember-literature`, `cicids-literature`.
 - Figures: `art_accuracy_vs_eps`, `art_samples`, `data_ember_appeared_by_label`,
   `data_ember_feature_groups`, `data_ember_label_counts`, `data_cicids_class_counts`,
-  `data_cicids_feature_histograms`, `data_cicids_inf_nan`, `data_cicids_per_file`.
+  `data_cicids_feature_histograms`, `data_cicids_inf_nan`, `data_cicids_per_file`,
+  `sprint7_accuracy_vs_eps`, `sprint7_perturbation_norms`, `sprint9_adv_training`.
 
 `/v1/datasets/{name}` returns `schema_version: 1`, `dataset`, `manifest`,
 `manifest_sha256`, `eda`, `eda_generated_at`, `local_verification` and an
