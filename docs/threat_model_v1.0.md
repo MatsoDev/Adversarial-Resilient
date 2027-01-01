@@ -1,11 +1,10 @@
 # Threat model v1.0 (Phase 1 closure — technical Security reviewed)
 
-**Status:** Reviewed by Security (SS-A / SS-C), **2026-12-31**. Promotes the
-historical Sprint 1 draft ([`threat_model_v0.1.md`](threat_model_v0.1.md)) to
-the Phase 1 closure baseline matching the implemented Sprint 1–8 architecture,
-pinned MITRE ATLAS / OWASP ML mappings, and reviewed scalar feature-space
-policy. See [the API reference](../api/README.md) and
-[security audit](security/SECURITY_AUDIT.md) for endpoint contracts and
+**Status:** Reviewed by Security (SS-A / SS-C), **2026-12-31**. Supersedes the
+historical Sprint 1 v0.1 draft as the Phase 1 closure baseline matching the
+implemented Sprint 1–8 architecture, pinned MITRE ATLAS / OWASP ML mappings,
+and reviewed scalar feature-space policy. See [the API reference](../api/README.md)
+and [security audit](security/SECURITY_AUDIT.md) for endpoint contracts and
 application-security verification.
 
 ## 1. System in scope
@@ -174,8 +173,7 @@ application-security verification.
 
 ## 9. Framework mappings (SS-C reviewed & pinned)
 
-All mappings use pinned authoritative sources verified in
-[`sprint6_mappings.md`](sprint6_mappings.md) and served at
+All mappings use pinned authoritative sources served at
 `GET /v1/threat-context` (`id: "sprint8-reviewed-v1"`):
 
 - **MITRE ATLAS v5.6.0**
@@ -235,8 +233,7 @@ All mappings use pinned authoritative sources verified in
 4. **Acceptable clean-accuracy drop for hardening?**
    **Resolved (Phase 2 Sprint 9 gate placeholder):** No Phase 2 defense may
    claim improvement by trading away clean performance silently. Under the
-   Sprint 9 locked evaluation protocol (`docs/project_plan.md` § Evaluation
-   protocol and [`sprint8_defense_workshop.md`](sprint8_defense_workshop.md)),
+   Sprint 9 locked evaluation protocol ([`phase2_evaluation_protocol.md`](phase2_evaluation_protocol.md)),
    all Phase 2 defenses (`hardened_v1`, ensemble, distillation, sanitizer,
    detector, full 5-stage pipeline) must be evaluated on identical cohorts/splits
    reporting clean accuracy, false-positive rate (FPR), and adaptive +

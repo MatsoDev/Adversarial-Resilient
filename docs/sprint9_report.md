@@ -6,7 +6,7 @@
 
 ## Summary of Deliverables
 
-1. **Locked Phase 2 Evaluation Protocol:** [`docs/phase2_evaluation_protocol.md`](phase2_evaluation_protocol.md) and reusable `src/defenses/protocol.py` locking the 5 rules from [`docs/project_plan.md`](project_plan.md) for Sprints 9–12, including `assert_no_cohort_leakage()`, unified classification/paired/directional metrics, and schema-v1 report building.
+1. **Locked Phase 2 Evaluation Protocol:** [`docs/phase2_evaluation_protocol.md`](phase2_evaluation_protocol.md) and reusable `src/defenses/protocol.py` locking the 5 rules for Sprints 9–12, including `assert_no_cohort_leakage()`, unified classification/paired/directional metrics, and schema-v1 report building.
 2. **Madry-Style Adversarial Training:** `src/defenses/adversarial_training.py` providing batched PyTorch PGD (`pgd_batch`, supporting both `policy_scalar` mask/bounds projection and `linf_box` standardized L∞ ball projection), `AdversarialTrainer` (`fit()` / `defend()` / `save_bundle()`), and SHA-256-verified `load_hardened_bundle()`.
 3. **One-Command Pipeline:** `scripts/run_defense_pipeline.py` runs train → replayed Phase 1 attacks → adaptive ART FGSM/PGD → held-out CW-L2 → diagnostic unconstrained L∞ stress check → schema validation → JSON + PNG output in one command (`192.17s` total CPU runtime).
 4. **Schema Validator, API & Dashboard:** Torch-free `src/evaluation/defense_results.py`, `ArtifactStore.defenses()` in `src/evaluation/artifacts.py`, `GET /v1/defenses` in `api/artifacts.py`, and CSP-safe bilingual `/dashboard/defenses.html` (`defenses.js`, `defenses.css`, nav links on all dashboard pages, and EN/AR keys in `locale.js`).

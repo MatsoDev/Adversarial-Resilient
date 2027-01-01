@@ -11,7 +11,7 @@
 - **Key points:** Project title, Pharos University in Alexandria (2026–2027), 9-member cross-disciplinary structure (AI, DS, 2 CS, SS-A/B/C), M6/M7 defense scope.
 - **Visual:** Repository logo (`dashboard/web/arsm-logo.png`) + clean team badge bar.
 - **Speaker:** SS-C (Lead)
-- **Source:** [`../thesis/README.md`](../thesis/README.md), [`../project_plan.md`](../project_plan.md)
+- **Source:** [`../thesis/README.md`](../thesis/README.md)
 
 ### Slide 2 — Why Adversarial Malware Detection Matters
 - **Key points:** Static ML malware detectors generalize beyond signatures, yet small input perturbations flip verdicts (`91.41% → 5.47%` under unconstrained `PGD-10`, `ε=0.10`). Two industry pitfalls: (1) non-adaptive/gradient-masked benchmarks, (2) claiming feature edits equal working malware.
@@ -29,13 +29,13 @@
 - **Key points:** Assets `A1–A5`, white-box (`AML.T0043.000`) vs. zero-query transfer (`AML.T0043.002`) vs. excluded HSJ/ZOO (`AML.T0043.001`). OWASP `ML01:2023` (excluded `ML07:2023`). `AML.T0015` applies strictly to `malware_evasion` subset (`y=1→0`).
 - **Visual:** Compact trust-boundary + ATLAS/OWASP ID matrix.
 - **Speaker:** SS-C
-- **Source:** [`../threat_model_v1.0.md`](../threat_model_v1.0.md), [`../sprint6_mappings.md`](../sprint6_mappings.md)
+- **Source:** [`../threat_model_v1.0.md`](../threat_model_v1.0.md), [`../security/final_threat_analysis.md`](../security/final_threat_analysis.md)
 
 ### Slide 5 — Dataset: Clean-Room EMBER2018 v2 Pipeline
 - **Key points:** `1,000,000` records, `2,381` static PE features, clean-room vectorizer (AGPL `elastic/ember` not vendored), `signed-log1p-standardize-v1` (max `|z|` `158.6M → 392.06`, rows `>1,000`: `21 → 0`), latest-15% chronological split (`510k` train / `90k` val / `200k` official test **unopened**), SHA-256 manifest (`14` artifacts verified).
 - **Visual:** [`../figures/data_ember_appeared_by_label.png`](../figures/data_ember_appeared_by_label.png)
 - **Speaker:** DS
-- **Source:** [`../data_cards/ember2018.md`](../data_cards/ember2018.md), [`../sprint2_report.md`](../sprint2_report.md), [`../sprint4_report.md`](../sprint4_report.md)
+- **Source:** [`../data_cards/ember2018.md`](../data_cards/ember2018.md), [`../data/README.md`](../data/README.md), [`../model_cards/baseline_candidate.md`](../model_cards/baseline_candidate.md)
 
 ### Slide 6 — Locked Phase 2 Protocol & Feature Policy
 - **Key points:** `phase2-ember2018-val256-v1`: 5 locked rules, identical `256`-row operating-validation cohort (`92` benign / `164` malicious, `seed=42`, `cohort_indices_sha256: 44f3192eb8c7...`), `assert_no_cohort_leakage()`. **18-feature SS-reviewed scalar policy** vs. clearly separated **2,381-feature `linf_box` diagnostic probe**.
@@ -47,13 +47,13 @@
 - **Key points:** Sprint 3 10k-row baselines (`RF 84.74%`, `MLP 81.56%`). Sprint 4+ full `510k` searches: **`92.5778%`** best GPU (`owner-baseline-run-01`), **`90.9467%`** local CPU (`cpu_candidate_v1`, NLL-selected Trial 1; Trial 3 hit `92.7067%` selection acc). **Gate strictly enforced: M1 BLOCKED (`<93%`); 200k official test UNOPENED.**
 - **Visual:** Bar chart/table comparing all 5 full-data runs against the dashed `93.0%` gate line.
 - **Speaker:** AI
-- **Source:** [`../sprint3_report.md`](../sprint3_report.md), [`../sprint4_report.md`](../sprint4_report.md), [`../sprint6_report.md`](../sprint6_report.md)
+- **Source:** [`../results/baseline_reference.json`](../results/baseline_reference.json), [`../results/sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json), [`../model_cards/baseline_candidate.md`](../model_cards/baseline_candidate.md)
 
 ### Slide 8 — Phase 1 White-Box Attacks & CleverHans Cross-Check
 - **Key points:** 21 ART configurations (`FGSM`, `PGD`, post-projected `CW-L2`) on 128-row cohort under single-feature `general.size` (`+64 KiB`) probe: **`122/128` (`95.31%`) → `121/128` (`94.53%`)** (`1` boundary flip: row `50020`, `0.5021 → 0.4996`). **21/21 CleverHans cross-checks: `100%` agreement.**
-- **Visual:** [`../results/sprint7-cohort/cohort_example.png`](../results/sprint7-cohort/cohort_example.png)
+- **Visual:** [`../figures/dashboard/attack-comparison.png`](../figures/dashboard/attack-comparison.png)
 - **Speaker:** AI
-- **Source:** [`../sprint5_report.md`](../sprint5_report.md), [`../results/attack_reference.json`](../results/attack_reference.json)
+- **Source:** [`../sprint8_phase1_report.md`](../sprint8_phase1_report.md), [`../results/attack_reference.json`](../results/attack_reference.json)
 
 ### Slide 9 — Surrogate Transfer & Versioned Adversarial Dataset
 - **Key points:** `cpu_surrogate_v1` (`TabularCNN`, `73.62%` op-val) → `cpu_candidate_v1` (`TabularMLP`, `90.95%`): **`0/89`** source flips, **`0/119`** transferred target flips under 18-feature policy (vs. `1/119` white-box). Versioned `adversarial_ember_v1` (`n=256`, `6.1 MB`, manifest SHA-256 verified): `1/234` flip (`0.4274%` ASR) at `ε=0.10`.
@@ -92,7 +92,7 @@
 - **Source:** [`../comparison_report_v1.md`](../comparison_report_v1.md)
 
 ### Slide 15 — System Architecture, Hardening & Post-M5 Integrity
-- **Key points:** One-way dependency rules (`tests/test_architecture.py`), fail-closed `/predict`, `/upload`, `/detect` (`unavailable != clean`), SQLite `schema_migrations` (`0o600`), stdlib **`%PDF-1.4`** + formula-safe CSV export, centralized SHA-256 verification (`src/defenses/integrity.py`, `7f26982`), per-row `Unavailable` errors, legacy Streamlit isolated (`c54ceb4`).
+- **Key points:** One-way dependency rules (`tests/test_architecture.py`), fail-closed `/predict`, `/upload`, `/detect` (`unavailable != clean`), SQLite `schema_migrations` (`0o600`), stdlib **`%PDF-1.4`** + formula-safe CSV export, centralized SHA-256 verification (`src/defenses/integrity.py`), per-row `Unavailable` errors.
 - **Visual:** Mermaid architecture diagram from [`../thesis/chapter6_system_design.md`](../thesis/chapter6_system_design.md)
 - **Speaker:** CS-1
 - **Source:** [`../architecture.md`](../architecture.md), [`../sprint13_report.md`](../sprint13_report.md)
@@ -101,7 +101,7 @@
 - **Key points:** Plain HTML/CSS/JS EN/AR (RTL) dashboard, strict self-only CSP, zero inline scripts/styles. TorchScript parity **`max |Δ logit| = 0.0`**: `hardened_v1` b1 p50 **`0.9755 ms`** (`cpu_candidate_v1`: `1.0000 ms`; ONNX skipped). Docker Compose read-only `./models:/app/models:ro`, `cap_drop: ALL`, `pids_limit: 512`. CI: **`868 passed, 6 skipped`**, **`90.52%`** coverage, `15/15` JS tests, Playwright E2E green.
 - **Visual:** [`../figures/dashboard/overview-arabic-rtl.png`](../figures/dashboard/overview-arabic-rtl.png) & compact latency table
 - **Speaker:** CS-2
-- **Source:** [`../sprint13_report.md`](../sprint13_report.md), [`../sprint14_report.md`](../sprint14_report.md), [`../results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json)
+- **Source:** [`../sprint13_report.md`](../sprint13_report.md), [`../progress.md`](../progress.md), [`../results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json)
 
 ### Slide 17 — Live Demo Transition
 - **Key points:** 10-minute scripted walkthrough: single measured case (`50020` / `1614`) → Phase 1/2 evidence → baseline vs. hardened → `Alert ≠ Malware` separation → PDF/CSV export → offline fallback ready if needed.

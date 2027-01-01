@@ -1,15 +1,12 @@
 # Adversarial-Resilient Security Models
 
-Defensive machine learning research on malware and network-intrusion detection.
-It includes preprocessing and baseline training for the public EMBER2018 and
-CIC-IDS-2017 feature datasets. Its FastAPI dashboard replays recorded EMBER
-experiments in English and Arabic.
+Defensive machine learning research on static malware detection (EMBER2018) with preprocessing, baseline modeling, constrained feature-space evasion attacks, surrogate transfer evaluation, and multi-stage adversarial defenses. A FastAPI service exposes read-only artifact routes and serves a bilingual (English / Arabic RTL) HTML/CSS/pure-SVG research dashboard under strict self-only CSP.
 
-[Dashboard preview](#dashboard) · [Documentation](docs/README.md) · [Project status](docs/progress.md)
+[Quick start](#quick-start) · [Dashboard](#dashboard) · [Status](#research-status) · [Documentation](docs/README.md)
 
 ## Quick start
 
-On Linux with Git, GNU Make, and Python 3.11 or 3.12, run:
+**Local (Python 3.11 or 3.12, no datasets or weights required):**
 
 ```bash
 git clone https://github.com/MatsoDev/Adversarial-Resilient.git
@@ -18,40 +15,31 @@ make setup PY=python3.11
 make dashboard
 ```
 
-Use `PY=python3.12` if that is your installed version. Open
-<http://localhost:8501/dashboard/> and look for **v1.0.0 · Sprint 16**.
-Recorded results are included in the checkout and require no datasets,
-model weights, or token. For Windows, Docker, and platform requirements,
-see the [development guide](docs/development.md).
+Open <http://localhost:8501/dashboard/> and confirm release badge **v1.0.0 · Sprint 16**. Alternatively run the API and dashboard on port `8000` with `.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers`, or launch the Compose `api` service (`cp .env.example .env && docker compose up --build api`). See [development](docs/development.md) and [clean-checkout reproduction](docs/how_to_reproduce.md) for Windows, offline training/defense runners, and verification commands.
 
 ## Dashboard
 
-![Research overview showing the research flow from EMBER feature records to planned defenses](docs/figures/dashboard/research-overview.png)
+![Research overview showing the EMBER feature-space flow, maturity status, and recorded highlights](docs/figures/dashboard/research-overview.png)
 
-![Attack comparison showing cohort statistics and the default accuracy-change-versus-epsilon effect chart](docs/figures/dashboard/attack-comparison.png)
+![Attack comparison showing cohort statistics and accuracy-change heatmap across epsilon values](docs/figures/dashboard/attack-comparison.png)
 
-The attack comparison defaults to an accuracy-change heatmap matrix (with
-baseline and tie indicators), alongside an ASR heatmap and grouped bar charts
-for mean L2, L0, and L∞ perturbation norms.
+![Defense evaluation showing Sprint 12 Pareto trade-off frontier across clean accuracy and adaptive L-infinity robustness](docs/figures/dashboard/defense-evaluation.png)
 
-Follow the [Phase 1 walkthrough](docs/sprint8_demo.md) to replay cases and export the cohort CSV.
-The overview also links a **Before & after training demo**
-(`/dashboard/training-demo.html`) that replays a recorded CPU `TabularMLP` trace
-and the same held-out input before and after training.
+![Arabic RTL overview showing right-to-left layout and isolated technical English identifiers](docs/figures/dashboard/overview-arabic-rtl.png)
 
-![Before and after training demo showing the same held-out EMBER probe predicted malicious before training and benign after training, with input × gradient attribution bars](docs/figures/dashboard/training-demo-after.png)
+The dashboard includes **Research Overview** (`/dashboard/`), **Training Demo** (`/dashboard/training-demo.html`), **Attack Explorer** (`/dashboard/attacks.html`), **Transfer & Realism** (`/dashboard/transfer.html`), **Defenses & Latency** (`/dashboard/defenses.html`), and **Research & Controls** (`/dashboard/research.html`). Charts use pure SVG (plus one 2D `<canvas>` grouped bar chart on `research.html`) with non-color patterns and exact-data table fallbacks.
 
-Run `make check` and, for browser UI changes, `make js-check js-test` before
-contributing. See the [contribution guide](CONTRIBUTING.md)
-and [threat model](docs/threat_model_v1.0.md) for the project workflow and scope.
+## Research status (`v1.0.0 · Sprint 16`)
 
-## Research status
+| Gate / Area | Status | Notes |
+|---|---|---|
+| M1 · Frozen baseline (`≥ 93%`) | **Blocked** | Best candidates: **92.5778%** GPU / **92.18%** extended / **90.9467%** CPU operating-validation. Official **200,000-row** EMBER2018 test split remains **unopened**. `POST /predict`, `POST /upload`, and `GET /v1/baseline` return HTTP `503`. |
+| Phase 2 defenses (Sprints 9–12) | `candidate_exploratory` | `baseline_frozen: false`; M4 checkpoint is **`below_target`** (`90.625%` policy / `65.23%` `full_stacked_nodae` BPDA vs. `91%`). Distillation dropped; 4-epoch DAE disabled on default path. |
+| Transfer & realism | Partial / pending | Scalar-policy surrogate transfer recorded on `candidate_exploratory` basis; real black-box transfer and problem-space PE validity remain pending/unestablished. |
+| Verdict invariants | Enforced | `Alert ≠ Malware`; `unavailable != clean`; feature-space attacks only. |
 
-Phase 1 results cover exploratory feature-space experiments. The best
-baseline achieved **92.5778%** operating-validation accuracy, below the
-**93%** freeze gate, and the official test remains unopened. Live prediction
-requires a verified frozen model and a token. Scalar-policy transfer
-measurements and Sprint 9–12 defense evaluations are recorded on a
-`candidate_exploratory` basis; technical Security review covers scalar
-feature-space bounds only. See [project status](docs/progress.md) and the
-[Phase 1 report](docs/sprint8_phase1_report.md).
+See [progress](docs/progress.md), [Comparison Report v1](docs/comparison_report_v1.md), [Phase 1 report](docs/sprint8_phase1_report.md), and [threat model v1.0](docs/threat_model_v1.0.md).
+
+## Verification
+
+Run `make check` (`ruff` + `pytest`), `make js-check js-test` for dashboard changes, and `make security` (`pip-audit` + `bandit -ll`). See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY_AUDIT.md](docs/security/SECURITY_AUDIT.md).

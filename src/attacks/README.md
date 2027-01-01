@@ -9,9 +9,9 @@
 - `examples.py`: deliberately selected measured case summaries, without full
   feature arrays or executable samples.
 
-Entry point: `scripts/run_attacks.py`. Protocol, limitations, pending M1
-dependency and team commands: [Sprint 5 guide](../../docs/sprint5.md).
-Default frozen benchmarks require a qualifying frozen baseline and policy;
+Entry point: `scripts/run_attacks.py`. See [how to reproduce](../../docs/how_to_reproduce.md)
+and [Phase 1 report](../../docs/sprint8_phase1_report.md) for protocols, limits, and
+commands. Default frozen benchmarks require a qualifying frozen baseline and policy;
 explicit owner-delegated candidate exploration is limited to the verified
 operating-validation partition and labelled not frozen. Synthetic tests never
 become dashboard results. CW is post-projected only.
@@ -19,10 +19,9 @@ Sprint 6 adds `transfer.py`: craft on a distinct surrogate, then evaluate identi
 samples on target without target feedback. `run_experiment` accepts optional
 `surrogate_dir` and `transfer_authorization`; the CLI exposes matching flags.
 Default transfer requires two qualifying frozen bundles; explicit candidate mode
-requires a separate real Sprint 6 authorization and shared operating-validation
-partitions. Identical scaler/manifest/schema/partition contracts are mandatory.
-Protocol, metrics, colleague training/download handoff and research blockers:
-[Sprint 6 guide](../../docs/sprint6.md). Problem-space validation remains pending.
+requires a separate authorization and shared operating-validation partitions.
+Identical scaler/manifest/schema/partition contracts are mandatory. Problem-space
+validation and real black-box transfer remain pending.
 
 ## Attack configuration (`runner.py`)
 
@@ -175,9 +174,8 @@ candidate_reason="") -> dict` verifies identities/gates, samples paired rows,
 runs configurations and atomically writes one validated compact JSON report.
 
 The first three inputs and `output` are path-like. `configs` is a nonempty
-sequence of at most 100 `AttackConfig` objects. The keyword types, limits and
-effects match [the CLI reference](../../docs/sprint5.md#cli-options-and-success-criteria).
-Existing output paths and invalid gates raise `ValueError`; filesystem,
+sequence of at most 100 `AttackConfig` objects. Run `scripts/run_attacks.py --help`
+for CLI flags and bounds. Existing output paths and invalid gates raise `ValueError`; filesystem,
 malformed-data and attack-runtime errors can propagate. Missing/unsupported
 CleverHans checks become `not_run`. The report has no full arrays or executables.
 

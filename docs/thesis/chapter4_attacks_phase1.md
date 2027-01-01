@@ -6,7 +6,7 @@
 
 ## 4.1 Tooling Verification: MNIST Quickstart (Sprint 1)
 
-Before handling EMBER2018, Sprint 1 verified the CPU PyTorch + IBM ART (`1.18.1`) stack via `scripts/art_quickstart.py --fast --seed 42` on MNIST (`5,000`-row train subset, `2` epochs, `SmallCNN`; [`docs/results/art_quickstart_results.json`](../results/art_quickstart_results.json), [`sprint1_report.md`](../sprint1_report.md)):
+Before handling EMBER2018, Sprint 1 verified the CPU PyTorch + IBM ART (`1.18.1`) stack via `scripts/art_quickstart.py --fast --seed 42` on MNIST (`5,000`-row train subset, `2` epochs, `SmallCNN`; [`docs/results/art_quickstart_results.json`](../results/art_quickstart_results.json)):
 
 - **Clean test accuracy (`10k`):** **`92.0%`** (`0.92`; subset clean: `0.909` for FGSM/PGD `n=1,000`, `0.95` for CW-L2 `n=20`).
 - **FGSM (`ε=0.3`, `n=1,000`):** adv. acc **`0.066`**, overall error rate **`0.934`**, mean `L2 = 6.446`, mean `L∞ = 0.300`.
@@ -18,7 +18,7 @@ Before handling EMBER2018, Sprint 1 verified the CPU PyTorch + IBM ART (`1.18.1`
 
 ## 4.2 Classical & Neural EMBER Baselines (Sprint 3)
 
-Sprint 3 trained four baseline families on an identical `10,000`-row stratified EMBER2018 `train` subset (raw train-only scaler, `seed=42`) evaluated across all `90,000` validation rows (batch `20261105T231122Z-c6c9c704`, official test unopened; [`sprint3_report.md`](../sprint3_report.md), [`baseline_reference.json`](../results/baseline_reference.json)):
+Sprint 3 trained four baseline families on an identical `10,000`-row stratified EMBER2018 `train` subset (raw train-only scaler, `seed=42`) evaluated across all `90,000` validation rows (batch `20261105T231122Z-c6c9c704`, official test unopened; [`baseline_reference.json`](../results/baseline_reference.json)):
 
 | Model | Validation Acc | Precision | Recall | F1 | ROC-AUC | FPR |
 |---|---:|---:|---:|---:|---:|---:|
@@ -31,7 +31,7 @@ These 10k-row numbers fell below the deployment-quality target (`LinearSVC` logg
 
 ## 4.3 Full-Data Tuning & M1 Freeze Gate Status (Sprint 4 & Follow-Ups)
 
-Every Sprint 4+ full-data baseline search used all **`510,000`** EMBER2018 training rows and disjoint validation partitions (`45,000` selection / `22,500` calibration / `22,500` operating-val). Models were selected deterministically by **minimum selection NLL** (first trial wins ties), temperature-calibrated on the `22,500` calibration partition, and gated against **`≥ 93.0000%`** operating-validation accuracy before opening the `200,000`-row official test split ([`sprint4_report.md`](../sprint4_report.md), [`sprint6_report.md`](../sprint6_report.md#baseline-training-follow-up--2026-11-21)):
+Every Sprint 4+ full-data baseline search used all **`510,000`** EMBER2018 training rows and disjoint validation partitions (`45,000` selection / `22,500` calibration / `22,500` operating-val). Models were selected deterministically by **minimum selection NLL** (first trial wins ties), temperature-calibrated on the `22,500` calibration partition, and gated against **`≥ 93.0000%`** operating-validation accuracy before opening the `200,000`-row official test split ([`baseline_candidate.md`](../model_cards/baseline_candidate.md), [`sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json)):
 
 | Run / Environment | Selection Winner | Temp. `T` | Op-Val Acc (`n=22,500`) | ROC-AUC | F1 | Gate (`≥93%`) |
 |---|---|---:|---:|---:|---:|---|
@@ -52,7 +52,7 @@ Every Sprint 4+ full-data baseline search used all **`510,000`** EMBER2018 train
 
 ## 4.4 Sprint 5 Exploratory White-Box Attacks & CleverHans Cross-Check
 
-Using the owner-authorized single-feature sensitivity probe (`general.size`, index `616`, max `+64 KiB`, all other `2,380` features frozen; [`sprint5_size_probe_policy.json`](../sprint5_size_probe_policy.json)), Sprint 5 evaluated **21 ART configurations** against the unfrozen `sprint4_candidate` (`92.1778%` full op-val) on a deterministic **128-row** operating-validation cohort (`seed=42`, `indices_sha256: c252bc576c9bad2be032ec5ade689b6ec3cb834169467762d359bfa7a15cf081`; [`docs/results/attack_reference.json`](../results/attack_reference.json), [`sprint5_report.md`](../sprint5_report.md)):
+Using the owner-authorized single-feature sensitivity probe (`general.size`, index `616`, max `+64 KiB`, all other `2,380` features frozen; [`sprint5_size_probe_policy.json`](../sprint5_size_probe_policy.json)), Sprint 5 evaluated **21 ART configurations** against the unfrozen `sprint4_candidate` (`92.1778%` full op-val) on a deterministic **128-row** operating-validation cohort (`seed=42`, `indices_sha256: c252bc576c9bad2be032ec5ade689b6ec3cb834169467762d359bfa7a15cf081`; [`docs/results/attack_reference.json`](../results/attack_reference.json)):
 
 | Attack Family | Configurations | Correct / 128 | Accuracy | Conditional ASR (`/122`) | CleverHans Cross-Check |
 |---|---:|---:|---:|---:|---|
@@ -63,12 +63,10 @@ Using the owner-authorized single-feature sensitivity probe (`general.size`, ind
 | PGD positive `ε`, step `0.01/0.025`, iter `10/20` | `12` | `121` each | `94.53125%` | `1 / 122` (`0.819672%`) | `100%` agreement |
 | Post-projected CW-L2 (`100` iter, `5` search steps) | `1` | `122` | `95.3125%` | `0 / 122` (`0.00%`) | `100%` agreement |
 
-All **21 independent CleverHans cross-checks** achieved **100% prediction agreement** with ART on this cohort. In the recorded `FGSM ε=0.05` example ([`sprint7_cohort_analysis.md`](../results/sprint7_cohort_analysis.md), [`sprint8_phase1_report.md`](../sprint8_phase1_report.md)):
+All **21 independent CleverHans cross-checks** achieved **100% prediction agreement** with ART on this cohort. In the recorded `FGSM ε=0.05` example ([`sprint8_phase1_report.md`](../sprint8_phase1_report.md)):
 - **Validation row `50020`** (`true_label = 1` malicious): clean score `0.502112` (predicted malicious) → perturbed `general.size` `408,265 → 450,606` (`+0.0500` standardized) → attacked score `0.499643` (flipped to benign — **boundary-straddling single flip**).
 - **Validation row `1614`** (`true_label = 0` benign): clean score `0.002109` → perturbed `288,312 → 318,213` → attacked score `0.002121` (stayed benign).
 - **Before/after confusion matrices (`n=128`):** Clean `[[46, 0], [6, 76]]` → Attacked `[[46, 0], [7, 75]]`.
-
-![Sprint 7 recovered cohort example](../results/sprint7-cohort/cohort_example.png)
 
 *Scope caveat:* A `0.78 pp` drop on a single scalar coordinate does **not** prove general robustness; it reflects how tightly freezing `2,380` features constrains a boundary-flip search. Note also that Sprint 7's recovered cohort summary preserves `L0` distributions; positive `L2`/`L∞` per-row distributions for the 128-row Sprint 5 run are unavailable in the saved Sprint 5/7 artifacts.
 

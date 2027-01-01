@@ -2,7 +2,7 @@
 
 **Document ID:** `final-threat-analysis` · **Milestone:** M5 (Sprint 14 Feature Freeze) · **Date:** 2027-01-01
 **Evidence stage:** `candidate_exploratory` (`baseline_frozen: false`)
-**Primary sources:** [Threat model v1.0](../threat_model_v1.0.md) · [Sprint 6 ATLAS/OWASP mappings](../sprint6_mappings.md) · [Comparison Report v1](../comparison_report_v1.md) · [Sprint 10 M3 report](../sprint10_report.md) · [Sprint 11 report](../sprint11_report.md) · [Sprint 12 report](../sprint12_report.md) · [Sprint 13 report](../sprint13_report.md) · [Security audit](SECURITY_AUDIT.md).
+**Primary sources:** [Threat model v1.0](../threat_model_v1.0.md) · [Comparison Report v1](../comparison_report_v1.md) · [Sprint 10 M3 report](../sprint10_report.md) · [Sprint 11 report](../sprint11_report.md) · [Sprint 13 report](../sprint13_report.md) · [Security audit](SECURITY_AUDIT.md).
 
 > **M1 Freeze Gate Status:** M1 remains **blocked** at **92.5778%** GPU / **90.9467%** CPU full operating-validation accuracy (< **93.0000%** freeze gate). The official EMBER2018 test split remains **unopened**. `FrozenBaseline(..., require_frozen=True)` stays enforced on `POST /predict` and `POST /upload`, failing closed with HTTP `503`. All Sprint 9–14 defense evaluations reuse candidate/exploratory bundles under locked cohort `phase2-ember2018-val256-v1` (`n=256`, `92` benign / `164` malicious, `cohort_indices_sha256: 44f3192eb8c7471def304686b4639634f7b2a6479f32c06e78e148a9edb5f955`).
 
@@ -110,7 +110,7 @@ Diagnostic unconstrained `L∞` probes (`2,381` features) violate even Layer 1 a
 
 ## 6. Framework Alignment — MITRE ATLAS v5.6.0 & OWASP ML Top 10 (2023 Draft)
 
-Aligned with [Sprint 6 mappings](../sprint6_mappings.md) (`atlas-data` rev `f56c1468`, `OWASP ML01:2023` rev `eb418d2b`):
+Aligned with reviewed ATLAS/OWASP mappings (`GET /v1/threat-context`, `sprint8-reviewed-v1`; `atlas-data` rev `f56c1468`, `OWASP ML01:2023` rev `eb418d2b`):
 
 | Framework ID | Classification | Status in Repository |
 |---|---|---|
@@ -132,7 +132,7 @@ Aligned with [Sprint 6 mappings](../sprint6_mappings.md) (`atlas-data` rev `f56c
 |---|---|---|---|
 | R-01 | Unauthenticated artifact, dashboard & MLflow endpoints | **High** (if exposed) | Mitigated by loopback default (`${BIND_ADDR:-127.0.0.1}`), `no-new-privileges:true`, `cap_drop: ALL`, `pids_limit: 512`. Shared/remote access **requires** an external TLS reverse proxy with per-user auth & distributed rate limiting. |
 | R-02 | `docker-compose.yml` `mlflow` image pin drift | **Medium** | Python manifest upgraded to `mlflow==3.19.0` (fixes `CVE-2026-53995`, `CVE-2026-150441`), while Compose remains pinned to `ghcr.io/mlflow/mlflow:v3.17.2@sha256:2cc40b320899...` because local Docker daemon is stopped (digest not guessed). Must update and run `make docker-scan` once Docker daemon is available. |
-| R-03 | `Pillow==13.0.0` (`CVE-2026-137940`) | **Low** (unreachable) / **CI blocker** | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Kept unmasked in `pip-audit` (no `--ignore-vuln`) for transparency. |
+| R-03 | `Pillow==13.0.0` (`CVE-2026-137940`) | **Low** (unreachable, waived) | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Explicitly waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix; remove flag and upgrade once fixed. |
 | R-04 | Shared local SQLite DB (`prediction_history.sqlite3`) | **Low–Medium** | Capped at 100 batches; no tokens or raw 2,381-dim arrays stored; POSIX `0o600` owner-only permissions; parameterized SQL; `schema_migrations` (`v1`). Local trusted-writer assumption remains; single shared bearer token across callers. |
 | R-05 | Single-process rate limiter (`30 req/60 s`) | **Low** | In-memory 1024-peer LRU per router/process; `--no-proxy-headers` prevents `X-Forwarded-For` spoofing; restarts reset windows. Not a distributed abuse control. |
 | R-06 | Transitive dependency locking | **Medium** | No hash-pinned lockfile for transitive PyPI wheels; `requirements-torch.txt` isolates `+cpu` index (scanned via Trivy, not `pip-audit`). |
@@ -147,4 +147,4 @@ Aligned with [Sprint 6 mappings](../sprint6_mappings.md) (`atlas-data` rev `f56c
 1. **Keep the M1 93% freeze gate strictly enforced.** Do not expose `/predict` or `/upload` on candidate bundles (`92.5778%` GPU / `90.9467%` CPU).
 2. **Use `full_stacked_nodae` as the documented reference Phase 2 architecture** (`80.86%` clean, `17.39%` FPR, `65.23%` BPDA-PGD-10, `75.00%` logit CW-L2, `100.00%` dense detection at `1.56%` FPR). Never enable defensive distillation or the 4-epoch DAE on the default classification path.
 3. **Never conflate detector alerts with malware verdicts or missing detectors with `"clean"`.** Always preserve `detector_status: "unavailable"` / `null` and the advisory *"An adversarial alert does not prove malware."*
-4. **Before any non-loopback deployment:** add TLS + external multi-user auth + distributed rate limiting, refresh the Compose MLflow digest to `v3.19.0+` and pass `make docker-scan`, and resolve or formally waive `Pillow==13.0.0 CVE-2026-137940`.
+4. **Before any non-loopback deployment:** add TLS + external multi-user auth + distributed rate limiting, refresh the Compose MLflow digest to `v3.19.0+` and pass `make docker-scan`, and upgrade `Pillow` (removing the scoped `--ignore-vuln CVE-2026-137940` waiver in `Makefile`) once an upstream fix lands.

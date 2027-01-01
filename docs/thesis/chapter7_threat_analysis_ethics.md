@@ -1,14 +1,14 @@
 # Chapter 7 — Threat Analysis, Limitations, Supply-Chain Risks & Ethics
 
 **Owner:** SS-C (Threat Analysis & Documentation Lead) · **Milestone:** M6 Draft (`candidate_exploratory`)
-**Authoritative sources:** [`docs/threat_model_v1.0.md`](../threat_model_v1.0.md), [`docs/security/final_threat_analysis.md`](../security/final_threat_analysis.md), [`docs/security/SECURITY_AUDIT.md`](../security/SECURITY_AUDIT.md), [`docs/sprint6_mappings.md`](../sprint6_mappings.md).
+**Authoritative sources:** [`docs/threat_model_v1.0.md`](../threat_model_v1.0.md), [`docs/security/final_threat_analysis.md`](../security/final_threat_analysis.md), [`docs/security/SECURITY_AUDIT.md`](../security/SECURITY_AUDIT.md).
 
 ---
 
 ## 7.1 Threat Model Evolution (`v0.1 → v1.0 → Final Threat Analysis`)
 
 Across both semesters, the security specification progressed through three versioned stages:
-1. **`threat_model_v0.1.md` (Sprint 1):** Initial STRIDE-style attacker-centric draft with open questions on framework IDs, API exposure, and acceptable clean-accuracy drops.
+1. **Initial Sprint 1 draft (superseded, removed):** STRIDE-style attacker-centric draft with open questions on framework IDs, API exposure, and acceptable clean-accuracy drops.
 2. **`threat_model_v1.0.md` (Phase 1 closure, reviewed by SS-A/SS-C `2026-12-31`):** Locked five assets (`A1` model weights/gates, `A2` splits/unopened test, `A3` preprocessing/schema hashes, `A4` API/dashboard/SQLite DB, `A5` artifacts/MLflow), resolved API exposure (`PREDICTION_API_TOKEN` ≥ 32 chars, `30 req/60 s`, `1–32 × 2,381` finite numbers), pinned MITRE ATLAS v5.6.0 and OWASP ML01:2023 IDs, and locked the 18-feature scalar policy.
 3. **`final_threat_analysis.md` (Sprint 14 / M5 Feature Freeze):** Consolidated measured Phase 2 defense outcomes, adaptive/BPDA collapse modes, detector blind spots, and operational residual risks.
 
@@ -64,7 +64,7 @@ Summarized verbatim from [`docs/security/final_threat_analysis.md §7`](../secur
 |---|---|---|---|
 | **R-01** | Unauthenticated artifact, dashboard & MLflow endpoints | **High** (if exposed) | Loopback default (`${BIND_ADDR:-127.0.0.1}`), `no-new-privileges:true`, `cap_drop: ALL`, `pids_limit: 512`. Non-loopback exposure requires TLS reverse proxy, multi-user auth, and distributed rate limiting. |
 | **R-02** | `docker-compose.yml` `mlflow` image pin drift | **Medium** | Python manifest uses `mlflow==3.19.0`; Compose remains pinned to `v3.17.2@sha256:2cc40b320899...` because local Docker daemon is stopped (digest not guessed). Refresh and run `make docker-scan` on a Docker-enabled host. |
-| **R-03** | **`Pillow==13.0.0` (`CVE-2026-137940`)** | **Low** (unreachable) / **CI blocker** | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Intentionally left unmasked in `pip-audit` (no `--ignore-vuln`) for transparency. |
+| **R-03** | **`Pillow==13.0.0` (`CVE-2026-137940`)** | **Low** (unreachable, waived) | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Explicitly waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix. |
 | **R-04** | Shared local SQLite DB (`prediction_history.sqlite3`) | **Low–Medium** | Capped at 100 batches, no tokens or raw arrays, POSIX `0o600`, parameterized SQL, `schema_migrations` (`v1`); single shared bearer token across callers. |
 | **R-05** | Single-process rate limiter (`30 req/60 s`) | **Low** | In-memory 1,024-peer LRU per process; `--no-proxy-headers` blocks `X-Forwarded-For` spoofing; resets on restart. |
 | **R-06** | Transitive dependency locking | **Medium** | No hash-pinned transitive lockfile; `requirements-torch.txt` isolates `+cpu` index (scanned by Trivy, not `pip-audit`). |

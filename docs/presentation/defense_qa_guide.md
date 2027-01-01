@@ -42,7 +42,7 @@ Every answer below is strictly grounded in committed repository evidence.
 
 **Q1. Why didn't your baseline reach the 93% M1 freeze gate, and why didn't you just tune on the test set or lower the gate?**
 - *Answer:* Our best historical GPU candidate (`owner-baseline-run-01`, GTX 1660 SUPER) hit **`92.5778%`** (`0.97093` ROC-AUC, `−0.4222 pp` below `93%`), and our local CPU candidate (`cpu_candidate_v1`, minimum-NLL Trial 1) hit **`90.9467%`** (`0.97102` ROC-AUC; Trial 3 reached `92.7067%` selection accuracy but lost minimum-NLL selection). Tuning on the **`200,000`-row official EMBER2018 test split** would cause data leakage, and lowering the gate after observing results would be p-hacking. Instead, we kept the test split **unopened** (`test_evaluated: false`), kept `FrozenBaseline(..., require_frozen=True)` returning HTTP `503` on `/predict`/`/upload`, and ran Phase 2 honestly under `candidate_exploratory` provenance.
-- *Source:* [`docs/results/sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json), [`docs/sprint6_report.md`](../sprint6_report.md).
+- *Source:* [`docs/results/sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json), [`docs/model_cards/baseline_candidate.md`](../model_cards/baseline_candidate.md).
 
 **Q2. Why did defensive distillation (`T=20→1`) fail completely — worse than the undefended baseline?**
 - *Answer:* Classic **gradient masking** (Papernot et al. / Carlini & Wagner). High-temperature distillation shrank clean input-gradient median L2 norm **`11.4×`** at `T=1` (`cpu_candidate_v1` `0.060839` → `distilled_student` **`0.005324`**), with soft targets squeezed near `0.5` (`mean=0.5002`, `std=0.0704`). Because `0.0%` of gradients fell below `1e-6`, sign-based PGD still recovered attack direction, and fresh adaptive attacks collapsed `distilled_student` to **`4.30%`** `PGD-10` (vs. `5.47%` baseline), **`5.08%`** `FGSM`, and **`6.25%`** Sprint 12 CW-L2 probe (`40.62%` / `51.85%` ASR in S10 soft logit probe vs. `63.67%` baseline). We **dropped distillation** rather than keeping a misleading defense.
@@ -86,7 +86,7 @@ Every answer below is strictly grounded in committed repository evidence.
 
 **Q10. How did you verify security and reproducibility across the app and CI?**
 - *Answer:* Plain HTML/CSS/JS dashboard with strict self-only CSP (zero inline scripts/styles, zero CDN), constant-time `PREDICTION_API_TOKEN` (`≥32` chars), `30 req/60 s` per-socket rate limiter (`--no-proxy-headers`), `2 MiB`/`15 s` streaming caps, POSIX `0o600` SQLite DB, formula-safe CSV and stdlib `%PDF-1.4` exports matching verbatim, read-only `./models:/app/models:ro` Docker Compose mounts (`cap_drop: ALL`, `no-new-privileges:true`, `pids_limit: 512`), CI deterministic 28-fixture gate (`tests/test_sprint14_e2e_fixtures.py`), and `90.52%` combined line+branch coverage (`868 passed, 6 skipped` at Sprint 14 freeze).
-- *Source:* [`docs/sprint14_report.md`](../sprint14_report.md), [`docs/security/SECURITY_AUDIT.md`](../security/SECURITY_AUDIT.md).
+- *Source:* [`docs/progress.md`](../progress.md), [`docs/security/SECURITY_AUDIT.md`](../security/SECURITY_AUDIT.md).
 
 ---
 
@@ -102,14 +102,14 @@ Every answer below is strictly grounded in committed repository evidence.
 
 **Q13. Why is CIC-IDS-2017 / PCAP network intrusion detection missing from the final defense stack? (SS-B)**
 - *Answer:* We completed clean-room preprocessing, manifests, and EDA for CIC-IDS-2017 in Sprint 2 (`docs/data_cards/cicids2017.md`). Following the Semester 1 contingency and the **M4 Week-8 checkpoint rule** (*"narrow the scope — one domain, fewer defenses done well — rather than adding more"*), we kept `secondary_domain: "inactive_no_trained_ids_evidence"` and concentrated Phase 2 engineering on rigorous adaptive evaluation of EMBER2018 rather than delivering shallow claims in two domains.
-- *Source:* [`docs/comparison_report_v1.md`](../comparison_report_v1.md#6-milestone-m4-checkpoint-assessment-91-target), [`docs/project_plan.md`](../project_plan.md).
+- *Source:* [`docs/comparison_report_v1.md`](../comparison_report_v1.md#6-milestone-m4-checkpoint-assessment-91-target).
 
 **Q14. What about a white-box attacker who jointly optimizes against *both* the classifier and `detector_v1`? (SS-A / SS-C)**
 - *Answer:* That joint adaptive loss (`L_adv = L_clf − λ·score_det`) is explicitly listed as **untested** in our Final Threat Analysis (§3.3). High detection rates (`100.00%`) against classifier-only BPDA **must not** be extrapolated to detector-aware adversaries. Similarly, query-only black-box attacks (`AML.T0043.001`: HopSkipJump, ZOO) and data poisoning are outside our measured scope.
 - *Source:* [`docs/security/final_threat_analysis.md`](../security/final_threat_analysis.md).
 
 **Q15. Why does `make security` still show a finding for `Pillow==13.0.0`? (SS-C)**
-- *Answer:* `CVE-2026-137940` (`ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF) is **upstream-unfixed** (`Fix Versions: none`) and `PIL`/`Pillow`/`ImageMath` are never imported or reachable in any API or dashboard request path. We deliberately chose **not** to suppress it with `--ignore-vuln` so CI stays transparent. Meanwhile, `mlflow` was bumped to `3.19.0` in Python manifests, and updating the Compose `mlflow` image digest (`v3.17.2 → v3.19.0+`) is tracked as a pending Docker-host task.
+- *Answer:* `CVE-2026-137940` (`ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF) is **upstream-unfixed** (`Fix Versions: none`) and `PIL`/`Pillow`/`ImageMath` are never imported or reachable in any API or dashboard request path. `Makefile` applies an explicit, scoped waiver (`--ignore-vuln CVE-2026-137940`) tracked as risk `R-03`, with instructions to remove the flag once an upstream fix releases. Meanwhile, `mlflow` was bumped to `3.19.0` in Python manifests, and updating the Compose `mlflow` image digest (`v3.17.2 → v3.19.0+`) is tracked as a pending Docker-host task.
 - *Source:* [`docs/security/final_threat_analysis.md`](../security/final_threat_analysis.md#7-application-infrastructure--supply-chain-residual-risks).
 
 **Q16. Why does the pipeline output `Suspicious` instead of upgrading `Benign` + detector alert to `Malware`? (SS-C)**

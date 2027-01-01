@@ -224,8 +224,6 @@ commit raw or processed data, weights, baseline result files, or MLflow runs.
 - [`eda_report.md`](eda_report.md) — generated EDA report (do not hand-edit).
 - [`manifests/`](manifests/) — generated full-run manifests (do not hand-edit).
 - [`../data_cards/`](../data_cards/) — datasheets, licenses, limitations.
-- [`../sprint2_report.md`](../sprint2_report.md) — commands and actual
-  Sprint 2 results.
 - [`../results/data_eda.json`](../results/data_eda.json) and
   `../figures/data_*.png` — generated EDA artifacts (committed on purpose).
 

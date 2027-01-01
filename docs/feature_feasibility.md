@@ -42,8 +42,7 @@ executable. Do not enable a mutation solely because a column is numeric.
 
 SS-A and SS-B originally drafted this table as a planning proposal. For the
 primary EMBER2018 v2 domain, Sprint 5 first implemented scalar projection and
-recorded an
-[owner-authorized size-only sensitivity probe](sprint5.md#run-measured-experiments-offline):
+recorded an owner-authorized size-only sensitivity probe (`docs/sprint5_size_probe_policy.json`):
 only raw feature 616 (`general.size`) may increase integrally by at most 64 KiB;
 all other coordinates stay fixed. That Sprint 5 policy explicitly retains
 `security_review: "pending"` and `problem_space_validated: false` in its

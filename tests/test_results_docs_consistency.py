@@ -99,9 +99,9 @@ def test_committed_defense_reports_pass_schema_and_policy_provenance() -> None:
 
     assert CANONICAL_POLICY_SHA256 in _doc("sprint9_report.md")
     assert CANONICAL_POLICY_SHA256 in _doc("sprint10_report.md")
-    sprint12_doc = _doc("sprint12_report.md")
-    assert FILE_POLICY_SHA256[:12] in sprint12_doc
-    assert CANONICAL_POLICY_SHA256[:12] in sprint12_doc
+    comparison_doc = _doc("comparison_report_v1.md")
+    assert FILE_POLICY_SHA256[:12] in comparison_doc
+    assert CANONICAL_POLICY_SHA256[:12] in comparison_doc
 
 
 def test_reviewed_policy_loader_and_fingerprint_convention(tmp_path: Path) -> None:
@@ -433,7 +433,7 @@ def test_sprint11_report_matches_committed_json() -> None:
 def test_sprint12_comparison_and_reports_match_committed_json() -> None:
     report = _load_json("defense_sprint12_comparison_v1.json")
     comparison = _doc("comparison_report_v1.md")
-    sprint12 = _doc("sprint12_report.md")
+    sprint12 = comparison
 
     for row in report["ablation"]:
         ident = row["id"]

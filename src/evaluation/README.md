@@ -151,6 +151,6 @@ backend. See [testing](../../docs/testing.md) for the complete suite and audit r
 
 `transfer_results.py` validates optional source/target identity, metrics,
 directional denominators, conditional transfer and case decisions using the
-existing report/case validator. `threat_context.py` owns proposed version-pinned
-ATLAS/OWASP mappings, not technical approval. The old report schema remains
-readable. See [Sprint 6 contracts](../../docs/sprint6.md).
+existing report/case validator. `threat_context.py` owns version-pinned
+ATLAS/OWASP mappings. The old report schema remains readable. See
+[API contracts](../../api/README.md) and [Phase 1 report](../../docs/sprint8_phase1_report.md).

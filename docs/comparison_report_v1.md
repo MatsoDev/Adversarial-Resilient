@@ -116,7 +116,7 @@ Format: `[[TN, FP], [FN, TP]]` (`92` benign, `164` malicious).
 
 ## 6. Milestone M4 Checkpoint Assessment (91% Target)
 
-From [`project_plan.md`](project_plan.md): *"Target: ~91%+ under attack (report the real number; if below target, iterate within Sprint 13). Checkpoint (end of Week 8): if robust accuracy is far below target, narrow the scope (one domain, fewer defenses done well) rather than adding more."*
+From the Milestone M4 plan target: *"Target: ~91%+ under attack (report the real number; if below target, iterate within Sprint 13). Checkpoint (end of Week 8): if robust accuracy is far below target, narrow the scope (one domain, fewer defenses done well) rather than adding more."*
 
 | Check | Target | Best Measured | Config | Status |
 |---|---:|---:|---|---|
@@ -130,3 +130,15 @@ From [`project_plan.md`](project_plan.md): *"Target: ~91%+ under attack (report 
 3. **Drop defensive distillation** from the defense stack (no true adaptive robustness; `-1.17 pp` vs baseline under adaptive PGD-10).
 4. **Do not enable the 4-epoch DAE on the default classification path** (`52.17%` benign clean FPR in `full_stacked_dae`); keep it strictly behind an experimental flag or retrain with stronger regularization/epochs before re-evaluating.
 5. **Re-state the M1 gate explicitly:** `FrozenBaseline(..., require_frozen=True)` stays enforced on `/predict` and `/upload`; all Sprint 12 outputs remain `candidate_exploratory`.
+
+---
+
+## 7. M4 Deliverable Summary & Policy Provenance
+
+*(Folded from the retired Sprint 12 summary report.)*
+
+- **Composable, fail-closed `DefensePipeline` (`src/defenses/pipeline.py`):** Ordered stages `sanitizer -> detector -> classifier -> ensemble -> result_engine`, recording per-stage `StageStatus` (`ok`, `disabled`, `unavailable`, `error`), `duration_ms`, and component versions. Missing/errored enabled stages fail closed to `final_label="Unavailable"` (never `Benign`), separating `classifier_verdict`, discrete `ensemble_vote`, `detector_alert`, and `final_label` with advisory `"An adversarial alert does not prove malware."`.
+- **Best balanced stacked pipeline (`full_stacked_nodae`):** **80.86%** clean, **17.39%** clean FPR, **65.23%** adaptive BPDA-PGD-10, **75.00%** logit CW-L2, **100.00%** dense PGD-10 detection (**1.56%** detector FPR), **1.038 ms/sample** CPU.
+- **Full `+DAE` tradeoff (`full_stacked_dae`):** **68.75%** BPDA-PGD-10 (+3.52 pp vs no-DAE), **52.17%** benign clean FPR (**+45.65 pp** vs baseline).
+- **Policy SHA-256 provenance:** Sprint 11/12 JSON records raw file bytes (`policy_file_sha256` prefix `75be2639d85a`); Sprint 9/10 JSON recorded canonical sorted-key JSON digest (`policy_sha256` prefix `8809e9affad9`) over the identical [`sprint8_reviewed_scalar_policy.json`](sprint8_reviewed_scalar_policy.json).
+- **Re-run & tests:** `scripts/run_sprint12_ablation.py` (49.12s CPU, zero retraining, cohort SHA `44f3192eb8c7471def304686b4639634f7b2a6479f32c06e78e148a9edb5f955`); validator in `src/evaluation/defense_results.py`; tests in `tests/test_sprint12_pipeline.py` and `tests/js/dashboard.test.mjs`.

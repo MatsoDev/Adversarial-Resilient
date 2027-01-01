@@ -5,8 +5,7 @@ Current contents:
 - `sampling.py` — shared sorted stratified row selection and little-endian
   index hashes for Sprint 3/4 provenance. Tuning selects indices without reading
   feature matrices; comparison training materializes only selected rows.
-- `baseline_mlp.py` — `BaselineMLP` (demo-era tabular skeleton, not the trained `TabularMLP`) and
-  `SmallCNN` (the MNIST demo model used by `scripts/art_quickstart.py`).
+- `baseline_mlp.py` — `SmallCNN` (the MNIST demo model used by `scripts/art_quickstart.py`).
 - `tabular.py` — configurable binary `TabularMLP` (default 2381 → 1024 → 512 →
   128 → 1, BatchNorm/ReLU/dropout) and `TabularCNN`. Both return one raw logit
   per row; preprocessing/calibration is external. CNN adjacency is feature
@@ -33,8 +32,8 @@ and attacks should live in `src/` modules or runnable `scripts/`.
 `tuning.py` implements the primary EMBER MLP/CNN search, independent temperature
 calibration and full-data accuracy gates. `frozen.py` verifies immutable local
 bundles and performs explicitly raw/scaled feature inference. Run
-`python scripts/tune_baseline.py --help`; see the
-[reproduction/protocol guide](../../docs/sprint4.md). Existing Sprint 3 training
+`python scripts/tune_baseline.py --help`; see [how to reproduce](../../docs/how_to_reproduce.md)
+and [baseline model card](../../docs/model_cards/baseline_candidate.md). Existing Sprint 3 training
 remains validation-only; both paths use the shared mandatory-hash verifier in
 `src/data/preprocessing.py` rather than duplicating digest validation.
 
@@ -223,4 +222,4 @@ Keep new architectures in `tabular.py` (or a focused model module), reusable
 training in `src/models/`, and CLI orchestration in `scripts/`. Any bundle-format
 change must update the writer, verified loader and synthetic integrity tests
 together. Tests: `tests/test_models.py`, `test_sprint3.py`, `test_sprint4.py`;
-see [the protocol](../../docs/sprint4.md) before changing selection/gates.
+see [DECISIONS.md](../../docs/DECISIONS.md) before changing selection/gates.

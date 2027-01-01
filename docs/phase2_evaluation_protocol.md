@@ -2,7 +2,7 @@
 
 **Protocol ID:** `phase2-ember2018-val256-v1` · **Locked in:** Sprint 9 · **Evidence stage:** `candidate_exploratory` (M1 remains blocked at 92.5778% historical GPU / 90.9467% local CPU < 93% freeze gate; official test set unopened).
 
-This document locks the Phase 2 defense evaluation protocol from [`docs/project_plan.md`](project_plan.md) so every defense from Sprint 9 through Sprint 12 (adversarial training, ensemble, defensive distillation, input sanitization, detection, and stacked pipeline) is measured on identical footing.
+This document locks the Phase 2 defense evaluation protocol so every defense from Sprint 9 through Sprint 12 (adversarial training, ensemble, defensive distillation, input sanitization, detection, and stacked pipeline) is measured on identical footing.
 
 ## The Five Locked Rules
 

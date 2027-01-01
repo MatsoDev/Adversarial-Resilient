@@ -3,7 +3,7 @@
 **Institution:** Pharos University in Alexandria · **Academic Year:** 2026–2027
 **Team:** 9 members — AI Engineer (AI, 1), Data Scientist / Second ML Engineer (DS, 1), Computer Science (CS, 2), Security (SS, 5: SS-A Malware 2, SS-B Network 2, SS-C Threat Analysis & Documentation Lead 1)
 **Milestone:** M6 — Sprint 15 Thesis Draft (`candidate_exploratory`, post-M5 Feature Freeze at `c54ceb4`)
-**Active Release Context:** Final release identifier **`v1.0.0 · Sprint 16`** (`dashboard/web/release.js`), built on Sprint 14 Feature Freeze (`fee4ecc`), post-Sprint-14 integrity/provenance hardening (`7f26982`), dead-code/legacy-Streamlit isolation (`c54ceb4`), and Sprint 15 thesis/demo integration (`88a82c0`). See [`sprint16_handover.md`](../sprint16_handover.md) and [`model_cards/`](../model_cards/baseline_candidate.md).
+**Active Release Context:** Final release identifier **`v1.0.0 · Sprint 16`** (`dashboard/web/release.js`), built on Sprint 14 Feature Freeze (`fee4ecc`), post-Sprint-14 integrity/provenance hardening (`7f26982`), and Sprint 15 thesis/demo integration (`88a82c0`). See [`progress.md`](../progress.md) and [`model_cards/`](../model_cards/baseline_candidate.md).
 
 > **Research Integrity & Gate Notice (Applies to All Chapters)**
 >
@@ -27,21 +27,21 @@ Measured results demonstrate sharp, honest trade-offs rather than inflated claim
 
 | Chapter | Title | Owner | Primary Evidence Anchors |
 |---|---|---|---|
-| [Chapter 1](chapter1_introduction.md) | Introduction, Motivation, Scope & Team Roles | SS-C | [`project_plan.md`](../project_plan.md), [`sprint1_report.md`](../sprint1_report.md), [`progress.md`](../progress.md) |
-| [Chapter 2](chapter2_background.md) | Background & Related Work | SS-A / SS-B | [`reading_list.md`](../reading_list.md), [`literature/`](../literature/README.md), [`sprint6_mappings.md`](../sprint6_mappings.md) |
-| [Chapter 3](chapter3_methodology_datasets.md) | Methodology, Datasets & Locked Evaluation Protocol | DS | [`ember2018.md`](../data_cards/ember2018.md), [`sprint2_report.md`](../sprint2_report.md), [`phase2_evaluation_protocol.md`](../phase2_evaluation_protocol.md), [`sprint8_reviewed_scalar_policy.json`](../sprint8_reviewed_scalar_policy.json) |
-| [Chapter 4](chapter4_attacks_phase1.md) | Phase 1 Baselines, Attacks, Transfer & Dataset | AI | [`sprint3_report.md`](../sprint3_report.md), [`sprint4_report.md`](../sprint4_report.md), [`sprint5_report.md`](../sprint5_report.md), [`sprint6_report.md`](../sprint6_report.md), [`sprint8_phase1_report.md`](../sprint8_phase1_report.md), [`adversarial_ember_v1.md`](../data_cards/adversarial_ember_v1.md) |
-| [Chapter 5](chapter5_defenses_phase2.md) | Phase 2 Defenses, Adaptive Testing & Ablation Study | AI + DS | [`sprint9_report.md`](../sprint9_report.md), [`sprint10_report.md`](../sprint10_report.md), [`sprint11_report.md`](../sprint11_report.md), [`comparison_report_v1.md`](../comparison_report_v1.md), [`sprint12_report.md`](../sprint12_report.md) |
-| [Chapter 6](chapter6_system_design.md) | System Design, Hardening, Verification & Latency | CS | [`architecture.md`](../architecture.md), [`sprint13_report.md`](../sprint13_report.md), [`sprint14_report.md`](../sprint14_report.md), [`sprint13_inference_latency.json`](../results/sprint13_inference_latency.json), [`api/README.md`](../../api/README.md) |
+| [Chapter 1](chapter1_introduction.md) | Introduction, Motivation, Scope & Team Roles | SS-C | [`progress.md`](../progress.md) |
+| [Chapter 2](chapter2_background.md) | Background & Related Work | SS-A / SS-B | [`literature/`](../literature/README.md), [`final_threat_analysis.md`](../security/final_threat_analysis.md) |
+| [Chapter 3](chapter3_methodology_datasets.md) | Methodology, Datasets & Locked Evaluation Protocol | DS | [`ember2018.md`](../data_cards/ember2018.md), [`phase2_evaluation_protocol.md`](../phase2_evaluation_protocol.md), [`sprint8_reviewed_scalar_policy.json`](../sprint8_reviewed_scalar_policy.json) |
+| [Chapter 4](chapter4_attacks_phase1.md) | Phase 1 Baselines, Attacks, Transfer & Dataset | AI | [`sprint8_phase1_report.md`](../sprint8_phase1_report.md), [`adversarial_ember_v1.md`](../data_cards/adversarial_ember_v1.md), [`baseline_candidate.md`](../model_cards/baseline_candidate.md) |
+| [Chapter 5](chapter5_defenses_phase2.md) | Phase 2 Defenses, Adaptive Testing & Ablation Study | AI + DS | [`sprint9_report.md`](../sprint9_report.md), [`sprint10_report.md`](../sprint10_report.md), [`sprint11_report.md`](../sprint11_report.md), [`comparison_report_v1.md`](../comparison_report_v1.md) |
+| [Chapter 6](chapter6_system_design.md) | System Design, Hardening, Verification & Latency | CS | [`architecture.md`](../architecture.md), [`sprint13_report.md`](../sprint13_report.md), [`sprint13_inference_latency.json`](../results/sprint13_inference_latency.json), [`api/README.md`](../../api/README.md) |
 | [Chapter 7](chapter7_threat_analysis_ethics.md) | Threat Analysis, Limitations, Supply-Chain Risks & Ethics | SS-C | [`threat_model_v1.0.md`](../threat_model_v1.0.md), [`final_threat_analysis.md`](../security/final_threat_analysis.md), [`SECURITY_AUDIT.md`](../security/SECURITY_AUDIT.md) |
-| [Chapter 8](chapter8_conclusion.md) | Conclusion, Lessons Learned & Future Work | All | [`comparison_report_v1.md`](../comparison_report_v1.md), [`final_threat_analysis.md`](../security/final_threat_analysis.md), [`sprint14_report.md`](../sprint14_report.md) |
+| [Chapter 8](chapter8_conclusion.md) | Conclusion, Lessons Learned & Future Work | All | [`comparison_report_v1.md`](../comparison_report_v1.md), [`final_threat_analysis.md`](../security/final_threat_analysis.md), [`progress.md`](../progress.md) |
 
-## Companion Sprint 15 Deliverables
+## Companion Deliverables
 
 - **Presentation Deck Outline (~20 slides):** [`../presentation/slides_outline.md`](../presentation/slides_outline.md)
 - **10-Minute Live Demo Script + Offline Fallback:** [`../presentation/demo_script_10min.md`](../presentation/demo_script_10min.md)
-- **Operator Guide (Local & Docker Compose):** [`../operator_guide.md`](../operator_guide.md)
-- **Milestone M6 / Sprint 15 Report:** [`../sprint15_report.md`](../sprint15_report.md)
+- **Development & Operations Guide:** [`../development.md`](../development.md)
+- **Clean-Checkout Reproduction:** [`../how_to_reproduce.md`](../how_to_reproduce.md)
 - **Documentation Index:** [`../README.md`](../README.md)
 
 ## Editorial & Reproducibility Conventions

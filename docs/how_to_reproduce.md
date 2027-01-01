@@ -3,7 +3,7 @@
 This guide reproduces the software test suite, recorded bilingual dashboard, EMBER2018 preprocessing, exploratory attacks, `adversarial_ember_v1` dataset, Sprint 9–12 Phase 2 defenses, Sprint 13 TorchScript latency benchmarks, and Docker Compose deployment from a clean checkout.
 
 > **Honest Gate & Scope Notice**
-> - **M1 freeze gate:** Blocked at **`92.5778%`** historical GPU / **`90.9467%`** local CPU (< **`93.0000%`**). The official **`200,000`-row EMBER2018 test split remains unopened**. Live `/predict` and `/upload` stay gated behind `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
+> - **M1 freeze gate:** Blocked at **`92.5778%`** historical GPU / **`92.18%`** extended / **`90.9467%`** local CPU (< **`93.0000%`**). The official **`200,000`-row EMBER2018 test split remains unopened**. Live `/predict` and `/upload` stay gated behind `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
 > - **Phase 2 runs** execute strictly in `candidate_exploratory` mode on CPU.
 > - **M4 checkpoint (`91%` target):** `below_target` (`90.625%` policy / `68.75%` `full_stacked_dae` / `67.19%` `ensemble_only` / `65.23%` `full_stacked_nodae` on diagnostic `BPDA-PGD-10`).
 > - **No datasets, weights, `.env`, or `mlruns/`** are included in Git; Step 1–4 require **zero** external data or model weights.
@@ -23,7 +23,9 @@ cd Adversarial-Resilient
 make setup PY=python3.11   # or PY=python3.12
 ```
 
-`make setup` installs `requirements-dev.txt` first and `requirements-torch.txt` second so the scoped PyTorch `+cpu` index cannot shadow PyPI packages. Legacy Streamlit (`streamlit==1.66.1`) is isolated in `requirements-legacy.txt` and is **not** needed.
+`make setup` installs `requirements-dev.txt` first and `requirements-torch.txt` second so the scoped PyTorch `+cpu` index cannot shadow PyPI packages.
+
+> **Final v1.0.0 Release & Gate Summary:** Release label `v1.0.0 · Sprint 16` (`dashboard/web/release.js`) versions the repository/dashboard software independently of model qualification. M1 remains **blocked** (`92.5778%` GPU / `92.18%` extended / `90.9467%` CPU operating-validation < `93%`; 200k EMBER2018 test split unopened), Phase 2 defenses are `candidate_exploratory` (`baseline_frozen: false`), M4 is `below_target` (`91%`), and real black-box transfer remains pending. Pending external human/host actions: 2 live dress rehearsals, backup demo video, independent Phase 1 reproduction, supervisor sign-off, and Docker-host `mlflow` digest bump (`v3.17.2` → `v3.19.0+`) + `make docker-build docker-scan`.
 
 ---
 
@@ -55,7 +57,7 @@ make coverage
 # JavaScript syntax & helper unit tests with coverage
 make js-check && make js-test
 
-# Dependency audit + static security scan (Note: pip-audit reports upstream-unfixed Pillow 13.0.0 CVE-2026-137940)
+# Dependency audit + static security scan (waives upstream-unfixed Pillow 13.0.0 CVE-2026-137940)
 make security
 ```
 
@@ -199,7 +201,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Services bind strictly to `127.0.0.1` (`${BIND_ADDR:-127.0.0.1}`) with `no-new-privileges:true`, `cap_drop: ALL`, `pids_limit: 512`, and read-only `./models:/app/models:ro`, `./docs`, and `./dashboard` mounts. See [`operator_guide.md`](operator_guide.md) for `curl` examples (`/health`, `/detect`, `/history`, `/report?format=csv|pdf`) and troubleshooting.
+Services bind strictly to `127.0.0.1` (`${BIND_ADDR:-127.0.0.1}`) with `no-new-privileges:true`, `cap_drop: ALL`, `pids_limit: 512`, and read-only `./models:/app/models:ro`, `./docs`, and `./dashboard` mounts. See [`development.md`](development.md#quick-api-verification-curl) for `curl` examples (`/health`, `/detect`, `/history`, `/report?format=csv|pdf`) and troubleshooting.
 
 To run container security scanning on a Docker-enabled host:
 ```bash

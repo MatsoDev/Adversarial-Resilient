@@ -44,7 +44,7 @@ We therefore formulate the core engineering and research problem as follows:
 
 ### Explicitly Out of Scope
 - **Secondary network domain (`CIC-IDS-2017`):** Preprocessed and manifested in Sprint 2 for archival provenance only (`secondary_domain: "inactive_no_trained_ids_evidence"`). No IDS classifier, attack run, or PCAP ingestion endpoint was built; following the M4 checkpoint recommendation ([`comparison_report_v1.md`](../comparison_report_v1.md)), Phase 2 remained focused strictly on single-domain EMBER2018 hardening.
-- **Optional supplementary datasets:** `CIC-MalMem` and `NSL-KDD` were skipped in Sprint 2 ([`sprint2_report.md`](../sprint2_report.md)).
+- **Optional supplementary datasets:** `CIC-MalMem` and `NSL-KDD` were skipped in Sprint 2.
 - **Query-only black-box optimization (`AML.T0043.001`):** `HopSkipJump` and `ZOO` are **not implemented and not run**.
 - **Problem-space PE rewriting & live malware:** No real Windows PE binaries are downloaded, modified, executed, or packed.
 - **Training-time poisoning / supply-chain compromise:** Raw EMBER files are verified via SHA-256 digests; poisoning and backdoors are outside thesis scope.
@@ -52,7 +52,7 @@ We therefore formulate the core engineering and research problem as follows:
 
 ## 1.5 Two-Semester Roadmap & Gate Posture
 
-The project followed the 16-sprint graduation schedule in [`project_plan.md`](../project_plan.md):
+The project followed the 16-sprint graduation schedule tracked in [`progress.md`](../progress.md):
 
 ```mermaid
 flowchart LR
@@ -67,14 +67,14 @@ flowchart LR
 
 | Milestone | Status at Sprint 15 | Evidence Anchor |
 |---|---|---|
-| M0 · Foundations | Complete | [`sprint1_report.md`](../sprint1_report.md) |
-| M1 · Frozen Baseline (`≥93%`) | **Blocked** (`92.5778%` GPU / `90.9467%` CPU < `93%`; official 200k test unopened) | [`sprint4_report.md`](../sprint4_report.md), [`sprint6_report.md`](../sprint6_report.md) |
+| M0 · Foundations | Complete | [`art_quickstart_results.json`](../results/art_quickstart_results.json) |
+| M1 · Frozen Baseline (`≥93%`) | **Blocked** (`92.5778%` GPU / `90.9467%` CPU < `93%`; official 200k test unopened) | [`baseline_candidate.md`](../model_cards/baseline_candidate.md), [`sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json) |
 | M2 · Phase 1 Report & Adversarial Dataset | Candidate/exploratory artifacts complete; **human reproduction & supervisor presentation pending** | [`sprint8_phase1_report.md`](../sprint8_phase1_report.md) |
 | M3 · Adversarial Training, Ensemble & Distillation | Complete (`candidate_exploratory`) | [`sprint9_report.md`](../sprint9_report.md), [`sprint10_report.md`](../sprint10_report.md) |
-| M4 · Full Defense Stack & Comparison Report v1 | Complete (`candidate_exploratory`, checkpoint **`below_target`** vs. `91%`) | [`comparison_report_v1.md`](../comparison_report_v1.md), [`sprint12_report.md`](../sprint12_report.md) |
-| M5 · Feature Freeze, Docker Hardening & CI Gate | Complete (`868 passed, 6 skipped`, `90.52%` coverage; local Docker daemon stopped; Pillow CVE noted) | [`sprint14_report.md`](../sprint14_report.md) |
-| M6 · Thesis Draft, Slides & Demo Script | Drafted in Sprint 15; **backup video recording & supervisor review pending** | [`sprint15_report.md`](../sprint15_report.md) |
-| M7 · Final Defense | Pending Sprint 16 (**2 live dress rehearsals & supervisor sign-off pending**) | [`project_plan.md`](../project_plan.md) |
+| M4 · Full Defense Stack & Comparison Report v1 | Complete (`candidate_exploratory`, checkpoint **`below_target`** vs. `91%`) | [`comparison_report_v1.md`](../comparison_report_v1.md) |
+| M5 · Feature Freeze, Docker Hardening & CI Gate | Complete (`868 passed, 6 skipped`, `90.52%` coverage; local Docker daemon stopped; Pillow CVE noted) | [`final_threat_analysis.md`](../security/final_threat_analysis.md), [`progress.md`](../progress.md) |
+| M6 · Thesis Draft, Slides & Demo Script | Drafted in Sprint 15; **backup video recording & supervisor review pending** | [`progress.md`](../progress.md) |
+| M7 · Final Defense | Pending (**2 live dress rehearsals & supervisor sign-off pending**) | [`progress.md`](../progress.md) |
 
 ## 1.6 Team Structure & Thesis Ownership
 

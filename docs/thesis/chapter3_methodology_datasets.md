@@ -18,7 +18,7 @@ Because the archived upstream `elastic/ember` extraction library carries an **AG
 
 ### Chronological Split & Class Balance
 
-During Sprint 2 verification, we caught and fixed a critical bug where an ascending sort placed the *earliest* 15% (`2006-12`) in validation; regression tests now lock latest-first chronological ordering with deterministic `sha256` tie-breaking ([`sprint2_report.md`](../sprint2_report.md)). The `200,000` unlabelled source train rows (`label = -1`) are excluded from supervised arrays.
+During Sprint 2 verification, we caught and fixed a critical bug where an ascending sort placed the *earliest* 15% (`2006-12`) in validation; regression tests now lock latest-first chronological ordering with deterministic `sha256` tie-breaking ([`DECISIONS.md`](../DECISIONS.md)). The `200,000` unlabelled source train rows (`label = -1`) are excluded from supervised arrays.
 
 | Split | Rows | Benign (`0`) | Malicious (`1`) | `appeared` Window | Role |
 |---|---:|---:|---:|---|---|
@@ -45,11 +45,11 @@ Sprint 2 also preprocessed and manifested `CIC-IDS-2017` ([`docs/data_cards/cici
 
 ## 3.2 Signed-Log1p Feature Scaling
 
-Sprint 3 exposed extreme numerical instability when fitting a plain linear `StandardScaler` on raw EMBER2018 columns (maximum absolute raw validation value: **`4,294,967,296`**; MLP validation BCE loss spiked to **`369.31`**; [`sprint3_report.md`](../sprint3_report.md)). Before Sprint 4 modeling, we introduced **`signed-log1p-standardize-v1`** (`src/models/frozen.py`):
+Sprint 3 exposed extreme numerical instability when fitting a plain linear `StandardScaler` on raw EMBER2018 columns (maximum absolute raw validation value: **`4,294,967,296`**; MLP validation BCE loss spiked to **`369.31`**; [`baseline_reference.json`](../results/baseline_reference.json)). Before Sprint 4 modeling, we introduced **`signed-log1p-standardize-v1`** (`src/models/frozen.py`):
 
 $$z = \frac{\operatorname{sign}(x) \cdot \ln(1 + |x|) - \mu_{\text{train}}}{\sigma_{\text{train}}}$$
 
-Fitted strictly on the `510,000` training rows (with zero-variance columns clamped to scale `1`), signed-log1p eliminated extreme validation outliers without dropping rows or clipping ([`sprint4_report.md`](../sprint4_report.md#sprint-3-extreme-loss-investigation)):
+Fitted strictly on the `510,000` training rows (with zero-variance columns clamped to scale `1`), signed-log1p eliminated extreme validation outliers without dropping rows or clipping ([`DECISIONS.md`](../DECISIONS.md)):
 
 | Validation Feature-Range Diagnostic | S3 Subset Raw (10k) | Full Raw (510k) | Full Signed-Log1p (510k) |
 |---|---:|---:|---:|
@@ -86,7 +86,7 @@ Because the 256-row cohort belongs to `split="val"`, it is **never** passed into
 ## 3.5 Evaluation Metric Definitions
 
 - **Paired Accuracy:** Fraction of all evaluated cohort rows classified correctly before and after perturbation at `threshold = 0.5`.
-- **Conditional Attack Success Rate (ASR):** `successful_attacks / clean_correct` across both classes (preexisting errors are excluded from the denominator; zero denominator emits JSON `null`). *Historical note:* Sprint 1's committed MNIST quickstart JSON used overall adversarial error rate (`1 - adv_accuracy`) under the ASR label; it is preserved unedited for provenance ([`sprint1_report.md`](../sprint1_report.md)).
+- **Conditional Attack Success Rate (ASR):** `successful_attacks / clean_correct` across both classes (preexisting errors are excluded from the denominator; zero denominator emits JSON `null`). *Historical note:* Sprint 1's committed MNIST quickstart JSON used overall adversarial error rate (`1 - adv_accuracy`) under the ASR label; it is preserved unedited for provenance ([`art_quickstart_results.json`](../results/art_quickstart_results.json)).
 - **Directional Outcomes:** `malware_evasion` (`y=1, before=1 → after=0`), `false_positive_induction` (`y=0, before=0 → after=1`), and `preexisting_errors` (`before != y`).
 - **Conditional Transfer Rate:** Target flips divided by rows where *both* source and target were initially correct and the source attack succeeded.
 - **Reproducibility Controls:** Deterministic `SEED = 42` (`src/utils/seed.py`), CPU-compatible PyTorch defaults (`2.14.1+cpu`), `allow_pickle=False` on every `np.load`, `weights_only=True` on PyTorch loads, and gitignored `models/` / `data/processed/` / `data/adversarial/` directories.

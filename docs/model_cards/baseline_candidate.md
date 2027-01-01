@@ -2,7 +2,7 @@
 
 **Release:** `v1.0.0 · Sprint 16` · **Card status:** `candidate_exploratory` (`baseline_frozen: false`)
 **Primary domain:** Static Windows PE malware classification (EMBER2018 v2, `2,381` numeric features)
-**Evidence sources:** [`docs/results/sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json) · [`docs/sprint4_report.md`](../sprint4_report.md) · [`docs/sprint6_report.md`](../sprint6_report.md#baseline-training-follow-up--2026-11-21) · [`docs/data/manifests/ember2018.json`](../data/manifests/ember2018.json) · [`docs/results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json)
+**Evidence sources:** [`docs/results/sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json) · [`docs/data/manifests/ember2018.json`](../data/manifests/ember2018.json) · [`docs/results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json)
 
 > **M1 Freeze Gate Status — BLOCKED (`blocked_validation_accuracy`)**
 >
@@ -49,7 +49,7 @@
 
 ### 1.2 Historical GPU Candidate (`owner-baseline-run-01`)
 
-| Field | Value (from `docs/sprint6_report.md`) |
+| Field | Value (historical Sprint 6 GPU follow-up) |
 |---|---|
 | Local bundle path (not present on clean checkout) | `models/sprint4/owner-baseline-run-01/bundle.json` |
 | Hardware / Runtime | GTX 1660 SUPER, PyTorch `2.5.1+cu121` (evaluated on CPU) |
@@ -58,7 +58,7 @@
 | Operating-validation accuracy (`threshold=0.5`, `n=22,500`) | **`92.5778%`** (F1 `0.94068`, ROC-AUC `0.97093`) |
 | Status | `blocked_validation_accuracy` (below `93.0000%` gate; official test unopened) |
 
-*(Prior earlier candidate recorded in `docs/sprint6_report.md`: `92.1778%` operating-validation accuracy.)*
+*(Prior earlier candidate: `92.1778%` operating-validation accuracy.)*
 
 ---
 

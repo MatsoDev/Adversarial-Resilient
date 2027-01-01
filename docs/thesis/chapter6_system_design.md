@@ -51,14 +51,12 @@ Post-Sprint-14 commit `7f26982` addressed three subtle operational correctness r
 
 `dashboard/web/` serves an accessible, framework-free UI in **English and Egyptian Arabic (RTL)** (`locale.js`), covering the Phase 1 journey (`index.html`), educational training demo (`training-demo.html`), attack explorer (`attacks.html`), transfer & realism view (`transfer.html`), defense pipeline/ablation/latency view (`defenses.html`), and research/upload/history/detect view (`research.html`).
 - **Strict CSP:** `script-src 'self'`, zero inline scripts/styles, `frame-ancestors 'none'`, HTML escaping (`esc()`), DOM-only Markdown rendering restricting links to `https://github.com`, and `?v=<hash>` cache-busting on local static assets.
-- **Legacy isolation (commit `c54ceb4`):** The archived Streamlit reference (`dashboard/app.py`) was separated out of runtime `requirements.txt` into `requirements-legacy.txt` (`streamlit==1.66.1`), alongside dead CSS/code cleanup and shared test fixtures (`tests/data_fixtures.py`, `tests/ui_fixtures.py`).
+- **UI design & retirement of legacy UI:** Plain HTML/CSS/pure-SVG dashboard under strict self-only CSP (`theme.css` tokens, zero inline scripts/styles, zero external CDNs). Legacy Streamlit UI is retired.
 - **UI release note:** `dashboard/web/release.js` publishes **`v1.0.0 · Sprint 16`** (`Final Release`) across every dashboard page.
 
 ![Dashboard overview in Arabic RTL](../figures/dashboard/overview-arabic-rtl.png)
 
 ![Dashboard attack comparison view](../figures/dashboard/attack-comparison.png)
-
-![Dashboard transfer and realism view](../figures/dashboard/transfer-realism.png)
 
 ## 6.6 TorchScript Parity & Measured CPU Latency (Sprint 13)
 
@@ -92,7 +90,7 @@ SHA-pinned Actions with `permissions: contents: read` and 4 jobs:
 3. **`docker`:** Image build + Trivy scan for fixed `HIGH`/`CRITICAL` findings (`make docker-scan`).
 4. **`e2e` (Python 3.11, Node 22):** Headless Chromium CDP verification (`tests/e2e/verify_dashboard.mjs`).
 
-### Sprint 14 Feature-Freeze Verification Summary (`sprint14_report.md`)
+### Sprint 14 Feature-Freeze Verification Summary
 
 | Check | Result at M5 Freeze |
 |---|---|
@@ -101,5 +99,5 @@ SHA-pinned Actions with `permissions: contents: read` and 4 jobs:
 | **`make coverage`** | Exit `0` — **`868 passed, 6 skipped, 0 failed`** (`98.39s`), **`90.52%`** total line+branch coverage (`fail_under = 85.0%`) |
 | Headless Chromium E2E | Exit `0` — `ALL HEADLESS CHROMIUM E2E CHECKS PASSED` |
 | Bandit (`-ll`) | Exit `0` (`0` medium/high findings) |
-| `pip-audit` | Exit `1` — **1 upstream-unfixed advisory:** `pillow==13.0.0` (`CVE-2026-137940`, `Fix Versions: none`; unreachable in API paths; kept unmasked for transparency) |
+| `pip-audit` | Exit `1` — **1 upstream-unfixed advisory:** `pillow==13.0.0` (`CVE-2026-137940`, `Fix Versions: none`; unreachable in API paths; subsequently waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix) |
 | `docker build` / `docker scan` | **SKIPPED locally** (Docker CLI `29.10.2` installed, daemon stopped) |

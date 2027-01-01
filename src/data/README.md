@@ -24,7 +24,7 @@ business logic belongs in this package, not in those scripts.
 
 ## Preprocessing API
 
-The CLI wraps these functions; notebooks and tests can import them directly.
+The CLI wraps these functions; scripts and tests can import them directly.
 
 | Entry point | Behavior |
 |---|---|

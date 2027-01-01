@@ -2,7 +2,7 @@
 
 **Owner:** SS-A (Malware) & SS-B (Network) · **Milestone:** M6 Draft (`candidate_exploratory`)
 
-This chapter synthesizes the foundational literature and threat frameworks recorded in [`docs/reading_list.md`](../reading_list.md), [`docs/literature/`](../literature/README.md), and [`docs/sprint6_mappings.md`](../sprint6_mappings.md). Following project citation policy, references use verified titles, authors, and venues without unverified URLs.
+This chapter synthesizes the foundational literature and threat frameworks recorded in [`docs/literature/`](../literature/README.md) and [`docs/security/final_threat_analysis.md`](../security/final_threat_analysis.md). Following project citation policy, references use verified titles, authors, and venues without unverified URLs.
 
 ---
 
@@ -14,7 +14,7 @@ Crucially, EMBER2018 provides a monthly `appeared` timestamp enabling **chronolo
 
 ### Network Intrusion Context (Excluded Secondary Domain)
 
-Although **CIC-IDS-2017** (*Sharafaldin et al., 2018*; see [`docs/literature/sharafaldin_2018_cicids2017.md`](../literature/sharafaldin_2018_cicids2017.md)) was preprocessed in Sprint 2 (`2,830,743` raw flow rows, `77` features), **Engelen et al. (2021)** (*"Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study"*) documented substantial flow-labeling artifacts, duplicate entries, and invalid numeric fields. Our own Sprint 2 audit confirmed `4,376` `Inf` values, `1,358` `NaN` values, `330,614` `float32` duplicate rows, and `5,228` conflicting-label duplicates ([`sprint2_report.md`](../sprint2_report.md)). Combined with our single-domain M4 scope decision, CIC-IDS-2017 remained archived without trained IDS models or PCAP ingestion endpoints.
+Although **CIC-IDS-2017** (*Sharafaldin et al., 2018*; see [`docs/literature/sharafaldin_2018_cicids2017.md`](../literature/sharafaldin_2018_cicids2017.md)) was preprocessed in Sprint 2 (`2,830,743` raw flow rows, `77` features), **Engelen et al. (2021)** (*"Troubleshooting an Intrusion Detection Dataset: the CICIDS2017 Case Study"*) documented substantial flow-labeling artifacts, duplicate entries, and invalid numeric fields. Our own Sprint 2 audit confirmed `4,376` `Inf` values, `1,358` `NaN` values, `330,614` `float32` duplicate rows, and `5,228` conflicting-label duplicates ([`cicids2017.md`](../data_cards/cicids2017.md)). Combined with our single-domain M4 scope decision, CIC-IDS-2017 remained archived without trained IDS models or PCAP ingestion endpoints.
 
 ## 2.2 Adversarial Evasion Attacks in Feature Space
 
@@ -69,7 +69,7 @@ Rather than forcing a single classifier to correctly label heavily distorted inp
 
 ## 2.4 Security Threat Frameworks
 
-To standardize terminology between ML engineers and security analysts, this project maps all research artifacts against two version-pinned frameworks ([`sprint6_mappings.md`](../sprint6_mappings.md)):
+To standardize terminology between ML engineers and security analysts, this project maps all research artifacts against two version-pinned frameworks (`GET /v1/threat-context`, `sprint8-reviewed-v1`):
 
 | Framework | Pinned Revision | Primary In-Scope IDs | Explicitly Excluded IDs |
 |---|---|---|---|

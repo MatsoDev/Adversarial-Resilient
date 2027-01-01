@@ -34,9 +34,6 @@ and columns are predictions.
 | Before | 46 | 0 | 6 | 76 |
 | After | 46 | 0 | 7 | 75 |
 
-The [cohort analysis](results/sprint7_cohort_analysis.md) documents how these
-counts were recovered. It includes the [confusion matrix and L0 figure](results/sprint7-cohort/cohort_example.png)
-and [all 21 aggregate results](results/sprint7-cohort/cohort_summary.json).
 The Attack comparison defaults to accuracy change from clean (percentage points)
 versus ε for recorded FGSM and PGD, with optional zoomed accuracy, ASR and
 perturbation-norm views. Positive L2 and L∞ distributions are unavailable in
@@ -47,7 +44,7 @@ rows. The later GPU candidate reached **92.5778%** on that validation
 partition, and the local CPU candidate (`models/sprint4/cpu_candidate_v1/`)
 reached **90.9467%** (`status: "blocked_validation_accuracy"`). None passed
 the **93%** M1 freeze gate, and the official test split remains unopened. See
-the [training follow-up](sprint6_report.md#baseline-training-follow-up--2026-11-21).
+the [baseline candidate model card](model_cards/baseline_candidate.md).
 
 ## P1-03 candidate transfer measurements (`candidate_exploratory`)
 
@@ -95,14 +92,13 @@ are committed as [accuracy vs. ε](figures/sprint7_accuracy_vs_eps.png) and
 
 ## Demo and review
 
-Follow the [Phase 1 walkthrough](sprint8_demo.md). Have a second team member
-repeat it on their checkout, compare the CSV to the report, and record the
-commit, environment, and any mismatches. Review the
-[threat model v1.0](threat_model_v1.0.md) (superseding [v0.1](threat_model_v0.1.md)),
-[reviewed scalar policy](sprint8_reviewed_scalar_policy.json),
-[feature feasibility review](feature_feasibility.md), and
-[proposed mappings](sprint6_mappings.md). Schedule the supervisor presentation
-after independent internal reproduction.
+Have a second team member reproduce the walkthrough on a clean checkout
+([how to reproduce](how_to_reproduce.md)), compare the CSV to the report, and
+record the commit, environment, and any mismatches. Review the
+[threat model v1.0](threat_model_v1.0.md),
+[reviewed scalar policy](sprint8_reviewed_scalar_policy.json), and
+[feature feasibility review](feature_feasibility.md). Schedule the supervisor
+presentation after independent internal reproduction.
 
 | Acceptance item | State |
 |---|---|
@@ -114,5 +110,5 @@ after independent internal reproduction.
 | Threat model v1.0 and scalar policy review | Completed for scalar feature-space bounds only ([threat model v1.0](threat_model_v1.0.md)) |
 | Independent demo reproduction and supervisor presentation | Pending |
 
-Use the [defense workshop draft](sprint8_defense_workshop.md) to agree on the
-Phase 2 comparison contract and owners before Sprint 9.
+See the [Phase 2 evaluation protocol](phase2_evaluation_protocol.md) for the
+locked comparison contract.
