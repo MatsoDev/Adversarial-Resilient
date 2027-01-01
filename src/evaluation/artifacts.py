@@ -38,6 +38,8 @@ REPORTS = {
     "sprint9": "sprint9_report.md",
     "sprint10": "sprint10_report.md",
     "sprint11": "sprint11_report.md",
+    "sprint12": "sprint12_report.md",
+    "comparison-v1": "comparison_report_v1.md",
     "ember-literature": "literature/anderson_2018_ember.md",
     "cicids-literature": "literature/sharafaldin_2018_cicids2017.md",
 }
@@ -56,6 +58,8 @@ FIGURES = (
     "sprint9_adv_training",
     "sprint10_m3_comparison",
     "sprint11_detector_roc",
+    "sprint12_ablation",
+    "sprint12_adaptive_vs_nonadaptive",
 )
 LIMIT = 2 * 1024 * 1024
 RUN_RESPONSE_LIMIT = 4 * 1024 * 1024

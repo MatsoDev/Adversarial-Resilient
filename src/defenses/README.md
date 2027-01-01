@@ -1,6 +1,6 @@
 # src/defenses — hardening methods and Phase 2 protocol (Sprint 9+)
 
-Implements the locked Phase 2 evaluation protocol, Sprint 9 adversarial training (`hardened_v1`), Sprint 10 diverse ensemble + defensive distillation (Milestone M3), and Sprint 11 input sanitization + standalone adversarial detection.
+Implements the locked Phase 2 evaluation protocol, Sprint 9 adversarial training (`hardened_v1`), Sprint 10 diverse ensemble + defensive distillation (Milestone M3), Sprint 11 input sanitization + standalone adversarial detection, and Sprint 12 integrated `DefensePipeline` (Milestone M4).
 
 ## Current modules
 
@@ -10,7 +10,8 @@ Implements the locked Phase 2 evaluation protocol, Sprint 9 adversarial training
 - `distillation.py` (Sprint 10) — Papernot-style teacher → student `TabularMLP` defensive distillation (`T=20.0 → T=1.0`), hash-verified bundle save/load, input-gradient L2 norm diagnostics (`measure_gradient_stats`), and unconstrained logit-space CW-L2 probing (`run_logit_cw_l2_probe`).
 - `sanitizer.py` (Sprint 11) — composable, versioned `InputSanitizer` (`clip`, `iqr_clamp`, `zscore_clamp`, `squeeze`, optional PyTorch `DenoisingAutoencoder`), BPDA straight-through wrapper (`sanitize_tensor_bpda`), shift summary stats, and SHA-256 JSON + NPZ (`allow_pickle=False`) + optional `.pt` (`weights_only=True`) persistence.
 - `detector.py` (Sprint 11) — pickle-free `AdversarialDetector` (PyTorch `DetectorMLP`, `weights_only=True`) trained on sanitizer residual/bound-violation stats (plus optional classifier-assisted offline ablation), train-calibrated ~5% FPR threshold, ROC-AUC/TPR/FPR evaluator, and explicit advisory (`"An adversarial alert does not prove malware."`).
+- `pipeline.py` (Sprint 12) — composable `DefensePipeline` executing `Sanitizer -> Detector -> Classifier -> Ensemble vote -> Result engine` with per-stage `StageStatus` timing/versions, fail-closed `status="error"` / `final_label="Unavailable"` propagation (never defaulting unavailable/errored stages to clean), and separate `classifier_verdict` / `ensemble_vote` / `detector_alert` / `final_label` (`Malware` / `Benign` / `Suspicious` / `Unavailable`).
 
-## Planned
+## Next
 
-- Integrated stacked pipeline and ablation study (Sprint 12)
+- Production hardening, TorchScript/PDF export, and deployment integration (Sprints 13–14)

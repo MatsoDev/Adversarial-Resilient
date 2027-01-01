@@ -38,6 +38,13 @@ from src.defenses.ensemble import (
     train_hist_gbdt,
     train_tabular_cnn,
 )
+from src.defenses.pipeline import (
+    PIPELINE_STAGES,
+    VALID_FINAL_LABELS,
+    DefensePipeline,
+    PipelineResult,
+    StageStatus,
+)
 from src.defenses.protocol import (
     LOCKED_COHORT_INDICES_SHA256,
     LOCKED_COHORT_SIZE,
@@ -67,6 +74,7 @@ __all__ = [
     "DEFAULT_STAGES",
     "DETECTOR_ADVISORY",
     "DETECTOR_VERSION",
+    "DefensePipeline",
     "DefensiveDistiller",
     "DenoisingAutoencoder",
     "DetectorConfig",
@@ -81,10 +89,14 @@ __all__ = [
     "LOCKED_EPSILONS",
     "LockedCohort",
     "NON_DIFFERENTIABLE_STATUS",
+    "PIPELINE_STAGES",
     "PROTOCOL_ID",
     "PROTOCOL_RULES",
+    "PipelineResult",
     "SANITIZER_VERSION",
     "SanitizerConfig",
+    "StageStatus",
+    "VALID_FINAL_LABELS",
     "assert_no_cohort_leakage",
     "build_defense_report",
     "compute_transferability_matrix",
