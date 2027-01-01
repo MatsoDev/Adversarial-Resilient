@@ -323,6 +323,12 @@
       el.addEventListener?.('mouseenter', show);
       el.addEventListener?.('focus', show);
       el.addEventListener?.('click', show);
+      el.addEventListener?.('keydown', evt => {
+        if (evt.key === 'Enter' || evt.key === ' ') {
+          evt.preventDefault?.();
+          show();
+        }
+      });
     });
   }
 

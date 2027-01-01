@@ -1,6 +1,7 @@
 'use strict';
-const shared = window.ARSM_COMMON;
-const $ = selector => document.querySelector(selector);
+const shared = (typeof window !== 'undefined' && window.ARSM_COMMON) ||
+  (typeof require === 'function' ? require('./common.js') : null);
+const $ = selector => (typeof document !== 'undefined' ? document.querySelector(selector) : null);
 const escape = shared.esc;
 const num = value => shared.number(value, 3);
 const pct = shared.pct;
@@ -179,12 +180,12 @@ function learningCurveSvg(history) {
   let body = '';
   for (let i = 0; i <= 4; i++) {
     const tv = padLo + (ySpan * i) / 4;
-    body += `<line class="gridline" x1="65" x2="725" y1="${y(tv)}" y2="${y(tv)}"/><text x="8" y="${y(tv) + 4}">${tv.toFixed(3)}</text>`;
+    body += `<line class="viz-gridline" x1="65" x2="725" y1="${y(tv)}" y2="${y(tv)}"/><text class="viz-tick" x="8" y="${y(tv) + 4}">${tv.toFixed(3)}</text>`;
   }
   const trainPts = points.filter(p => typeof p.train_loss === 'number').map(p => `${x(Number(p.epoch))},${y(p.train_loss)}`).join(' ');
   const valPts = points.filter(p => typeof p.val_loss === 'number').map(p => `${x(Number(p.epoch))},${y(p.val_loss)}`).join(' ');
-  if (trainPts) body += `<polyline class="series c0" points="${trainPts}"/>`;
-  if (valPts) body += `<polyline class="series c1" points="${valPts}"/>`;
+  if (trainPts) body += `<polyline class="viz-series viz-c0" points="${trainPts}"/>`;
+  if (valPts) body += `<polyline class="viz-series viz-c1" points="${valPts}"/>`;
   points.forEach(p => {
     const px = x(Number(p.epoch));
     if (typeof p.train_loss === 'number' && Number.isFinite(p.train_loss)) {
@@ -195,11 +196,11 @@ function learningCurveSvg(history) {
       const detail = `Epoch ${p.epoch} · Validation loss: ${p.val_loss.toFixed(4)}`;
       body += `<g class="viz-mark" tabindex="0" role="button" data-detail="${escape(detail)}" aria-label="${escape(detail)}"><title>${escape(detail)}</title><circle class="viz-mark-shape viz-fill-c1" cx="${px}" cy="${y(p.val_loss)}" r="3.8"/></g>`;
     }
-    body += `<text x="${px}" y="232" text-anchor="middle">${escape(p.epoch)}</text>`;
+    body += `<text class="viz-tick" x="${px}" y="232" text-anchor="middle">${escape(p.epoch)}</text>`;
   });
-  body += '<text x="395" y="256" text-anchor="middle">Epoch</text>';
+  body += '<text class="viz-label" x="395" y="256" text-anchor="middle">Epoch</text>';
   const tableRows = points.map(p => `<tr><td>${escape(p.epoch)}</td><td>${p.train_loss != null ? Number(p.train_loss).toFixed(4) : '—'}</td><td>${p.val_loss != null ? Number(p.val_loss).toFixed(4) : '—'}</td></tr>`).join('');
-  return `<div data-viz-scope><div class="attack-chart-scroll" tabindex="0" role="region" aria-label="MLP learning curve"><svg class="attack-chart" viewBox="0 0 760 270" role="group" aria-label="Training and validation loss by epoch">${body}</svg></div><p class="attack-series-label">Solid line: training loss · Dashed line: validation loss</p><p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover an epoch marker to inspect exact training and validation loss.</p><details><summary>Epoch loss table</summary><div class="table-wrap" tabindex="0" role="region" aria-label="Epoch loss table"><table><caption>MLP training and validation loss</caption><thead><tr><th scope="col">EPOCH</th><th scope="col">TRAIN LOSS</th><th scope="col">VAL LOSS</th></tr></thead><tbody>${tableRows}</tbody></table></div></details></div>`;
+  return `<div data-viz-scope><div class="viz-svg-scroll" tabindex="0" role="region" aria-label="MLP learning curve"><svg class="viz-svg" viewBox="0 0 760 270" role="group" aria-label="Training and validation loss by epoch">${body}</svg></div><p class="viz-legend"><span class="viz-legend-item"><span class="viz-swatch is-c0" aria-hidden="true"></span>Solid line: training loss</span><span class="viz-legend-item"><span class="viz-swatch is-c1" aria-hidden="true"></span>Dashed line: validation loss</span></p><p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover an epoch marker to inspect exact training and validation loss.</p><details><summary>Epoch loss table</summary><div class="table-wrap" tabindex="0" role="region" aria-label="Epoch loss table"><table><caption>MLP training and validation loss</caption><thead><tr><th scope="col">EPOCH</th><th scope="col">TRAIN LOSS</th><th scope="col">VAL LOSS</th></tr></thead><tbody>${tableRows}</tbody></table></div></details></div>`;
 }
 
 function overview() {
@@ -807,25 +808,30 @@ async function render(options = {}) {
   }
 }
 
-document.querySelectorAll('aside nav button[data-page]').forEach(button => {
-  button.onclick = () => {
-    page = button.dataset.page;
-    syncUrl(false);
+if (typeof module !== 'undefined') {
+  module.exports = {learningCurveSvg, chartMarkup, panel, stat, VALID_PAGES};
+}
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  document.querySelectorAll('aside nav button[data-page]').forEach(button => {
+    button.onclick = () => {
+      page = button.dataset.page;
+      syncUrl(false);
+      render();
+      try {
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+      } catch (_) { /* Scrolling is progressive enhancement. */ }
+    };
+  });
+  const refreshButton = $('#refresh');
+  if (refreshButton) refreshButton.onclick = () => render({force:true});
+  window.addEventListener('resize', () => compareChart(currentRuns()));
+  window.addEventListener('beforeprint', () => compareChart(currentRuns()));
+  window.addEventListener('popstate', () => {
+    readUrlState();
     render();
-    try {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
-    } catch (_) { /* Scrolling is progressive enhancement. */ }
-  };
-});
-const refreshButton = $('#refresh');
-if (refreshButton) refreshButton.onclick = () => render({force:true});
-window.addEventListener('resize', () => compareChart(currentRuns()));
-window.addEventListener('beforeprint', () => compareChart(currentRuns()));
-window.addEventListener('popstate', () => {
+  });
+  document.addEventListener('arsm-language', () => compareChart(currentRuns()));
   readUrlState();
   render();
-});
-document.addEventListener('arsm-language', () => compareChart(currentRuns()));
-readUrlState();
-render();
+}

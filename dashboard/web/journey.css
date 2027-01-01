@@ -158,6 +158,10 @@ html[dir="ltr"] .attack-bridge span { transform: rotate(180deg); }
   .project-primer, .decision-grid { grid-template-columns: minmax(0, 1fr); }
   .decision-grid { gap: var(--space-3); }
   .journey-selects, .summary-numbers { grid-template-columns: minmax(0, 1fr); }
+  .walkthrough-tabs { grid-template-columns: minmax(0, 1fr); }
+  .walkthrough-tabs button { border-inline-end: 0; border-block-end: 1px solid var(--border-subtle); }
+  .walkthrough-tabs button[aria-selected="true"], .walkthrough-tabs button[aria-pressed="true"] { border-block-end: 2px solid var(--link); }
+  html[dir] .attack-bridge span { transform: rotate(-90deg); }
   .summary-numbers > div { border-inline-start: 0; border-block-start: 1px solid var(--border-subtle); }
   .summary-numbers > div:first-child { border-block-start: 0; }
 }

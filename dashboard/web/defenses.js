@@ -82,11 +82,12 @@
     return `<span dir="ltr">L0=${esc(num(meanNorms.L0, 2))} / L2=${esc(num(meanNorms.L2, 4))} / L∞=${esc(num(meanNorms.Linf, 4))}</span>`;
   }
 
-  function renderDelta(baseAcc, hardAcc) {
+  function renderDelta(baseAcc, hardAcc, {lowerIsBetter = false} = {}) {
     if (!Number.isFinite(baseAcc) || !Number.isFinite(hardAcc)) return 'Unavailable';
     const pp = (hardAcc - baseAcc) * 100;
     const sign = pp > 0 ? '+' : '';
-    const cls = pp > 0.001 ? 'defense-delta-pos' : pp < -0.001 ? 'defense-delta-neg' : '';
+    const effective = lowerIsBetter ? -pp : pp;
+    const cls = effective > 0.001 ? 'defense-delta-pos' : effective < -0.001 ? 'defense-delta-neg' : '';
     return `<span class="${cls}" dir="ltr">${sign}${pp.toFixed(2)} pp</span>`;
   }
 
@@ -995,8 +996,18 @@
     const runtime = report.runtime || {};
 
     const policyRows = evals.filter(row => row.evaluation_type !== 'clean');
-    const baselineInfo = models.cpu_candidate_v1 || modelEntries[0]?.[1];
-    const hardenedInfo = models.hardened_v1 || modelEntries[1]?.[1];
+    const baselineInfo = models.cpu_candidate_v1 || models.undefended_baseline || null;
+    const hardenedInfo = models.hardened_v1 || models.full_stacked_nodae || models.adv_trained_only || null;
+    const hardenedLabel = models.hardened_v1
+      ? `Hardened clean acc (n=${esc(protocol.cohort_size)})`
+      : models.full_stacked_nodae
+        ? `Stacked no-DAE clean acc (n=${esc(protocol.cohort_size)})`
+        : `Hardened clean acc (n=${esc(protocol.cohort_size)})`;
+    const hardenedFprLabel = models.hardened_v1
+      ? 'Hardened benign FPR'
+      : models.full_stacked_nodae
+        ? 'Stacked no-DAE benign FPR'
+        : 'Hardened benign FPR';
 
     const stageLabel = report.evidence_stage === 'candidate_exploratory'
       ? 'Candidate / exploratory (M1 blocked < 93% freeze gate)'
@@ -1016,14 +1027,14 @@
         <p class="defense-kpi-note">Benign FPR: ${esc(pct(baselineInfo.clean_metrics?.false_positive_rate))}</p>
       </div>
       <div class="defense-kpi">
-        <span class="defense-kpi-label">Hardened clean acc (n=${esc(protocol.cohort_size)})</span>
+        <span class="defense-kpi-label">${hardenedLabel}</span>
         <span class="defense-kpi-value" dir="ltr">${esc(pct(hardenedInfo.clean_metrics?.accuracy))}</span>
         <p class="defense-kpi-note">Δ vs baseline: ${renderDelta(baselineInfo.clean_metrics?.accuracy, hardenedInfo.clean_metrics?.accuracy)}</p>
       </div>
       <div class="defense-kpi">
-        <span class="defense-kpi-label">Hardened benign FPR</span>
+        <span class="defense-kpi-label">${hardenedFprLabel}</span>
         <span class="defense-kpi-value" dir="ltr">${esc(pct(hardenedInfo.clean_metrics?.false_positive_rate))}</span>
-        <p class="defense-kpi-note">Δ vs baseline: ${renderDelta(baselineInfo.clean_metrics?.false_positive_rate, hardenedInfo.clean_metrics?.false_positive_rate)}</p>
+        <p class="defense-kpi-note">Δ vs baseline: ${renderDelta(baselineInfo.clean_metrics?.false_positive_rate, hardenedInfo.clean_metrics?.false_positive_rate, {lowerIsBetter: true})}</p>
       </div>
       <div class="defense-kpi">
         <span class="defense-kpi-label">Training runtime (CPU)</span>

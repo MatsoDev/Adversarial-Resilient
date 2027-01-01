@@ -298,12 +298,15 @@
     const groups = trace.attribution.group_attributions;
     const maxShare = Math.max(0.01, ...groups.map(g => g.share));
     const groupBars = groups.map(g => {
-      const cls = g.direction === 'malicious' ? 'is-malicious' : 'is-benign';
+      const isMal = g.direction === 'malicious';
+      const cls = isMal ? 'is-malicious' : 'is-benign';
+      const dirGlyph = isMal ? '▲' : '▼';
+      const dirLabel = isMal ? t('Toward malicious') : t('Toward benign');
       const w = (g.share / maxShare) * 100;
       return `<div class="td-bar-row">
         <span class="td-bar-label" dir="ltr">${esc(g.group)}</span>
         <div class="td-bar-track"><div class="td-bar-fill ${cls}" data-bar-pct="${w.toFixed(2)}"></div></div>
-        <span class="td-bar-num" dir="ltr">${(g.share * 100).toFixed(1)}%</span>
+        <span class="td-bar-num" dir="ltr"><span aria-hidden="true">${dirGlyph}</span> ${(g.share * 100).toFixed(1)}% <span class="sr-only">${esc(dirLabel)}</span></span>
       </div>`;
     }).join('');
     byId('td-group-attrib').innerHTML = `<h3>${esc(t('Group attribution share (input × gradient)'))}</h3><div class="td-bar-list">${groupBars}</div>`;
@@ -378,6 +381,7 @@
       const panel = byId(`td-stage-${stage}`);
       const active = stage === currentStage;
       tab.setAttribute('aria-selected', String(active));
+      tab.setAttribute('tabindex', active ? '0' : '-1');
       panel.hidden = !active;
     });
 
@@ -520,12 +524,30 @@
   if (typeof document !== 'undefined') {
     document.addEventListener('DOMContentLoaded', () => {
       [1, 2, 3].forEach(stage => {
-        byId(`td-tab-${stage}`)?.addEventListener('click', () => {
+        const tab = byId(`td-tab-${stage}`);
+        tab?.addEventListener('click', () => {
           if (!trace) return;
           stopPlayback();
           currentStage = stage;
           if (stage === 2) currentEpoch = Math.min(currentEpoch, trace.training.history.length);
           syncView();
+        });
+        tab?.addEventListener('keydown', event => {
+          const isRtl = document.documentElement?.dir === 'rtl';
+          const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+          const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+          let targetStage = null;
+          if (event.key === nextKey) targetStage = stage === 3 ? 1 : stage + 1;
+          else if (event.key === prevKey) targetStage = stage === 1 ? 3 : stage - 1;
+          else if (event.key === 'Home') targetStage = 1;
+          else if (event.key === 'End') targetStage = 3;
+          if (targetStage === null || !trace) return;
+          event.preventDefault?.();
+          stopPlayback();
+          currentStage = targetStage;
+          if (targetStage === 2) currentEpoch = Math.min(currentEpoch, trace.training.history.length);
+          syncView();
+          byId(`td-tab-${targetStage}`)?.focus?.();
         });
       });
       byId('td-prev')?.addEventListener('click', previousStep);

@@ -165,6 +165,17 @@ html[lang="ar"] .research-status strong { font-family: var(--font-arabic-sans); 
   border-radius: 1px;
   background: transparent;
 }
+.evidence-status.illustrative {
+  border-style: dashed;
+  border-color: var(--info-fg);
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+.evidence-status.illustrative::before {
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+}
 .evidence-status + p { margin-block-start: var(--space-2); }
 
 .scroll-hint {
