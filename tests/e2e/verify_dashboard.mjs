@@ -126,6 +126,7 @@ try {
     '/dashboard/',
     '/dashboard/attacks.html',
     '/dashboard/transfer.html',
+    '/dashboard/defenses.html',
     '/dashboard/research.html',
     '/dashboard/training-demo.html',
   ];
@@ -223,8 +224,28 @@ try {
   assert.equal(arCheck.dir, 'rtl');
   assert.ok(arCheck.itemCount > 0, `Arabic search 'ناجح' returned 0 items`);
   assert.match(arCheck.countText, /حالة|حالات|حالتان/);
+  assert.match(arCheck.statusText, /تقييمات الدفاعات مسجّلة/, `unexpected AR status: ${arCheck.statusText}`);
+  assert.ok(!/Defense evaluations recorded|Transfer recorded|accepted yet not/.test(arCheck.statusText), `untranslated AR status: ${arCheck.statusText}`);
   await saveShot('desktop-index-ar');
-  console.log(`OK Arabic catalogue search 'ناجح' => ${arCheck.itemCount} items (${arCheck.countText})`);
+  console.log(`OK Arabic catalogue search 'ناجح' => ${arCheck.itemCount} items (${arCheck.countText}) + AR status translated`);
+
+  // Verify index.html clean editorial hero + evidence highlights (EN, no 3D toy)
+  await cdp.eval(`localStorage.removeItem('arsm-language')`);
+  await goto(`${BASE}/dashboard/`);
+  const heroCheck = await cdp.eval(`(() => ({
+    hasHero3d: Boolean(document.getElementById('hero-3d-workbench')),
+    highlights: document.querySelectorAll('#evidence-highlights article').length,
+    flowSteps: document.querySelectorAll('#research-flow .research-flow-step').length,
+    hasScoreSvg: Boolean(document.querySelector('#journey-content .viz-score-ruler svg')),
+  }))()`);
+  assert.equal(heroCheck.hasHero3d, false, 'hero 3D schematic should be removed');
+  assert.equal(heroCheck.highlights, 3, 'index.html should show 3 evidence highlight cards');
+  assert.equal(heroCheck.flowSteps, 5, 'index.html should show 5 research flow steps');
+  await saveShot('desktop-index-en');
+  console.log(`OK index.html editorial hero + ${heroCheck.highlights} highlights + ${heroCheck.flowSteps} flow steps`);
+
+  // Switch back to AR for attacks.html Arabic heatmap checks
+  await cdp.eval(`localStorage.setItem('arsm-language', 'ar')`);
 
   // Verify attacks.html 5-tab heatmap matrix + grouped bar chart + legend solo + print behavior
   await goto(`${BASE}/dashboard/attacks.html`);
@@ -352,41 +373,132 @@ try {
   await saveShot('desktop-attacks-bars-ar');
   console.log(`OK attacks.html 5-tab heatmap + arrow nav + URL ?tab= + grouped bars + tooltip + legend solo + beforeprint/afterprint (${attacksCheck.openedCount}/${attacksCheck.total} details)`);
 
-  // Verify training-demo full-run chart context and diverging attribution bars
+  // Capture attacks EN (epsilon scrubber removed)
+  await cdp.eval(`localStorage.removeItem('arsm-language')`);
+  await goto(`${BASE}/dashboard/attacks.html`);
+  const scrubberRemoved = await cdp.eval(`!document.getElementById('attack-eps-range')`);
+  assert.equal(scrubberRemoved, true, 'attacks.html should not render removed epsilon scrubber');
+  await saveShot('desktop-attacks-en');
+  console.log('OK attacks.html EN clean layout (scrubber removed)');
+
+  // Verify transfer.html defaults to transfer_reference.json + SVG flow + 4-layer realism ladder
+  await goto(`${BASE}/dashboard/transfer.html`);
+  const transferCheck = await cdp.eval(`(() => ({
+    hasFlow: Boolean(document.querySelector('#transfer-content svg')),
+    realismItems: document.querySelectorAll('.viz-realism-ladder .viz-realism-item').length,
+    hasBoundary: document.body.textContent.includes('KNOWLEDGE BOUNDARY'),
+  }))()`);
+  assert.equal(transferCheck.hasFlow, true, 'transfer.html should render SVG flow diagram');
+  assert.equal(transferCheck.realismItems, 4, 'transfer.html should render 4-layer realism ladder');
+  assert.equal(transferCheck.hasBoundary, true, 'transfer.html should default to transfer_reference.json');
+  await saveShot('desktop-transfer-en');
+  console.log(`OK transfer.html SVG flow + ASR comparison + 4-layer realism ladder`);
+
+  // Verify defenses.html interactive pipeline simulator + Pareto + dumbbell + latency + Sprint 10/11 + AR
+  await goto(`${BASE}/dashboard/defenses.html`);
+  const defensesCheck = await cdp.eval(`(() => {
+    const sim = document.getElementById('defense-sim-config');
+    const initialSvgs = document.querySelectorAll('#defense-content svg, #defense-latency-panel svg').length;
+    sim.value = 'fail_closed_fault';
+    sim.dispatchEvent(new Event('change', {bubbles: true}));
+    const faultText = document.getElementById('defense-content')?.textContent || '';
+    const faultShown = faultText.includes('unavailable != clean') || faultText.includes('Unavailable');
+    const snap = document.getElementById('defense-snapshot');
+    const opts = [...snap.options].map((o, i) => ({i, text: o.textContent}));
+    const s10 = opts.find(o => o.text.includes('Sprint 10'));
+    let hasMatrix = false;
+    if (s10) {
+      snap.value = String(s10.i);
+      snap.dispatchEvent(new Event('change', {bubbles: true}));
+      hasMatrix = document.querySelectorAll('.defense-transfer-table').length >= 1;
+    }
+    const s11 = opts.find(o => o.text.includes('Sprint 11'));
+    let hasDetectorSvg = false;
+    if (s11) {
+      snap.value = String(s11.i);
+      snap.dispatchEvent(new Event('change', {bubbles: true}));
+      hasDetectorSvg = Boolean(document.querySelector('#defense-content svg'));
+    }
+    snap.value = '0';
+    snap.dispatchEvent(new Event('change', {bubbles: true}));
+    return {initialSvgs, faultShown, hasMatrix, hasDetectorSvg};
+  })()`);
+  assert.ok(defensesCheck.initialSvgs >= 3, `defenses.html should render >=3 interactive SVGs, got ${defensesCheck.initialSvgs}`);
+  assert.equal(defensesCheck.faultShown, true, 'fail_closed_fault scenario must show Unavailable warning');
+  assert.equal(defensesCheck.hasMatrix, true, 'Sprint 10 should render 3x3 transfer matrix');
+  assert.equal(defensesCheck.hasDetectorSvg, true, 'Sprint 11 should render detector ROC-AUC SVG');
+  await saveShot('desktop-defenses-en');
+  await cdp.eval(`document.getElementById('defense-ablation-panel')?.scrollIntoView({block:'start'})`);
+  await new Promise(r => setTimeout(r, 200));
+  await saveShot('desktop-defenses-ablation-en');
+  await cdp.eval(`window.scrollTo(0, 0)`);
+  await cdp.eval(`document.querySelector('.language-switch button[data-language="ar"]').click()`);
+  await new Promise(r => setTimeout(r, 400));
+  await saveShot('desktop-defenses-ar');
+  await cdp.eval(`localStorage.removeItem('arsm-language')`);
+  console.log(`OK defenses.html simulator + Pareto + dumbbell + latency + Sprint 10/11 + AR (${defensesCheck.initialSvgs} SVGs)`);
+
+  // Verify training-demo full-run chart context and diverging attribution bars (3D toy removed)
   await goto(`${BASE}/dashboard/training-demo.html`);
   const trainingCheck = await cdp.eval(`(() => {
     document.getElementById('td-tab-2')?.click();
     const ghostLines = document.querySelectorAll('#td-loss-chart .td-series-ghost, #td-prob-chart .td-series-ghost').length;
     const activeDots = document.querySelectorAll('#td-loss-chart .td-dot-active, #td-prob-chart .td-dot-active').length;
+    const has3d = Boolean(document.getElementById('td-3d-landscape'));
     document.getElementById('td-tab-3')?.click();
     const attrBars = document.querySelectorAll('#td-feature-attrib .td-attr-track').length;
     const widths = [...document.querySelectorAll('#td-feature-attrib [data-attr-width]')].map(el => parseFloat(el.style.width));
-    return {ghostLines, activeDots, attrBars, hasWidth: widths.some(w => w > 0)};
+    return {ghostLines, activeDots, attrBars, hasWidth: widths.some(w => w > 0), has3d};
   })()`);
   assert.equal(trainingCheck.ghostLines, 4, 'both stage 2 charts should show faint full-run curves');
   assert.equal(trainingCheck.activeDots, 4, 'both stage 2 charts should highlight the active epoch');
+  assert.equal(trainingCheck.has3d, false, 'stage 2 3D toy landscape should be removed');
   assert.ok(trainingCheck.attrBars >= 10, 'stage 3 should render diverging attribution bars');
   assert.equal(trainingCheck.hasWidth, true, 'attribution bars should have non-zero widths');
-  console.log(`OK training-demo full curves + diverging attribution bars (${trainingCheck.attrBars} rows)`);
+  await cdp.eval(`document.getElementById('td-tab-2')?.click()`);
+  await new Promise(r => setTimeout(r, 250));
+  await saveShot('desktop-training-demo-en');
+  console.log(`OK training-demo full curves + diverging attribution bars (${trainingCheck.attrBars} rows, 3D toy removed)`);
 
-  // Verify research.html Methodology rendered Markdown view + Raw toggle + URL sync
+  // Verify research.html datasets interactive EDA charts
+  await goto(`${BASE}/dashboard/research.html?view=datasets`);
+  await new Promise(r => setTimeout(r, 500));
+  const datasetsCheck = await cdp.eval(`(() => ({
+    svgs: document.querySelectorAll('#view svg').length,
+  }))()`);
+  assert.ok(datasetsCheck.svgs >= 2, `datasets view should render >=2 interactive EDA SVGs, got ${datasetsCheck.svgs}`);
+  await saveShot('desktop-research-datasets-en');
+  console.log(`OK research.html datasets interactive EDA (${datasetsCheck.svgs} SVGs)`);
+
+  // Verify research.html Methodology dropdown (16 living reports) + rendered Markdown view + Raw toggle
   await cdp.eval(`localStorage.removeItem('arsm-language')`);
   await goto(`${BASE}/dashboard/research.html?view=methodology&report=phase1`);
   const mdCheck = await cdp.eval(`(() => {
     const rendered = document.getElementById('doc-rendered');
     const source = document.getElementById('doc-source');
+    const opts = [...(document.getElementById('document')?.options || [])].map(o => o.value);
     const tables = rendered?.querySelectorAll('table').length || 0;
     const initialHidden = source?.hidden;
     document.querySelector('[data-doc-mode="source"]')?.click();
     const toggledHidden = source?.hidden;
     document.querySelector('[data-doc-mode="rendered"]')?.click();
-    return {tables, initialHidden, toggledHidden, url: location.search};
+    return {tables, initialHidden, toggledHidden, url: location.search, docOptions: opts.length, hasComparison: opts.includes('comparison-v1'), hasSprint12: opts.includes('sprint12')};
   })()`);
+  assert.equal(mdCheck.docOptions, 16, `expected 16 methodology reports, got ${mdCheck.docOptions}`);
+  assert.equal(mdCheck.hasComparison, true, 'methodology dropdown must include comparison-v1');
+  assert.equal(mdCheck.hasSprint12, false, 'methodology dropdown must not include deleted sprint12');
   assert.ok(mdCheck.tables >= 1, 'phase1 report should render Markdown table');
   assert.equal(mdCheck.initialHidden, true, 'raw source should start hidden');
   assert.equal(mdCheck.toggledHidden, false, 'raw source should show after toggle');
   await saveShot('desktop-methodology-rendered-en');
-  console.log(`OK research.html rendered Markdown (${mdCheck.tables} table(s), toggle works)`);
+  console.log(`OK research.html rendered Markdown (${mdCheck.tables} table(s), ${mdCheck.docOptions} reports, toggle works)`);
+
+  // Verify prefers-reduced-motion keeps pages clean with zero runtime exceptions
+  await cdp.send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
+  await goto(`${BASE}/dashboard/`);
+  const rmCheck = await cdp.eval(`matchMedia('(prefers-reduced-motion: reduce)').matches`);
+  assert.equal(rmCheck, true, 'reduced-motion media query should match');
+  console.log('OK prefers-reduced-motion verified');
 
   // Reset language back to EN and check console exceptions
   await cdp.eval(`localStorage.removeItem('arsm-language')`);

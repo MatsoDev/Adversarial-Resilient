@@ -121,17 +121,26 @@ def test_all_pages_load_common_js_with_strict_csp():
             "/dashboard/",
             "/dashboard/attacks.html",
             "/dashboard/transfer.html",
+            "/dashboard/defenses.html",
             "/dashboard/research.html",
+            "/dashboard/training-demo.html",
         ):
             response = client.get(route)
             assert response.status_code == 200
             assert re.search(r'src="common\.js\?v=[0-9a-f]{8}"', response.text)
+            assert re.search(r'src="viz-engine\.js\?v=[0-9a-f]{8}"', response.text)
             assert "script-src 'self'" in response.headers["content-security-policy"]
             assert "unsafe-inline" not in response.headers["content-security-policy"]
             assert response.headers["cache-control"] == "no-store"
         common = client.get("/dashboard/common.js")
         assert common.status_code == 200
         assert common.headers["cache-control"] == "public, max-age=3600"
+        viz_js = client.get("/dashboard/viz-engine.js")
+        assert viz_js.status_code == 200
+        assert viz_js.headers["cache-control"] == "public, max-age=3600"
+        viz_css = client.get("/dashboard/viz.css")
+        assert viz_css.status_code == 200
+        assert viz_css.headers["cache-control"] == "public, max-age=3600"
         md = client.get("/dashboard/markdown.js")
         assert md.status_code == 200
         assert md.headers["cache-control"] == "public, max-age=3600"

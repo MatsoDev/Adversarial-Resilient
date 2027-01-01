@@ -30,8 +30,7 @@ assert.ok(html.includes(data.report.identity.transfer_source.model_sha256));
 assert.ok(html.includes('tabindex="0"'));
 const legacyHtml=ui.renderReport(data.legacy);
 assert.ok(legacyHtml.includes('Transfer results pending'));
-assert.ok(legacyHtml.includes('assets/illustration-empty-pending-evidence-tray.webp'));
-assert.ok(legacyHtml.includes('alt=""'));
+assert.ok(!legacyHtml.includes('<img'));
 const hostile=structuredClone(data.report);
 hostile.identity.transfer_source.model_sha256='<img src=x onerror=alert(1)>';
 assert.ok(!ui.renderReport(hostile).includes('<img'));
@@ -89,7 +88,7 @@ const data=JSON.parse(fs.readFileSync(0,'utf8'));
    assert.equal(elements['transfer-experiment'].disabled,true);
   } else if(mode==='empty'){
    assert.ok(elements['transfer-content'].innerHTML.includes('No measured results'));
-   assert.ok(elements['transfer-content'].innerHTML.includes('assets/illustration-empty-pending-evidence-tray.webp'));
+   assert.ok(!elements['transfer-content'].innerHTML.includes('<img'));
   } else {
    assert.ok(elements['transfer-content'].innerHTML.includes('Transfer results pending'));
    assert.ok(elements['transfer-state'].textContent.includes('not all reports'));

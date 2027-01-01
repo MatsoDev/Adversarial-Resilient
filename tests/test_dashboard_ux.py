@@ -10,7 +10,7 @@ from src.config import ROOT
 from tests.ui_fixtures import run_node
 
 WEB = ROOT / "dashboard/web"
-PAGES = ("index", "attacks", "transfer", "research")
+PAGES = ("index", "attacks", "transfer", "defenses", "research", "training-demo")
 
 
 class _AccessibilityParser(HTMLParser):
@@ -82,7 +82,7 @@ def test_pages_expose_accessible_structure_and_controls(page):
     decorative = [
         image for image in parser.illustrations if "official-logo" not in image.get("class", "")
     ]
-    assert decorative and all(
+    assert all(
         image.get("aria-hidden") == "true" and image.get("alt") == "" for image in decorative
     )
     assert all(not source["src"].startswith(("http:", "https:", "//")) for source in parser.scripts)
@@ -102,8 +102,8 @@ def test_shared_interaction_styles_cover_responsive_and_assistive_states():
     assert "prefers-reduced-motion: reduce" in theme
     assert "@media print" in theme
     assert "prefers-color-scheme" not in theme
-    assert ".illustration { display: none" in (WEB / "visuals.css").read_text()
-    assert 'class="page-toc"' in (WEB / "index.html").read_text()
+    assert not (WEB / "visuals.css").exists()
+    assert 'id="research-flow"' in (WEB / "index.html").read_text()
 
 
 def test_new_ui_copy_is_formal_arabic_and_round_trips():
@@ -111,9 +111,9 @@ def test_new_ui_copy_is_formal_arabic_and_round_trips():
 const assert=require('node:assert/strict');
 const {translate}=require(process.argv[1]);
 const updated=[
-  'Research project','On this page','evaluated rows','L2 · CW optimization',
+  'Research project','evaluated rows','L2 · CW optimization',
   'Loading batch history…','Preparing CSV export…','History CSV export is ready.',
-  'Recorded MNIST figure unavailable.'
+  'Recorded figure unavailable.'
 ];
 for(const text of updated){
   const ar=translate(text,'ar');

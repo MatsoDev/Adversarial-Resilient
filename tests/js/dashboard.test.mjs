@@ -13,6 +13,7 @@ const transfer = require('../../dashboard/web/transfer.js');
 const prediction = require('../../dashboard/web/prediction.js');
 const trainingDemo = require('../../dashboard/web/training-demo.js');
 const defenses = require('../../dashboard/web/defenses.js');
+const viz = require('../../dashboard/web/viz-engine.js');
 
 function fakeDocument() {
   function node(tag) {
@@ -77,7 +78,7 @@ test('common helpers escape HTML, format values, build empty state, and sanitize
 
   const emptyHtml = common.emptyState('Nothing here');
   assert.ok(emptyHtml.includes('Nothing here'));
-  assert.ok(emptyHtml.includes('illustration-empty-pending-evidence-tray.webp'));
+  assert.ok(!emptyHtml.includes('<img'));
 
   const attrs = {};
   const fakeEl = {setAttribute(name, value) { attrs[name] = value; }};
@@ -1373,4 +1374,103 @@ test('Sprint 13 defenses.js renders real CPU latency benchmark table and escapes
   });
   assert.ok(escaped.includes('&lt;script&gt;bad&lt;/script&gt;'));
   assert.ok(escaped.includes('&lt;b&gt;missing&lt;/b&gt;'));
+});
+
+test('viz-engine.js pure SVG builders, XSS escaping, and zero inline styles', () => {
+  assert.equal(viz.project3D, undefined);
+  assert.equal(viz.createAnimationController, undefined);
+
+  const pareto = viz.buildParetoScatterSvg({
+    points: [
+      {id: 'a', label: 'A<xss>', shortLabel: 'A', x: 0.9, y: 0.6, shape: 'circle', colorClass: 'viz-fill-c0'},
+      {id: 'b', label: 'B', shortLabel: 'B', x: 0.8, y: 0.7, shape: 'diamond', colorClass: 'viz-fill-c1'},
+    ],
+    xLabel: 'Clean',
+    yLabel: 'Robust',
+    refLines: [{axis: 'y', value: 0.91, label: 'M4 91%'}],
+    paretoIds: ['a', 'b'],
+    ariaLabel: 'Pareto test',
+    formatX: v => `${(v * 100).toFixed(0)}%`,
+    formatY: v => `${(v * 100).toFixed(0)}%`,
+  });
+  assert.ok(pareto.includes('A&lt;xss&gt;'));
+  assert.ok(!pareto.includes('<xss>'));
+  assert.ok(pareto.includes('M4 91%'));
+  assert.ok(pareto.includes('viz-pareto-line'));
+  assert.ok(!/\bstyle="/.test(pareto));
+
+  const dumbbell = viz.buildDumbbellSvg({
+    rows: [{label: 'distilled_only', startVal: 0.1406, endVal: 0.0430}],
+    xMin: 0,
+    xMax: 1,
+    startLabel: 'Replay',
+    endLabel: 'Adaptive',
+    formatVal: v => `${(v * 100).toFixed(1)}%`,
+  });
+  assert.ok(dumbbell.includes('distilled_only'));
+  assert.ok(dumbbell.includes('-9.76 pp'));
+  assert.ok(!/\bstyle="/.test(dumbbell));
+
+  const hbar = viz.buildHorizontalBarSvg({
+    items: [
+      {label: 'policy_pgd', value: 0.515, pattern: 'hatch-1', valueLabel: '0.515'},
+      {label: 'dense_pgd', value: 1.0, valueLabel: '1.000'},
+    ],
+    maxVal: 1,
+    refLine: {value: 0.5, label: 'Chance', muted: true},
+    uid: 'test-det',
+  });
+  assert.ok(hbar.includes('url(#test-det-hatch-1)'));
+  assert.ok(hbar.includes('Chance'));
+  assert.ok(!/\bstyle="/.test(hbar));
+
+  const timeline = viz.buildTimelineSvg({
+    labels: ['2018-01', '2018-06', '2018-11'],
+    series: [{name: 'Benign', values: [10, 20, 30]}],
+    splitMarkers: [{label: '2018-11', title: 'Test'}],
+    formatY: v => String(Math.round(v)),
+  });
+  assert.ok(timeline.includes('viz-series'));
+  assert.ok(timeline.includes('Test'));
+  assert.ok(!/\bstyle="/.test(timeline));
+
+  const ruler = viz.buildScoreShiftSvg({before: 0.5021, after: 0.4996, threshold: 0.5, truthLabel: 'Malicious'});
+  assert.ok(ruler.includes('Threshold crossed'));
+  assert.ok(ruler.includes('50.21%'));
+  assert.ok(ruler.includes('49.96%'));
+  assert.ok(!/\bstyle="/.test(ruler));
+});
+
+test('upgraded UI: transfer flow, static defense inspector, and Arabic status', () => {
+  const prevViz = globalThis.window?.ARSM_VIZ;
+  globalThis.window = {...(globalThis.window || {}), ARSM_VIZ: viz};
+  try {
+    assert.equal(attacks.renderEpsScrubber, undefined);
+
+    const transferRef = JSON.parse(fs.readFileSync('docs/results/transfer_reference.json', 'utf8'));
+    const tHtml = transfer.renderReport(transferRef);
+    assert.ok(tHtml.includes('KNOWLEDGE BOUNDARY'));
+    assert.ok(tHtml.includes('0/119'));
+    assert.ok(!/\bstyle="/.test(tHtml));
+
+    const d12 = JSON.parse(fs.readFileSync('docs/results/defense_sprint12_comparison_v1.json', 'utf8'));
+    const d12Html = defenses.renderDefenseReport(d12, {ablationMode: 'adaptive'});
+    assert.ok(d12Html.includes('id="defense-sim-config"'));
+    assert.ok(!d12Html.includes('id="defense-sim-play"'));
+    assert.ok(d12Html.includes('Pareto trade-off explorer'));
+    assert.ok(d12Html.includes('Gradient-masking &amp; adaptive gap'));
+    assert.ok(d12Html.includes('Detector sensitivity gap'));
+    assert.ok(!d12Html.includes('<img'));
+    assert.ok(!/\bstyle="/.test(d12Html));
+
+    const arStatus = locale.translate(
+      'Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded',
+      'ar'
+    );
+    assert.ok(arStatus.includes('تقييمات الدفاعات مسجّلة'));
+    assert.ok(arStatus.includes('transfer: مسجّل'));
+  } finally {
+    if (prevViz === undefined) delete globalThis.window.ARSM_VIZ;
+    else globalThis.window.ARSM_VIZ = prevViz;
+  }
 });

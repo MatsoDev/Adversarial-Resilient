@@ -38,8 +38,7 @@ const other={...report,identity:{...report.identity,indices_sha256:'d'.repeat(64
 const emptyHtml=ui.renderReport(other,'Linf','all');
 assert.ok(!emptyHtml.includes('50.00%'));
 assert.ok(emptyHtml.includes('No completed results match these filters.'));
-assert.ok(emptyHtml.includes('assets/illustration-empty-pending-evidence-tray.webp'));
-assert.ok(emptyHtml.includes('alt=""'));
+assert.ok(!emptyHtml.includes('<img'));
 const candidate={...report,experiment_stage:'development_candidate_not_frozen',candidate_reason:'Exploratory only',
   identity:{...report.identity,model_version:'sprint4_candidate',split:'val',cohort:'operating_validation',available_cohort_rows:22500},
   baseline_qualification:{validation_metrics:{accuracy:.9218,n_samples:22500},test_evaluated:false}};

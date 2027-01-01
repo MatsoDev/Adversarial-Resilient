@@ -54,8 +54,16 @@ def test_light_palette_tokens_and_contrast():
             background,
         )
     assert "color-scheme: light" in css
-    for name in ("styles.css", "journey.css", "attacks.css", "transfer.css", "visuals.css"):
-        assert not re.search(r"#[0-9a-fA-F]{3,8}\b", (WEB / name).read_text())
+    for name in (
+        "styles.css",
+        "journey.css",
+        "attacks.css",
+        "transfer.css",
+        "defenses.css",
+        "training-demo.css",
+        "viz.css",
+    ):
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b", (WEB / name).read_text()), name
     styles = (WEB / "styles.css").read_text()
     assert re.search(
         r'\.language-switch button\[aria-pressed="true"\]:hover(?::not\(:disabled\))?\s*\{[^}]*'
@@ -88,7 +96,9 @@ class NavigationParser(HTMLParser):
             self.primary = False
 
 
-@pytest.mark.parametrize("page", ["index", "attacks", "transfer", "defenses", "research"])
+@pytest.mark.parametrize(
+    "page", ["index", "attacks", "transfer", "defenses", "research", "training-demo"]
+)
 def test_primary_navigation_and_local_assets_are_consistent(page):
     parser = NavigationParser()
     parser.feed((WEB / f"{page}.html").read_text())
@@ -100,7 +110,9 @@ def test_primary_navigation_and_local_assets_are_consistent(page):
         "research.html",
     ]
     assert parser.assets.index("theme.css") > parser.assets.index("styles.css")
-    assert parser.assets.index("visuals.css") > parser.assets.index("theme.css")
+    assert parser.assets.index("viz.css") > parser.assets.index("styles.css")
+    assert "visuals.css" not in parser.assets
+    assert "viz-engine.js" in parser.assets
     if page == "index":
         assert parser.assets.index("theme.css") > parser.assets.index("journey.css")
     assert all(not asset.startswith(("http:", "https:", "//")) for asset in parser.assets)
@@ -108,15 +120,15 @@ def test_primary_navigation_and_local_assets_are_consistent(page):
 
 def test_research_status_is_consistent_and_filters_are_grouped():
     status = (
-        "Exploratory, feature-space only · Real transfer pending · "
-        "Frozen benchmark not yet accepted · Defenses planned"
+        "Exploratory, feature-space only · Transfer recorded · "
+        "Frozen benchmark not yet accepted · Defense evaluations recorded"
     )
-    for page in ("index", "attacks", "transfer", "defenses", "research"):
+    for page in ("index", "attacks", "transfer", "defenses", "research", "training-demo"):
         html = (WEB / f"{page}.html").read_text()
         assert (
             f'<div class="research-status"><strong>Research status</strong><span>{status}</span></div>'
             in html
-        )
+        ), page
     attacks = (WEB / "attacks.html").read_text()
     assert '<fieldset class="attack-filters"><legend>Filter results</legend>' in attacks
     assert 'id="attack-reset" type="button" disabled>Reset filters</button>' in attacks
@@ -176,6 +188,14 @@ for(const pattern of [
   /frozen benchmark: لم يُعتمد بعد/,
   /الدفاعات مخطَّط لها/
 ]) assert.match(statusArabic,pattern);
+const liveStatusArabic = translate('Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded','ar');
+for(const pattern of [
+  /استكشافي ضمن feature space فقط/,
+  /transfer: مسجّل/,
+  /frozen benchmark: لم يُعتمد بعد/,
+  /تقييمات الدفاعات مسجّلة/
+]) assert.match(liveStatusArabic,pattern);
+assert.ok(!/accepted yet not|only feature-space/.test(liveStatusArabic),liveStatusArabic);
 for(const avoided of [
   'فضاء الخصائص','نقل الهجوم','التقييم المرجعي المجمّد','عتبة التجميد',
   'وصول كامل','دون معرفة','مجموعة التقييم','مقياس التعديل','نموذج بديل'
@@ -296,90 +316,45 @@ class ImageParser(HTMLParser):
             self.images.append(dict(attrs))
 
 
-def test_illustration_assets_are_local_decorative_sized_and_print_hidden():
-    assets_dir = WEB / "assets"
-    expected = {
-        "hero-feature-space-resilience.webp": 350,
-        "illustration-resilience-shield.webp": 250,
-        "illustration-train-detector.webp": 250,
-        "illustration-test-model-decisions.webp": 250,
-        "illustration-planned-defense-lattice.webp": 250,
-        "illustration-attack-comparison.webp": 250,
-        "illustration-threat-context-transfer.webp": 250,
-        "illustration-models-data-provenance.webp": 250,
-        "illustration-empty-pending-evidence-tray.webp": 250,
-        "illustration-gated-feature-prediction.webp": 250,
-    }
-    assert {path.name for path in assets_dir.iterdir()} == set(expected)
-    assert sum(path.stat().st_size for path in assets_dir.iterdir()) <= 1_500_000
-    for name, limit_kb in expected.items():
-        assert (assets_dir / name).stat().st_size <= limit_kb * 1024
-    hero_src = "assets/hero-feature-space-resilience.webp"
-    for page in ("index", "attacks", "transfer", "research"):
+def test_no_decorative_illustrations_remain():
+    assert not (WEB / "assets").exists()
+    assert not (WEB / "visuals.css").exists()
+    for page in ("index", "attacks", "transfer", "defenses", "research", "training-demo"):
         html = (WEB / f"{page}.html").read_text()
         parser = ImageParser()
         parser.feed(html)
         logos = [attrs for attrs in parser.images if attrs.get("src") == "arsm-logo.png"]
         assert len(logos) == 1
         assert logos[0].get("alt") == "ARSM — Adversarial-Resilient Security Models"
-        illustrations = [
-            attrs for attrs in parser.images if attrs.get("src", "").startswith("assets/")
-        ]
-        assert illustrations
-        for attrs in illustrations:
-            src = attrs["src"]
-            assert src in {f"assets/{name}" for name in expected}
-            assert attrs.get("alt") == ""
-            assert attrs.get("aria-hidden") == "true"
-            assert attrs.get("decoding") == "async"
-            assert int(attrs["width"]) > 0 and int(attrs["height"]) > 0
-            assert attrs.get("loading") == ("eager" if src == hero_src else "lazy")
-        assert hero_src not in html or page == "index"
-        for omitted in (
-            "brandmark-proposal-feature-lattice",
-            "social-preview-feature-space",
-            "pattern-feature-grid-faint",
-        ):
-            assert omitted not in html
+        assert not [attrs for attrs in parser.images if attrs.get("src", "").startswith("assets/")]
     common_source = (WEB / "common.js").read_text()
-    assert "assets/illustration-empty-pending-evidence-tray.webp" in common_source
-    assert 'alt=""' in common_source and 'loading="lazy"' in common_source
-    assert common_source.count("<img") == 1
-    for script in ("attacks.js", "transfer.js", "journey.js", "app.js"):
+    assert "<img" not in common_source
+    assert "emptyImage" not in common_source
+    for script in ("attacks.js", "transfer.js", "journey.js", "defenses.js", "app.js"):
         source = (WEB / script).read_text()
         assert "shared.empty" in source or "emptyState" in source
         assert "<img" not in source
-    visuals = (WEB / "visuals.css").read_text()
-    assert "display: block" in visuals
-    assert "max-width: 100%" in visuals
-    assert "height: auto" in visuals
-    assert re.search(r"@media print\s*\{[^}]*\.illustration\s*\{[^}]*display:\s*none", visuals)
-    mobile = re.search(r"@media \(max-width: 760px\)\s*\{(.*?)\n\}", visuals, re.DOTALL)
-    assert mobile and ".page-heading > div { flex: 0 1 auto; }" in mobile.group(1)
-    assert "scaleX" not in visuals and "rotate" not in visuals
 
 
 def test_overview_research_flow_marks_measured_pending_and_planned_stages():
     html = (WEB / "index.html").read_text()
     assert 'id="research-flow"' in html
-    assert 'href="#research-flow"' in html
+    flow = html[html.index('id="research-flow"') :]
     ordered = [
         "EMBER feature records",
         "Detectors",
         "Feature-space attacks",
         "Transfer and realism",
-        "Planned defenses",
+        "Defense evaluations",
     ]
-    positions = [html.index(label) for label in ordered]
+    positions = [flow.index(label) for label in ordered]
     assert positions == sorted(positions)
     for status in (
         "Measured · dataset",
         "Measured · validation",
         "Measured · exploratory",
-        'evidence-status pending">Pending',
-        'evidence-status planned">Planned',
     ):
-        assert status in html
+        assert status in flow
 
 
 def test_threat_context_uses_formal_arabic_and_static_assets_cache():
@@ -398,7 +373,4 @@ def test_threat_context_uses_formal_arabic_and_static_assets_cache():
     assert client.get("/dashboard/arsm-logo.png").headers["cache-control"] == "public, max-age=3600"
     assert client.get("/v1/runs").headers["cache-control"] == "no-store"
     assert (WEB / "arsm-logo.png").stat().st_size <= 40 * 1024
-    assert (
-        WEB / "assets" / "illustration-planned-defense-lattice.webp"
-    ).stat().st_size <= 65 * 1024
     assert "attacks.css" not in (WEB / "transfer.html").read_text()

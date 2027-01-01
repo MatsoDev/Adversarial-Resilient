@@ -62,6 +62,8 @@ def test_dashboard_html_and_assets_keep_separate_csp():
     for name in [
         "styles.css",
         "theme.css",
+        "viz.css",
+        "viz-engine.js",
         "app.js",
         "prediction.js",
         "journey.js",
@@ -74,18 +76,6 @@ def test_dashboard_html_and_assets_keep_separate_csp():
     assert client.get("/dashboard/missing.html").status_code == 404
 
 
-ILLUSTRATION_ASSETS = (
-    "hero-feature-space-resilience.webp",
-    "illustration-resilience-shield.webp",
-    "illustration-train-detector.webp",
-    "illustration-test-model-decisions.webp",
-    "illustration-planned-defense-lattice.webp",
-    "illustration-attack-comparison.webp",
-    "illustration-threat-context-transfer.webp",
-    "illustration-models-data-provenance.webp",
-    "illustration-empty-pending-evidence-tray.webp",
-    "illustration-gated-feature-prediction.webp",
-)
 DASHBOARD_CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; "
     "connect-src 'self'; img-src 'self' data:; font-src 'self'; "
@@ -93,7 +83,7 @@ DASHBOARD_CSP = (
 )
 
 
-def test_dashboard_illustrations_serve_locally_without_changing_csp():
+def test_dashboard_pages_serve_locally_with_strict_csp_and_no_illustrations():
     client = TestClient(create_app())
     for route in (
         "/dashboard/",
@@ -101,6 +91,7 @@ def test_dashboard_illustrations_serve_locally_without_changing_csp():
         "/dashboard/transfer.html",
         "/dashboard/defenses.html",
         "/dashboard/research.html",
+        "/dashboard/training-demo.html",
     ):
         page = client.get(route)
         assert page.status_code == 200
@@ -111,12 +102,12 @@ def test_dashboard_illustrations_serve_locally_without_changing_csp():
             ref for ref in references if ref.startswith(("http:", "https:", "//", "data:", "/"))
         ]
         bare_refs = [ref.split("?", 1)[0] for ref in references]
-        assert "visuals.css" in bare_refs
+        assert "visuals.css" not in bare_refs
+        assert "viz.css" in bare_refs
+        assert "viz-engine.js" in bare_refs
         assert any(re.fullmatch(r"theme\.css\?v=[0-9a-f]{8}", ref) for ref in references)
-        for name in ILLUSTRATION_ASSETS:
-            image = client.get(f"/dashboard/assets/{name}")
-            assert image.status_code == 200
-            assert image.headers["content-type"].startswith("image/webp")
-            assert image.content.startswith(b"RIFF") and image.content[8:12] == b"WEBP"
-            assert image.headers["content-security-policy"] == DASHBOARD_CSP
+        assert any(re.fullmatch(r"viz\.css\?v=[0-9a-f]{8}", ref) for ref in references)
+        assert any(re.fullmatch(r"viz-engine\.js\?v=[0-9a-f]{8}", ref) for ref in references)
+        assert not [ref for ref in bare_refs if ref.startswith("assets/")]
+    assert client.get("/dashboard/visuals.css").status_code == 404
     assert client.get("/dashboard/assets/missing.webp").status_code == 404
