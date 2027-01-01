@@ -12,6 +12,7 @@ const journey = require('../../dashboard/web/journey.js');
 const transfer = require('../../dashboard/web/transfer.js');
 const prediction = require('../../dashboard/web/prediction.js');
 const trainingDemo = require('../../dashboard/web/training-demo.js');
+const defenses = require('../../dashboard/web/defenses.js');
 
 function fakeDocument() {
   function node(tag) {
@@ -850,4 +851,86 @@ test('training-demo.js pure helpers and DOM boot cover valid trace and error fal
     globalThis.window = origWin;
     globalThis.fetch = origFetch;
   }
+});
+
+test('defenses.js renders candidate banner, clean/FPR table, replayed vs adaptive badges, and escapes HTML', () => {
+  const sampleReport = {
+    schema_version: 1,
+    sprint: 9,
+    defense: 'adversarial_training',
+    evidence_stage: 'candidate_exploratory',
+    baseline_frozen: false,
+    candidate_reason: 'M1 <blocked> below 93%',
+    protocol_id: 'phase2-ember2018-val256-v1',
+    protocol: {
+      id: 'phase2-ember2018-val256-v1',
+      split: 'val',
+      cohort: 'operating_validation',
+      cohort_size: 256,
+      seed: 42,
+      cohort_indices_sha256: '4'.repeat(64),
+      epsilons: [0.01, 0.05, 0.1],
+      policy_sha256: '8'.repeat(64),
+      policy_feature_count: 18,
+      policy_problem_space_validated: false,
+      leakage_guard: 'excluded_locked_val_cohort_from_training',
+      phase1_val_npz_used_in_training: false,
+    },
+    models: {
+      cpu_candidate_v1: {
+        model_version: 'sprint4_candidate',
+        architecture: 'mlp',
+        role: 'baseline_candidate',
+        clean_metrics: {accuracy: 0.9140625, precision: 0.96, recall: 0.90, f1: 0.93, false_positive_rate: 0.065, confusion_matrix: [[86, 6], [16, 148]]},
+      },
+      hardened_v1: {
+        model_version: 'hardened_v1',
+        architecture: 'mlp',
+        role: 'adversarial_training',
+        clean_metrics: {accuracy: 0.8984375, precision: 0.95, recall: 0.88, f1: 0.91, false_positive_rate: 0.076, confusion_matrix: [[85, 7], [19, 145]]},
+      },
+    },
+    evaluations: [
+      {
+        id: 'rep_pgd',
+        model: 'hardened_v1',
+        attack: 'PGD',
+        evaluation_type: 'replayed_phase1',
+        parameters: {epsilon: 0.1, iterations: 10},
+        metrics: {samples: 256, attacked_correct: 230, successful_attacks: 0, asr_denominator: 230, attack_success_rate: 0.0, attacked_accuracy: 230/256, mean_norms: {L0: 4.5, L2: 0.18, Linf: 0.1}},
+        classification: {false_positive_rate: 0.076},
+      },
+      {
+        id: 'adp_cw',
+        model: 'hardened_v1',
+        attack: 'CW-L2',
+        evaluation_type: 'held_out_cw_l2',
+        parameters: {iterations: 15},
+        metrics: {samples: 256, attacked_correct: 229, successful_attacks: 1, asr_denominator: 230, attack_success_rate: 1/230, attacked_accuracy: 229/256, mean_norms: {L0: 1.0, L2: 0.02, Linf: 0.01}},
+        classification: {false_positive_rate: 0.087},
+      },
+    ],
+    stress_checks: [
+      {
+        id: 'stress_pgd',
+        model: 'cpu_candidate_v1',
+        attack: 'PGD',
+        evaluation_type: 'stress_check_unconstrained',
+        parameters: {epsilon: 0.1, iterations: 10},
+        metrics: {samples: 256, attacked_correct: 14, successful_attacks: 220, asr_denominator: 234, attack_success_rate: 220/234, attacked_accuracy: 14/256, mean_norms: {L0: 2381, L2: 4.88, Linf: 0.1}},
+        classification: {false_positive_rate: 0.9},
+      },
+    ],
+    training: {method: 'madry_pgd_adversarial_training', constraint_mode: 'linf_box', clean_ratio: 0.5, pgd_steps: 5, eps_schedule: [0.01, 0.1], train_rows: 25000, epochs: 5, training_seconds: 60.0, history: []},
+    runtime: {total_seconds: 120.0},
+    notes: ['Note <script>'],
+  };
+  const html = defenses.renderDefenseReport(sampleReport);
+  assert.ok(html.includes('M1 &lt;blocked&gt; below 93%'));
+  assert.ok(html.includes('Note &lt;script&gt;'));
+  assert.ok(html.includes('Replayed (Phase 1)'));
+  assert.ok(html.includes('Held-out CW-L2'));
+  assert.ok(html.includes('Diagnostic unconstrained L∞ stress check'));
+  assert.ok(!/\bstyle="/.test(html), 'defenses view must not emit inline style attributes');
+  assert.ok(defenses.typeBadge('adaptive_policy').includes('Adaptive (fresh)'));
 });
