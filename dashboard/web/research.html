@@ -7,10 +7,11 @@
 <meta name="description" content="Historical model validation, dataset provenance, methods and gated feature prediction.">
 <link rel="icon" href="arsm-logo.png" type="image/png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="viz.css">
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="visuals.css">
 <script src="release.js" defer></script>
 <script src="common.js" defer></script>
+<script src="viz-engine.js" defer></script>
 <script src="markdown.js" defer></script>
 <script src="locale.js" defer></script>
 <script src="app.js" defer></script>
@@ -45,16 +46,13 @@
 <button id="refresh" type="button">↻ Refresh data</button>
 </div>
 </header>
-<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Real transfer pending · Frozen benchmark not yet accepted · Defenses planned</span></div>
+<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded</span></div>
 <div class="content">
 <div class="page-heading">
 <div>
 <h1 id="page-title">Models and data</h1>
 <p id="subtitle">Historical validation results, dataset records and research methods.</p>
 </div>
-<figure class="illustration page-heading-visual">
-<img src="assets/illustration-models-data-provenance.webp" alt="" aria-hidden="true" width="467" height="512" loading="lazy" decoding="async">
-</figure>
 </div>
 <div id="notice" role="status" aria-live="polite" hidden></div>
 <div id="view">
@@ -63,7 +61,7 @@
 <section class="panel">
 <details>
 <summary>Metric definitions</summary>
-<p>Interpretation guide: accuracy is the share of correct decisions; precision and recall describe the malicious class. F1 balances precision and recall; ROC-AUC measures ranking across thresholds.</p>
+<p>Accuracy: share of correct decisions. Precision/recall: malicious class. F1: harmonic mean. ROC-AUC: threshold-independent ranking.</p>
 </details>
 </section>
 <section class="panel prediction-panel" aria-labelledby="prediction-title">
@@ -72,14 +70,11 @@
 <h2 id="prediction-title">Feature prediction</h2>
 <p class="evidence-status pending">Gated · authentication and a verified frozen model required</p>
 </div>
-<figure class="illustration prediction-visual">
-<img src="assets/illustration-gated-feature-prediction.webp" alt="" aria-hidden="true" width="512" height="468" loading="lazy" decoding="async">
-</figure>
 </div>
 <details>
 <summary>Prediction requirements and controls</summary>
-<p>The comparison tables above retain Sprint 3 validation-only results. For Sprint 4 evaluation and M1 status, open Methodology → sprint4, or load the frozen identity below.</p>
-<p>Public EMBER2018 v2 feature rows only. No executable or PCAP uploads. Scores are research estimates, not file-safety guarantees. Prediction remains unavailable until M1 passes.</p>
+<p>Comparison tables above retain historical baseline validation results; see Methodology → phase1 for M1 status.</p>
+<p>EMBER2018 v2 feature rows only (no executables or PCAPs). Scores are research estimates. Prediction remains gated (503) until M1 passes.</p>
 <div class="field">
 <label for="prediction-token">Prediction access token (not saved)</label>
 <input id="prediction-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -116,7 +111,7 @@
 <div id="prediction-summary" hidden></div>
 <div class="detect-controls">
 <h3>Standalone adversarial detector (/detect)</h3>
-<p class="field-help">Runs independently of the frozen baseline gate. Unavailable detector bundles always report unavailable and null (never clean). An adversarial alert does not prove malware.</p>
+<p class="field-help">Independent of the frozen baseline gate. Unavailable bundles return <code>unavailable</code>/<code>null</code> (never clean). Alert ≠ Malware.</p>
 <div class="history-filters">
 <div class="field">
 <label for="detect-preprocessing-id">Preprocessing SHA-256</label>

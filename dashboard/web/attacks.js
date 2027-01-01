@@ -158,11 +158,11 @@
       const cells = epsilons.map((eps, colIdx) => {
         const row = byEps.get(eps);
         if (!row) {
-          return '<td class="heatmap-td heatmap-missing"><span class="heatmap-empty">—</span></td>';
+          return `<td class="heatmap-td heatmap-missing"><span class="heatmap-empty">—</span></td>`;
         }
         const val = valueOf(row);
         if (val == null) {
-          return '<td class="heatmap-td heatmap-missing"><span class="heatmap-empty">Unavailable</span></td>';
+          return `<td class="heatmap-td heatmap-missing"><span class="heatmap-empty">Unavailable</span></td>`;
         }
         const m = row.metrics;
         const level = heatLevel(val);
@@ -507,9 +507,27 @@
     return `<section class="panel"><p class="evidence-status">Defense evaluation</p><h2>Before, attacked, and defended comparison</h2><p>${esc(defense.method || 'Recorded defense run')} · ${esc(defense.note || 'Same cohort and constraint policy.')}</p><div class="table-wrap attack-summary-table" tabindex="0" role="region" aria-label="Defense comparison table"><table><caption>Before, attacked, and defended metrics</caption><thead><tr><th scope="col">CONFIGURATION</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">DEFENDED</th><th scope="col">Δ ACC</th><th scope="col">ASR (ATK → DEF)</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
   }
   function cwSummary(rows) {
-    return `<div class="stats">${rows.map(r => {
+    const maxL0 = Math.max(...rows.map(r => Number(r.metrics?.mean_norms?.L0) || 0), 1);
+    const maxDist = Math.max(
+      ...rows.flatMap(r => [Number(r.metrics?.mean_norms?.L2) || 0, Number(r.metrics?.mean_norms?.Linf) || 0]),
+      0.001
+    );
+    const pctInt = (val, max) => Math.max(0, Math.min(100, Math.round((Math.max(0, Number(val) || 0) / Math.max(max, 1e-9)) * 100)));
+    return `<div class="cw-grid">${rows.map(r => {
       const m = r.metrics;
-      return `<article class="stat"><div class="stat-label">${esc(r.attack)} · L2 DISTORTION</div><strong>${number(m.mean_norms.L2)}</strong><small>L0: ${number(m.mean_norms.L0)} · L∞: ${number(m.mean_norms.Linf)} · ASR: ${pct(m.attack_success_rate)} (${esc(m.successful_attacks)}/${esc(m.asr_denominator)})</small></article>`;
+      const c = r.cross_check || {};
+      const l0 = Number(m.mean_norms?.L0) || 0;
+      const l2 = Number(m.mean_norms?.L2) || 0;
+      const linf = Number(m.mean_norms?.Linf) || 0;
+      const asrVal = m.attack_success_rate == null ? 0 : Math.max(0, Math.min(1, Number(m.attack_success_rate) || 0));
+      const deltaAcc = m.clean_accuracy == null || m.attacked_accuracy == null
+        ? 'Unavailable'
+        : `${((m.clean_accuracy - m.attacked_accuracy) * 100).toFixed(2)} pp`;
+      const checkLabel = c.status === 'completed'
+        ? `CleverHans ${esc(c.version || '')} · agreement ${pct(c.prediction_agreement)}`
+        : 'CleverHans: Not run';
+      const params = `iter ${esc(r.parameters?.iterations ?? '—')} · search ${esc(r.parameters?.binary_search_steps ?? '—')} · ${esc(r.projection || 'after_generation')}`;
+      return `<article class="cw-card"><div class="cw-card-head"><div class="stat-label">${esc(r.attack)} · L2 DISTORTION</div><span class="evidence-status exploratory">Feature space</span></div><strong class="cw-primary-val" dir="ltr">${number(m.mean_norms.L2)}</strong><div class="cw-kpis"><div class="cw-kpi"><span class="cw-kpi-label">CLEAN → ATTACKED</span><strong dir="ltr">${pct(m.clean_accuracy)} → ${pct(m.attacked_accuracy)}</strong></div><div class="cw-kpi"><span class="cw-kpi-label">Δ ACC · ASR</span><strong dir="ltr">${esc(deltaAcc)} · ${pct(m.attack_success_rate)} (${esc(m.successful_attacks)}/${esc(m.asr_denominator)})</strong></div></div><div class="cw-meter-list"><div class="cw-meter-row"><span class="cw-meter-label">L0</span><progress class="cw-meter" max="100" value="${pctInt(l0, maxL0)}" aria-label="${esc(`${r.attack} mean L0 distortion ${number(l0)}`)}"></progress><span class="cw-meter-val" dir="ltr">${number(m.mean_norms.L0)}</span></div><div class="cw-meter-row"><span class="cw-meter-label">L2</span><progress class="cw-meter" max="100" value="${pctInt(l2, maxDist)}" aria-label="${esc(`${r.attack} mean L2 distortion ${number(l2)}`)}"></progress><span class="cw-meter-val" dir="ltr">${number(m.mean_norms.L2)}</span></div><div class="cw-meter-row"><span class="cw-meter-label">L∞</span><progress class="cw-meter" max="100" value="${pctInt(linf, maxDist)}" aria-label="${esc(`${r.attack} mean L-infinity distortion ${number(linf)}`)}"></progress><span class="cw-meter-val" dir="ltr">${number(m.mean_norms.Linf)}</span></div><div class="cw-meter-row"><span class="cw-meter-label">ASR</span><progress class="cw-meter is-asr" max="100" value="${Math.round(asrVal * 100)}" aria-label="${esc(`${r.attack} attack success rate ${pct(m.attack_success_rate)}`)}"></progress><span class="cw-meter-val" dir="ltr">${pct(m.attack_success_rate)}</span></div></div><div class="cw-meta-row"><span>${params}</span><span>${checkLabel}</span></div></article>`;
     }).join('')}</div>`;
   }
   function renderReport(experiment, norm, attack, viewMode = 'accuracy-change') {

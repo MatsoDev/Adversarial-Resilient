@@ -395,10 +395,9 @@ html[dir="rtl"] .attack-heatmap tbody th[scope="row"] {
   min-width: 14.5rem;
   max-width: 21rem;
   padding: .55rem .7rem;
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--text-primary) 12%, transparent);
   color: var(--text-primary);
   font-size: var(--text-xs);
   line-height: 1.4;
@@ -438,21 +437,137 @@ html[dir="rtl"] .attack-heatmap tbody th[scope="row"] {
 .attack-tooltip-row[data-dimmed="true"] { opacity: .42; }
 .attack-tooltip-label { flex: 1 1 auto; white-space: nowrap; }
 .attack-tooltip-val { font-variant-numeric: tabular-nums; color: var(--text-primary); }
+/* CW-L2 distortion meter cards */
+.cw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+.cw-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-block-start: 3px solid var(--chart-1);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+.cw-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cw-primary-val {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.cw-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--border-subtle);
+}
+.cw-kpi {
+  display: grid;
+  gap: .1rem;
+  font-size: var(--text-xs);
+}
+.cw-kpi-label {
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+.cw-kpi strong {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.cw-meter-list {
+  display: grid;
+  gap: var(--space-2);
+}
+.cw-meter-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+.cw-meter-label {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+.cw-meter-val {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.cw-meter {
+  width: 100%;
+  height: .65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  background: var(--bg-page);
+  accent-color: var(--chart-1);
+  overflow: hidden;
+  appearance: none;
+}
+.cw-meter::-webkit-progress-bar {
+  background: var(--bg-page);
+}
+.cw-meter::-webkit-progress-value {
+  background: var(--chart-1);
+}
+.cw-meter::-moz-progress-bar {
+  background: var(--chart-1);
+}
+.cw-meter.is-asr::-webkit-progress-value {
+  background: var(--chart-2);
+}
+.cw-meter.is-asr::-moz-progress-bar {
+  background: var(--chart-2);
+}
+.cw-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
 .norm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-block: var(--space-3); }
+.metric-list { margin: var(--space-2) 0 0; padding-inline-start: 1.2rem; display: grid; gap: var(--space-2); max-width: var(--measure); color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.55; }
+.metric-list strong { color: var(--text-primary); }
 .attack-summary-table table { white-space: normal; }
 .attack-summary-table td code { font-size: var(--text-2xs); }
 @media (max-width: 768px) {
   .identity-grid, .norm-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .attack-filters, .identity-grid, .norm-grid { grid-template-columns: minmax(0, 1fr); }
+  .attack-filters { grid-template-columns: minmax(0, 1fr); }
   .attack-heatmap thead th.heatmap-corner { width: auto; min-width: 10.5rem; }
   .attack-heatmap tbody th[scope="row"] { padding-inline: .6rem; font-size: var(--text-2xs); }
   .chart-scroll-hint { display: block; }
+  .cw-kpis { grid-template-columns: minmax(0, 1fr); }
 }
 @media (forced-colors: active) {
   .heatmap-chip, .heatmap-tie-badge, .heatmap-col-tie, .attack-heatmap-scroll,
-  .attack-legend-btn, .attack-tooltip { border: 1px solid CanvasText; }
+  .attack-legend-btn, .attack-tooltip, .cw-card { border: 1px solid CanvasText; }
   .attack-legend-btn[aria-pressed="true"] { border: 2px solid Highlight; }
   .bar-rect { forced-color-adjust: auto; }
 }

@@ -52,7 +52,7 @@
   const flowDiagramSvg = ({mode, inputLabel, modelLabel, outputLabel, outputSub, layerDims}) => {
     const dims = Array.isArray(layerDims) ? layerDims : (trace?.model?.layer_dims || []);
     const nodeClass = mode === 'after' ? 'td-node-trained' : mode === 'before' ? 'td-node-untrained' : 'td-node-accent';
-    const edgeClass = mode === 'training' ? 'td-edge td-edge-active' : 'td-edge td-edge-active';
+    const edgeClass = 'td-edge td-edge-active';
     return `<svg class="td-flow-svg" viewBox="0 0 820 120" role="img" aria-label="${esc(t('Model data flow diagram'))}">
       <rect class="td-node" x="12" y="20" width="210" height="80" rx="4"/>
       <text class="td-node-title" x="117" y="54" text-anchor="middle">${esc(inputLabel)}</text>
@@ -158,6 +158,15 @@
         <circle class="${s.dotClass} td-dot-active" cx="${cx}" cy="${cy}" r="4"/>`;
     }).join('');
     const cursorX = xPos(cursorEpoch).toFixed(1);
+    const primaryVals = series[0]?.values || [];
+    const hitMarkers = Array.from({length: maxEpochs}, (_, idx) => {
+      const epNum = idx + 1;
+      const val = primaryVals[idx];
+      if (!Number.isFinite(val)) return '';
+      const hx = xPos(epNum).toFixed(1);
+      const hy = yPos(val).toFixed(1);
+      return `<g class="td-epoch-hit" data-epoch-jump="${epNum}" tabindex="0" role="button" aria-label="Jump to epoch ${epNum}"><title>Jump to epoch ${epNum}</title><circle class="td-epoch-hit-ring" cx="${hx}" cy="${hy}" r="9"/></g>`;
+    }).join('');
 
     const legendHtml = legend.map(item =>
       `<span class="td-legend-item"><span class="td-swatch ${item.swatchClass}"></span>${esc(item.label)}</span>`
@@ -165,7 +174,7 @@
 
     return `<h3>${esc(title)}</h3>
       <div class="td-legend">${legendHtml}</div>
-      <svg class="td-line-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">
+      <svg class="td-line-svg" viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(title)}">
         ${grid}
         <line class="td-axis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}"/>
         <line class="td-axis" x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}"/>
@@ -173,6 +182,7 @@
         <line class="td-epoch-cursor" x1="${cursorX}" y1="${padT}" x2="${cursorX}" y2="${h - padB}"/>
         ${fullPaths}
         ${paths}
+        ${hitMarkers}
       </svg>
       <p class="td-chart-note">${esc(t('Faint lines show the full recorded run; the highlighted points mark the playback epoch.'))}</p>`;
   };
@@ -376,6 +386,24 @@
       announce(`${t('Stage 1 of 3')}: ${t('Before training (random initialization)')}`);
     } else if (currentStage === 2) {
       renderStage2();
+      ['td-loss-chart', 'td-prob-chart'].forEach(chartId => {
+        byId(chartId)?.querySelectorAll?.('[data-epoch-jump]').forEach(marker => {
+          const jump = () => {
+            const ep = Number(marker.getAttribute?.('data-epoch-jump') ?? marker.dataset?.epochJump);
+            if (!Number.isFinite(ep) || !trace) return;
+            stopPlayback();
+            currentEpoch = Math.max(1, Math.min(ep, trace.training.history.length));
+            syncView();
+          };
+          marker.addEventListener?.('click', jump);
+          marker.addEventListener?.('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault?.();
+              jump();
+            }
+          });
+        });
+      });
       announce(`${t('Stage 2 of 3')}: ${t('Epoch')} ${currentEpoch} / ${trace.training.history.length}`);
     } else {
       renderStage3();
@@ -505,6 +533,9 @@
       byId('td-play')?.addEventListener('click', togglePlay);
       byId('td-replay')?.addEventListener('click', replay);
       byId('td-refresh')?.addEventListener('click', load);
+      window.addEventListener?.('pagehide', () => {
+        stopPlayback();
+      });
       load();
     });
   }

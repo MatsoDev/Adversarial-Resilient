@@ -63,6 +63,11 @@
 .td-dot-2 { fill: var(--chart-2); stroke: var(--chart-mark); stroke-width: 1.5; }
 .td-dot-3 { fill: var(--chart-3); stroke: var(--chart-mark); stroke-width: 1.5; }
 .td-dot-active { stroke-width: 2; }
+.td-epoch-hit { cursor: pointer; }
+.td-epoch-hit-ring { fill: transparent; stroke: transparent; stroke-width: 1.5; }
+.td-epoch-hit:hover .td-epoch-hit-ring,
+.td-epoch-hit:focus-visible .td-epoch-hit-ring { stroke: var(--link); fill: var(--selection-bg); fill-opacity: .35; }
+.td-epoch-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .td-chart-note { margin: var(--space-2) 0 0; color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.5; }
 .td-bar-list { display: grid; gap: var(--space-2); }
 .td-bar-row { display: grid; grid-template-columns: minmax(105px, 135px) 1fr auto; align-items: center; gap: var(--space-2); font-size: var(--text-xs); }

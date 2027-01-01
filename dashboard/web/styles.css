@@ -15,7 +15,9 @@ body {
 }
 html[lang="ar"] body { font-family: var(--font-arabic-sans); line-height: 1.8; }
 html[lang="ar"] :is(h1, h2, h3, h4, dt, .eyebrow, th, .stat-label, .release-pill,
-  .tag, .step-counter, figcaption, caption, .attack-filters legend) {
+  .tag, .step-counter, figcaption, caption, .attack-filters legend,
+  .defense-kpi-label, .defense-protocol-item dt, .defense-stage-index,
+  .viz-eyebrow) {
   letter-spacing: normal;
   text-transform: none;
 }
@@ -23,7 +25,8 @@ html[lang="ar"] :is(h1, h2) { font-family: var(--font-arabic-serif); line-height
 html[lang="ar"] h3 { line-height: 1.4; }
 html[lang="ar"] :is(.eyebrow, th, .stat-label, .release-pill, .tag,
   .step-counter, button, input, select, textarea, summary, .breadcrumb, figcaption, caption,
-  legend, .kicker, .meta) { font-family: var(--font-arabic-sans); font-style: normal; }
+  legend, .kicker, .meta, .defense-kpi-label, .defense-protocol-item dt, .defense-stage-index,
+  .viz-eyebrow) { font-family: var(--font-arabic-sans); font-style: normal; }
 button, input, select, textarea { font: inherit; }
 button, summary { cursor: pointer; }
 [hidden] { display: none !important; }
@@ -230,7 +233,6 @@ p { max-width: var(--measure); margin: var(--space-2) 0; overflow-wrap: anywhere
 .meta, .kicker { color: var(--text-secondary); font-size: var(--text-xs); }
 .meta { overflow-wrap: anywhere; }
 .kicker { margin: 0; }
-.text-link { display: inline-block; margin-block-start: var(--space-2); font-size: var(--text-sm); font-weight: 650; }
 .provenance, .provenance dd { overflow-wrap: anywhere; }
 .provenance {
   display: grid;
@@ -330,12 +332,8 @@ p { max-width: var(--measure); margin: var(--space-2) 0; overflow-wrap: anywhere
   font-size: var(--text-sm);
   line-height: 1.5;
 }
-.empty-state > p, .empty-state > .empty-copy { flex: 1 1 16rem; min-width: 0; }
-.empty-state > p { margin: 0; max-width: var(--measure); }
-.empty-copy p { margin: 0 0 var(--space-2); }
-.empty-copy p:last-child { margin-block-end: 0; }
+.empty-state > p { flex: 1 1 16rem; min-width: 0; margin: 0; max-width: var(--measure); }
 .warn { color: var(--warning-fg); font-weight: 600; }
-.label-glossary { color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.55; }
 
 /* Controls, disclosures and forms */
 button, select, input, textarea {
@@ -616,7 +614,7 @@ footer {
   aside { position: static; width: auto; padding: var(--space-3) var(--space-4); overflow: visible; border-inline-end: 0; border-block-end: 1px solid var(--border-subtle); }
   main { margin: 0; }
   .brand { width: 4.5rem; margin: 0 0 var(--space-2); }
-  aside nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); margin-block-start: var(--space-2); }
+  aside nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); margin-block-start: var(--space-2); }
   .views-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-block-start: var(--space-2); padding-block-start: var(--space-2); }
   aside nav :is(a, button) { padding: .35rem .5rem; font-size: var(--text-xs); }
 }
@@ -643,7 +641,6 @@ footer {
   .walkthrough-tabs { grid-template-columns: minmax(0, 1fr); }
   .walkthrough-tabs button { border-inline-end: 0; border-block-end: 1px solid var(--border-subtle); }
   .walkthrough-tabs button[aria-pressed="true"] { border-block-end: 2px solid var(--link); }
-  .walkthrough-intro { align-items: flex-start; flex-direction: column; gap: var(--space-3); }
   html[dir] .attack-bridge span { transform: rotate(-90deg); }
   .walkthrough-actions { align-items: stretch; }
   .walkthrough-actions .primary-action { order: -1; }

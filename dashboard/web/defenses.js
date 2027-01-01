@@ -5,7 +5,8 @@
   const esc = shared.esc;
   const pct = shared.pct;
   const num = shared.number;
-  const emptyVisual = shared.emptyImage;
+
+  const getViz = () => (typeof window !== 'undefined' && window.ARSM_VIZ) || null;
 
   const shortHash = value => {
     if (value == null || value === '') return 'Unavailable';
@@ -19,6 +20,43 @@
     held_out_cw_l2: ['Held-out CW-L2', 'defense-badge-heldout'],
     stress_check_unconstrained: ['Unconstrained L∞ stress', 'defense-badge-stress'],
   };
+
+  const SIM_CONFIG_ORDER = [
+    'undefended_baseline',
+    'adv_trained_only',
+    'distilled_only',
+    'ensemble_only',
+    'sanitizer_only_nodae',
+    'detector_only',
+    'full_stacked_nodae',
+    'full_stacked_dae',
+  ];
+
+  const SIM_CONFIG_LABELS = {
+    undefended_baseline: '1. Undefended baseline (cpu_candidate_v1)',
+    adv_trained_only: '2. Adversarial training only (hardened_v1)',
+    distilled_only: '3. Defensive distillation only (T=20)',
+    ensemble_only: '4. 3-model ensemble only (majority vote)',
+    sanitizer_only_nodae: '5. Sanitizer only (no DAE)',
+    detector_only: '6. Detector only (alerting)',
+    full_stacked_nodae: '7. Full stacked (no DAE)',
+    full_stacked_dae: '8. Full stacked (+DAE)',
+    fail_closed_fault: 'Illustrative fault: detector unavailable',
+  };
+
+  const STAGE_LABELS = {
+    sanitizer: 'Sanitizer',
+    detector: 'Detector',
+    classifier: 'Classifier',
+    ensemble: 'Ensemble vote',
+    result_engine: 'Result engine',
+  };
+
+  const TM_META = [
+    ['policy_pgd_eps0p1', 'Policy-constrained PGD-10 (ε=0.10)', 'Policy PGD-10'],
+    ['unconstrained_pgd_eps0p1', 'Diagnostic unconstrained PGD-10 (ε=0.10)', 'Unconstrained PGD-10'],
+    ['unconstrained_fgsm_eps0p1', 'Diagnostic unconstrained FGSM (ε=0.10)', 'Unconstrained FGSM'],
+  ];
 
   function typeBadge(evalType) {
     const [label, cls] = TYPE_LABELS[evalType] || [String(evalType || '—'), ''];
@@ -74,21 +112,38 @@
     }).join('');
   }
 
-  function renderTransferMatrixBlock(title, tm) {
+  function tmHeatLevel(asr) {
+    if (!Number.isFinite(asr)) return 0;
+    if (asr < 0.1) return 0;
+    if (asr < 0.3) return 1;
+    if (asr < 0.55) return 2;
+    if (asr < 0.8) return 3;
+    return 4;
+  }
+
+  function renderTransferMatrixBlock(title, tm, options = {}) {
     if (!tm || !Array.isArray(tm.sources) || !Array.isArray(tm.targets) || !Array.isArray(tm.matrix)) {
       return '';
     }
+    const interactive = Boolean(options.interactive);
     const headerCells = tm.targets.map(t => `<th scope="col" dir="ltr">${esc(t)}</th>`).join('');
     const bodyRows = tm.sources.map((src, rIdx) => {
-      const rowCells = (tm.matrix[rIdx] || []).map(cell => {
+      const rowCells = (tm.matrix[rIdx] || []).map((cell, cIdx) => {
         if (!cell || cell.status !== 'measured') {
           return '<td class="defense-tm-cell-na">n/a (non-differentiable)</td>';
         }
+        const target = tm.targets[cIdx] || '—';
         const cls = cell.is_white_box ? 'defense-tm-cell-wb' : 'defense-tm-cell-tr';
         const tag = cell.is_white_box ? 'WB' : 'TR';
         const asr = cell.attack_success_rate == null ? '—' : pct(cell.attack_success_rate);
         const acc = cell.attacked_accuracy == null ? '—' : pct(cell.attacked_accuracy);
-        return `<td class="${cls}" dir="ltr">${esc(asr)} ASR<span class="defense-tm-tag">${tag}</span><br><span class="meta">acc ${esc(acc)}</span></td>`;
+        const heat = tmHeatLevel(Number(cell.attack_success_rate));
+        const detail = `${src} → ${target} (${tag === 'WB' ? 'white-box' : 'transfer'}): ${asr} conditional ASR, ${acc} robust accuracy`;
+        const inner = `${esc(asr)} ASR<span class="defense-tm-tag">${tag}</span><br><span class="meta">acc ${esc(acc)}</span>`;
+        if (interactive) {
+          return `<td class="${cls}" data-tm-heat="${heat}" dir="ltr"><button type="button" class="defense-tm-btn" data-detail="${esc(detail)}" aria-label="${esc(detail)}">${inner}</button></td>`;
+        }
+        return `<td class="${cls}" data-tm-heat="${heat}" dir="ltr">${inner}</td>`;
       }).join('');
       return `<tr><th scope="row" dir="ltr">${esc(src)}</th>${rowCells}</tr>`;
     }).join('');
@@ -108,8 +163,9 @@
     </div>`;
   }
 
-  function renderEnsembleSection(ensemble, transferMatrices) {
+  function renderEnsembleSection(ensemble, transferMatrices, activeMatrixKey) {
     if (!ensemble && !transferMatrices) return '';
+    const viz = getViz();
     let html = '';
     if (ensemble) {
       const members = Array.isArray(ensemble.members) ? ensemble.members : [];
@@ -120,6 +176,40 @@
         <td>${m.differentiable ? 'Yes (gradients available)' : 'No (tree-based; target only)'}</td>
         <td dir="ltr">${esc(m.source_bundle || '—')}</td>
       </tr>`).join('');
+
+      const voteItems = [
+        {key: 'unanimous_0', label: '0/3 votes (unanimous benign)', colorClass: 'viz-fill-success'},
+        {key: 'split_1_of_3', label: '1/3 votes (split, benign maj.)', colorClass: 'viz-fill-c1'},
+        {key: 'split_2_of_3', label: '2/3 votes (split, malware maj.)', colorClass: 'viz-fill-warning'},
+        {key: 'unanimous_3', label: '3/3 votes (unanimous malware)', colorClass: 'viz-fill-error'},
+      ].map(item => ({
+        label: item.label,
+        value: Number(ag[item.key]),
+        colorClass: item.colorClass,
+        valueLabel: Number.isFinite(Number(ag[item.key])) ? `${ag[item.key]} rows` : '—',
+        detail: `${item.label}: ${ag[item.key]} of 256 clean samples (discrete vote fraction, not a calibrated probability)`,
+      })).filter(item => Number.isFinite(item.value));
+
+      const agreementChart = viz?.buildHorizontalBarSvg && voteItems.length
+        ? `<div class="viz-panel" data-viz-scope>
+            <div class="viz-head">
+              <div>
+                <span class="viz-eyebrow">Clean agreement breakdown (n=256)</span>
+                <h3>Hard vote distribution across 3 ensemble members</h3>
+              </div>
+              <span class="evidence-status measured">Measured artifact</span>
+            </div>
+            ${viz.buildHorizontalBarSvg({
+              items: voteItems,
+              xLabel: 'Clean operating-validation samples (count)',
+              formatVal: v => String(Math.round(v)),
+              ariaLabel: 'Ensemble clean vote agreement breakdown (not a calibrated probability)',
+              uid: 'ens-agree',
+            })}
+            <p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover a bar to inspect exact vote counts. Hard vote fraction is not a calibrated probability.</p>
+          </div>`
+        : '';
+
       html += `<section class="panel">
         <h2>Diverse 3-model ensemble: votes vs probabilities</h2>
         <div class="defense-semantics-note">
@@ -131,6 +221,7 @@
           <div class="defense-protocol-item"><dt>Clean disagreement (n=256)</dt><dd>${ag.disagreement_rate == null ? '—' : esc(pct(ag.disagreement_rate))} (split 1/3: ${esc(ag.split_1_of_3 ?? '—')}, split 2/3: ${esc(ag.split_2_of_3 ?? '—')})</dd></div>
           <div class="defense-protocol-item"><dt>Unanimous predictions</dt><dd>0/3: ${esc(ag.unanimous_0 ?? '—')} · 3/3: ${esc(ag.unanimous_3 ?? '—')}</dd></div>
         </dl>
+        ${agreementChart}
         ${memberRows ? `<div class="table-wrap" tabindex="0" role="region" aria-label="Ensemble member composition">
           <table>
             <caption>Ensemble members trained on distinct EMBER train subsets</caption>
@@ -141,16 +232,44 @@
       </section>`;
     }
     if (transferMatrices && typeof transferMatrices === 'object') {
-      const blocks = [
-        renderTransferMatrixBlock('Policy-constrained PGD-10 (ε=0.10)', transferMatrices.policy_pgd_eps0p1),
-        renderTransferMatrixBlock('Diagnostic unconstrained PGD-10 (ε=0.10)', transferMatrices.unconstrained_pgd_eps0p1),
-        renderTransferMatrixBlock('Diagnostic unconstrained FGSM (ε=0.10)', transferMatrices.unconstrained_fgsm_eps0p1),
-      ].filter(Boolean).join('');
-      if (blocks) {
-        html += `<section class="panel">
+      const available = TM_META.filter(([key]) => transferMatrices[key] && typeof transferMatrices[key] === 'object');
+      if (available.length) {
+        const defaultKey = available.some(([key]) => key === 'unconstrained_pgd_eps0p1')
+          ? 'unconstrained_pgd_eps0p1'
+          : available[0][0];
+        const chosenKey = available.some(([key]) => key === activeMatrixKey) ? activeMatrixKey : defaultKey;
+        const activeEntry = available.find(([key]) => key === chosenKey) || available[0];
+        const otherEntries = available.filter(([key]) => key !== activeEntry[0]);
+
+        const switcherHtml = available.length > 1
+          ? `<div class="defense-toggle-bar" role="group" aria-label="Select transfer matrix">
+              ${available.map(([key, , shortLabel]) => `<button type="button" class="defense-toggle-btn" data-tm-key="${esc(key)}" aria-pressed="${key === activeEntry[0] ? 'true' : 'false'}">${esc(shortLabel)}</button>`).join('')}
+            </div>`
+          : '';
+
+        const legendHtml = `<div class="defense-tm-legend" aria-label="ASR intensity scale">
+          <span>Conditional ASR intensity:</span>
+          <span><span class="defense-tm-swatch is-0" aria-hidden="true"></span> &lt;10%</span>
+          <span><span class="defense-tm-swatch is-1" aria-hidden="true"></span> 10–30%</span>
+          <span><span class="defense-tm-swatch is-2" aria-hidden="true"></span> 30–55%</span>
+          <span><span class="defense-tm-swatch is-3" aria-hidden="true"></span> 55–80%</span>
+          <span><span class="defense-tm-swatch is-4" aria-hidden="true"></span> ≥80%</span>
+        </div>`;
+
+        const activeBlock = renderTransferMatrixBlock(activeEntry[1], transferMatrices[activeEntry[0]], {interactive: true});
+        const otherBlocks = otherEntries
+          .map(([key, title]) => renderTransferMatrixBlock(title, transferMatrices[key], {interactive: false}))
+          .filter(Boolean)
+          .join('');
+
+        html += `<section class="panel" data-viz-scope>
           <h2>3×3 intra-ensemble transferability matrix</h2>
           <p>White-box attacks are crafted on each differentiable member (<code>hardened_mlp</code>, <code>tabular_cnn</code>) and replayed against all three members including non-differentiable <code>hist_gbdt</code>. Because gradient trees do not expose white-box input gradients, the <code>hist_gbdt</code> source row is explicitly marked <strong>n/a (non-differentiable)</strong> rather than zero.</p>
-          <div class="defense-tm-grid">${blocks}</div>
+          ${switcherHtml}
+          ${activeBlock}
+          ${legendHtml}
+          <p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or click any measured matrix cell to inspect white-box vs transfer ASR and robust accuracy.</p>
+          ${otherBlocks ? `<details class="viz-fallback-details"><summary>Other recorded 3×3 matrices (${otherEntries.length})</summary><div class="defense-tm-grid">${otherBlocks}</div></details>` : ''}
         </section>`;
       }
     }
@@ -159,6 +278,7 @@
 
   function renderDistillationSection(dist) {
     if (!dist || typeof dist !== 'object') return '';
+    const viz = getViz();
     const gradStats = dist.gradient_stats && typeof dist.gradient_stats === 'object'
       ? Object.entries(dist.gradient_stats)
       : [];
@@ -169,6 +289,34 @@
       ? dist.student_rescaled_T20_pgd_stress
       : [];
     const soft = dist.soft_target_stats || {};
+
+    const gradItems = gradStats.map(([label, st], idx) => ({
+      label,
+      value: Number(st.mean_grad_l2),
+      colorClass: label.includes('T20') ? 'viz-fill-warning' : `viz-fill-c${idx % 4}`,
+      valueLabel: num(st.mean_grad_l2, 4),
+      detail: `${label} (T=${st.temperature}): mean ||∇x||₂ = ${num(st.mean_grad_l2, 6)}, median = ${num(st.median_grad_l2, 6)}`,
+    })).filter(it => Number.isFinite(it.value));
+
+    const gradChart = viz?.buildHorizontalBarSvg && gradItems.length
+      ? `<div class="viz-panel" data-viz-scope>
+          <div class="viz-head">
+            <div>
+              <span class="viz-eyebrow">Vanishing-gradient diagnostic</span>
+              <h3>Mean input-gradient L2 norm (teacher vs distilled student)</h3>
+            </div>
+            <span class="evidence-status measured">Measured artifact</span>
+          </div>
+          ${viz.buildHorizontalBarSvg({
+            items: gradItems,
+            xLabel: 'Mean ||∇x||₂ (clean locked cohort)',
+            formatVal: v => v.toFixed(2),
+            ariaLabel: 'Distillation mean input gradient L2 norm comparison',
+            uid: 'dist-grad',
+          })}
+          <p class="point-detail" data-viz-detail role="status" aria-live="polite">Compare distilled student gradient magnitudes at T=20 vs T=1 to see softmax-induced masking.</p>
+        </div>`
+      : '';
 
     const gradRows = gradStats.map(([label, st]) => `<tr>
       <td dir="ltr">${esc(label)}</td>
@@ -202,6 +350,7 @@
         <div class="defense-protocol-item"><dt>Soft target mean ± std</dt><dd>${esc(num(soft.mean, 4))} ± ${esc(num(soft.std, 4))}</dd></div>
         <div class="defense-protocol-item"><dt>Soft target range</dt><dd>${esc(num(soft.min, 4))} – ${esc(num(soft.max, 4))}</dd></div>
       </dl>
+      ${gradChart}
       ${gradRows ? `<h3 class="defense-subtable-title">Input-gradient L2 norm statistics (vanishing-gradient check)</h3>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Gradient norm diagnostics">
           <table>
@@ -231,6 +380,7 @@
 
   function renderSanitizerDetectorSection(sanitizer, detector, adaptiveBpda) {
     if (!sanitizer && !detector && !Array.isArray(adaptiveBpda)) return '';
+    const viz = getViz();
     let html = '';
 
     const catBadge = category => {
@@ -299,6 +449,47 @@
         </tr>`;
       }).join('');
 
+      const rocItems = rows.map((r, idx) => {
+        const isPolicy = r.category === 'policy_scalar_18feat';
+        const isUnseen = r.category === 'unseen_attack_family' || r.category === 'unseen_transfer_source';
+        const isBpda = r.category === 'adaptive_sanitizer_aware';
+        const suffix = r.parameters?.epsilon != null ? ` ε=${r.parameters.epsilon}` : '';
+        const baseName = `${r.attack}${suffix}${isPolicy ? ' (policy)' : ''}`;
+        const label = rows.filter(x => x.attack === r.attack && x.category === r.category).length > 1 && !suffix
+          ? `${baseName} #${idx + 1}`
+          : baseName;
+        return {
+          label,
+          value: Number(r.roc_auc),
+          pattern: isPolicy ? 'hatch-1' : '',
+          colorClass: isPolicy ? 'viz-fill-c1' : isBpda ? 'viz-fill-c4' : isUnseen ? 'viz-fill-c3' : 'viz-fill-c0',
+          valueLabel: num(r.roc_auc, 3),
+          detail: `${label} [${r.category}]: ROC-AUC ${num(r.roc_auc, 3)}, TPR ${pct(r.tpr)}, Clean FPR ${pct(r.fpr)}`,
+        };
+      }).filter(it => Number.isFinite(it.value));
+
+      const rocChart = viz?.buildHorizontalBarSvg && rocItems.length
+        ? `<div class="viz-panel" data-viz-scope>
+            <div class="viz-head">
+              <div>
+                <span class="viz-eyebrow">Detector sensitivity gap</span>
+                <h3>Standalone detector ROC-AUC across seen, unseen, BPDA, and 18-feature policy attacks</h3>
+              </div>
+              <span class="evidence-status measured">Measured artifact</span>
+            </div>
+            ${viz.buildHorizontalBarSvg({
+              items: rocItems,
+              maxVal: 1.05,
+              xLabel: 'ROC-AUC (0.50 = random chance, 1.00 = perfect separation)',
+              refLine: {value: 0.5, label: 'Random chance (0.50)', muted: true},
+              formatVal: v => v.toFixed(2),
+              ariaLabel: 'Standalone detector ROC-AUC across attack categories',
+              uid: 'det-roc',
+            })}
+            <p class="point-detail" data-viz-detail role="status" aria-live="polite">Notice the hatched 18-feature scalar policy bars clustering near 0.50 (blind spot) versus dense perturbations near 1.000.</p>
+          </div>`
+        : '';
+
       html += `<section class="panel">
         <h2>Standalone adversarial detector: seen vs unseen attacks</h2>
         <div class="defense-semantics-note">
@@ -311,6 +502,7 @@
           <div class="defense-protocol-item"><dt>Features</dt><dd>${esc(detector.feature_count)} residual / bound stats</dd></div>
           <div class="defense-protocol-item"><dt>Calibration TPR</dt><dd>${esc(pct(detector.calibration_tpr))}</dd></div>
         </dl>
+        ${rocChart}
         ${rowHtml ? `<div class="table-wrap" tabindex="0" role="region" aria-label="Standalone detector evaluation across seen and unseen attacks">
           <table>
             <caption>Primary standalone detector (sanitizer_only + DAE) compared against non-DAE and classifier-assisted ablations</caption>
@@ -367,21 +559,169 @@
     return html;
   }
 
-  function renderPipelineSection(pipeline, checkpoint) {
+  function orderedBenchmarkKeys(benchmarks) {
+    if (!benchmarks || typeof benchmarks !== 'object') return [];
+    const present = Object.keys(benchmarks);
+    const ordered = SIM_CONFIG_ORDER.filter(k => present.includes(k));
+    const extras = present.filter(k => !ordered.includes(k));
+    return [...ordered, ...extras];
+  }
+
+  function buildFaultScenario(stages) {
+    const stageList = Array.isArray(stages) && stages.length
+      ? stages
+      : ['sanitizer', 'detector', 'classifier', 'ensemble', 'result_engine'];
+    const statuses = stageList.map((stage, idx) => {
+      if (stage === 'detector') {
+        return {stage, status: 'fault', version: 'detector_v1 (missing)', duration_ms: null, error: 'detector_unavailable'};
+      }
+      if (idx < stageList.indexOf('detector')) {
+        return {stage, status: 'ok', version: stage === 'sanitizer' ? 'sanitizer_v1' : null, duration_ms: null, error: null};
+      }
+      return {stage, status: 'disabled', version: null, duration_ms: null, error: 'halted_fail_closed'};
+    });
+    return {
+      isFault: true,
+      labelCounts: {Benign: 0, Malware: 0, Suspicious: 0, Unavailable: 256},
+      durationMs: null,
+      stageStatuses: statuses,
+    };
+  }
+
+  function renderVerdictBars(counts) {
+    const items = [
+      ['Benign', 'is-benign'],
+      ['Malware', 'is-malware'],
+      ['Suspicious', 'is-suspicious'],
+      ['Unavailable', 'is-unavailable'],
+    ];
+    const total = items.reduce((sum, [key]) => sum + Math.max(0, Number(counts?.[key]) || 0), 0) || 256;
+    const rows = items.map(([key, cls]) => {
+      const value = Math.max(0, Number(counts?.[key]) || 0);
+      const widthPct = Math.min(100, Math.max(0, (value / total) * 100));
+      return `<div class="viz-verdict-row">
+        <span>${esc(key)}</span>
+        <div class="viz-verdict-track" aria-hidden="true">
+          <svg class="defense-verdict-svg" viewBox="0 0 100 12" preserveAspectRatio="none">
+            <rect class="defense-verdict-rect ${cls}" x="0" y="0" width="${widthPct.toFixed(2)}" height="12"/>
+          </svg>
+        </div>
+        <span class="defense-verdict-count" dir="ltr">${esc(value)} / ${esc(total)}</span>
+      </div>`;
+    }).join('');
+    return `<div class="viz-verdict-bars" role="group" aria-label="Pipeline verdict distribution">${rows}</div>`;
+  }
+
+  function renderPipelineSimulator(pipeline, options = {}) {
+    const benchmarks = pipeline.benchmarks && typeof pipeline.benchmarks === 'object' ? pipeline.benchmarks : null;
+    const keys = orderedBenchmarkKeys(benchmarks);
+    if (!keys.length) return '';
+
+    const defaultConfig = keys.includes('full_stacked_dae') ? 'full_stacked_dae' : keys[0];
+    const selectedConfig = options.simConfig === 'fail_closed_fault' || keys.includes(options.simConfig)
+      ? options.simConfig
+      : defaultConfig;
+    const simInput = options.simInput === 'clean' ? 'clean' : 'adv';
+    const stages = Array.isArray(pipeline.stages) && pipeline.stages.length
+      ? pipeline.stages
+      : ['sanitizer', 'detector', 'classifier', 'ensemble', 'result_engine'];
+
+    const isFault = selectedConfig === 'fail_closed_fault';
+    const bench = isFault ? null : benchmarks[selectedConfig];
+    const scenario = isFault
+      ? buildFaultScenario(stages)
+      : {
+          isFault: false,
+          labelCounts: (simInput === 'clean' ? bench?.clean_label_counts : bench?.adv_label_counts) || {},
+          durationMs: simInput === 'clean' ? bench?.clean_duration_ms : bench?.adv_duration_ms,
+          stageStatuses: Array.isArray(bench?.stage_statuses) ? bench.stage_statuses : [],
+        };
+
+    const statusByStage = new Map(scenario.stageStatuses.map(st => [st.stage, st]));
+    const trackHtml = stages.map((st, idx) => {
+      const info = statusByStage.get(st) || {stage: st, status: 'disabled', version: null, duration_ms: null};
+      const state = info.status === 'fault' ? 'fault' : info.status === 'ok' ? 'ok' : 'disabled';
+      const durText = Number.isFinite(Number(info.duration_ms))
+        ? `${Number(info.duration_ms).toFixed(2)} ms`
+        : (state === 'fault' ? 'error' : '—');
+      const metaText = info.error
+        ? `${info.error}`
+        : `${info.version || state} · ${durText}`;
+      const card = `<div class="viz-stage-card" role="listitem" data-stage-state="${esc(state)}">
+        <span class="viz-stage-index">Stage ${idx + 1}</span>
+        <span class="viz-stage-name">${esc(STAGE_LABELS[st] || st)}</span>
+        <span class="viz-stage-meta" dir="ltr">${esc(metaText)}</span>
+      </div>`;
+      return idx < stages.length - 1
+        ? `${card}<span class="viz-stage-connector" aria-hidden="true">→</span>`
+        : card;
+    }).join('');
+
+    const optionHtml = [
+      ...keys.map(key => `<option value="${esc(key)}"${key === selectedConfig ? ' selected' : ''}>${esc(SIM_CONFIG_LABELS[key] || key)}</option>`),
+      `<option value="fail_closed_fault"${isFault ? ' selected' : ''}>${esc(SIM_CONFIG_LABELS.fail_closed_fault)}</option>`,
+    ].join('');
+
+    const statusBadge = isFault
+      ? '<span class="evidence-status illustrative">Illustrative fault scenario (fail-closed behavior)</span>'
+      : '<span class="evidence-status measured">Replay of recorded artifact</span>';
+
+    const faultNote = isFault
+      ? '<p class="defense-sim-fault-note" role="status">Fail-closed behavior: unavailable != clean. When a required stage is unavailable, all 256 rows emit Unavailable (never Benign or clean).</p>'
+      : '';
+
+    const fallbackRows = scenario.stageStatuses.map((info, idx) => `<tr>
+      <td>Stage ${idx + 1}: ${esc(STAGE_LABELS[info.stage] || info.stage)}</td>
+      <td dir="ltr">${esc(info.status)}</td>
+      <td dir="ltr">${esc(info.version || '—')}</td>
+      <td dir="ltr">${Number.isFinite(Number(info.duration_ms)) ? `${Number(info.duration_ms).toFixed(3)} ms` : '—'}</td>
+      <td dir="ltr">${esc(info.error || '—')}</td>
+    </tr>`).join('');
+
+    return `<div class="viz-panel viz-pipeline-sim" aria-label="5-stage defense pipeline inspector">
+      <div class="viz-head">
+        <div>
+          <span class="viz-eyebrow">5-stage pipeline inspector</span>
+          <h3>Measured stage execution and fail-closed verdicts</h3>
+        </div>
+        ${statusBadge}
+      </div>
+      <div class="defense-sim-controls">
+        <div class="defense-sim-select-wrap">
+          <label for="defense-sim-config">Pipeline configuration</label>
+          <select id="defense-sim-config">${optionHtml}</select>
+        </div>
+        <div class="viz-toolbar-group" role="group" aria-label="Input cohort">
+          <button type="button" class="defense-toggle-btn" data-sim-input="clean" aria-pressed="${simInput === 'clean' ? 'true' : 'false'}"${isFault ? ' disabled' : ''}>Clean (n=256)</button>
+          <button type="button" class="defense-toggle-btn" data-sim-input="adv" aria-pressed="${simInput === 'adv' ? 'true' : 'false'}"${isFault ? ' disabled' : ''}>Adversarial PGD-10 (ε=0.10)</button>
+        </div>
+        <span class="defense-sim-meta" dir="ltr">${scenario.durationMs != null ? `Total batch: ${Number(scenario.durationMs).toFixed(2)} ms (${(Number(scenario.durationMs) / 256).toFixed(3)} ms/row)` : 'Simulated fault path (fail-closed)'}</span>
+      </div>
+      <div class="viz-pipeline-track" role="list" aria-label="Integrated defense pipeline stages">${trackHtml}</div>
+      ${faultNote}
+      ${renderVerdictBars(scenario.labelCounts)}
+      <details class="viz-fallback-details">
+        <summary>Exact stage statuses &amp; durations table</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Stage execution statuses">
+          <table>
+            <caption>Recorded stage execution details (${esc(selectedConfig)})</caption>
+            <thead><tr><th scope="col">Stage</th><th scope="col">Status</th><th scope="col">Version</th><th scope="col">Duration</th><th scope="col">Error</th></tr></thead>
+            <tbody>${fallbackRows}</tbody>
+          </table>
+        </div>
+      </details>
+    </div>`;
+  }
+
+  function renderPipelineSection(pipeline, checkpoint, options = {}) {
     if (!pipeline && !checkpoint) return '';
     let html = '';
     if (pipeline && typeof pipeline === 'object') {
       const stages = Array.isArray(pipeline.stages) ? pipeline.stages : [];
       const labels = Array.isArray(pipeline.final_labels) ? pipeline.final_labels : ['Malware', 'Benign', 'Suspicious', 'Unavailable'];
-      const stageLabels = {
-        sanitizer: 'Sanitizer',
-        detector: 'Detector',
-        classifier: 'Classifier',
-        ensemble: 'Ensemble vote',
-        result_engine: 'Result engine',
-      };
-      const flowHtml = stages.map((st, idx) => {
-        const card = `<div class="defense-stage-card"><span class="defense-stage-index">Stage ${idx + 1}</span><span class="defense-stage-name">${esc(stageLabels[st] || st)}</span></div>`;
+      const simulatorHtml = renderPipelineSimulator(pipeline, options);
+      const staticFlowHtml = stages.map((st, idx) => {
+        const card = `<div class="defense-stage-card"><span class="defense-stage-index">Stage ${idx + 1}</span><span class="defense-stage-name">${esc(STAGE_LABELS[st] || st)}</span></div>`;
         return idx < stages.length - 1
           ? `${card}<span class="defense-stage-arrow" aria-hidden="true">→</span>`
           : card;
@@ -390,12 +730,12 @@
       html += `<section class="panel">
         <h2>Integrated defense pipeline</h2>
         <p>Ordered execution with fail-closed stage integrity (<code>${esc(pipeline.failure_mode || 'fail_closed_unavailable')}</code>). If any enabled stage fails or is unavailable, the pipeline emits <strong>Unavailable</strong> — never a clean prediction.</p>
-        <div class="defense-pipeline-flow" role="list" aria-label="Integrated defense pipeline stages">${flowHtml}</div>
+        ${simulatorHtml || `<div class="defense-pipeline-flow" role="list" aria-label="Integrated defense pipeline stages">${staticFlowHtml}</div>`}
         <div class="defense-semantics-note">
           <span class="defense-advisory-badge">Alert ≠ Malware</span>
           <strong> ${esc(advisory)}</strong> Output verdicts: <code>${esc(labels.join(' / '))}</code>. <code>Suspicious</code> marks a benign-classified sample with an active adversarial detector alert without flipping <code>classifier_verdict</code>.
         </div>
-        <p class="kicker">Read the Milestone M4 deliverable: <a href="research.html?report=comparison-v1">Comparison Report v1</a> · <a href="research.html?report=sprint12">Sprint 12 report</a></p>
+        <p class="kicker">Milestone M4 report: <a href="research.html?report=comparison-v1">Comparison Report v1</a></p>
       </section>`;
     }
     if (checkpoint && typeof checkpoint === 'object') {
@@ -424,10 +764,170 @@
     return html;
   }
 
-  function renderAblationSection(ablation, mode) {
+  function computeParetoIds(points, minimizeX) {
+    const valid = points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+    const frontier = [];
+    for (const candidate of valid) {
+      const dominated = valid.some(other => {
+        if (other.id === candidate.id) return false;
+        const betterOrEqualX = minimizeX ? other.x <= candidate.x : other.x >= candidate.x;
+        const betterOrEqualY = other.y >= candidate.y;
+        const strictlyBetter = (minimizeX ? other.x < candidate.x : other.x > candidate.x) || other.y > candidate.y;
+        return betterOrEqualX && betterOrEqualY && strictlyBetter;
+      });
+      if (!dominated) frontier.push(candidate.id);
+    }
+    return frontier;
+  }
+
+  function renderAblationSection(ablation, mode, paretoAxis) {
     if (!Array.isArray(ablation) || !ablation.length) return '';
+    const viz = getViz();
     const viewMode = mode === 'non_adaptive' ? 'non_adaptive' : 'adaptive';
     const isAdapt = viewMode === 'adaptive';
+    const axis = paretoAxis === 'fpr' || paretoAxis === 'latency' ? paretoAxis : 'clean';
+
+    let chartsHtml = '';
+    if (viz?.buildParetoScatterSvg) {
+      const axisMeta = {
+        clean: {
+          label: 'Clean accuracy (higher is better)',
+          field: 'clean_accuracy',
+          minimizeX: false,
+          xMin: Math.min(0.70, ...ablation.map(r => Number(r.clean_accuracy) || 0.70)),
+          xMax: Math.max(0.95, ...ablation.map(r => Number(r.clean_accuracy) || 0.95)),
+          formatX: v => `${(v * 100).toFixed(0)}%`,
+        },
+        fpr: {
+          label: 'Benign FPR (lower is better)',
+          field: 'benign_fpr',
+          minimizeX: true,
+          xMin: 0,
+          xMax: Math.max(0.60, ...ablation.map(r => Number(r.benign_fpr) || 0)) * 1.05,
+          formatX: v => `${(v * 100).toFixed(0)}%`,
+        },
+        latency: {
+          label: 'Pipeline latency ms/sample (lower is better)',
+          field: 'pipeline_latency_ms_per_sample',
+          minimizeX: true,
+          xMin: 0,
+          xMax: Math.max(1.25, ...ablation.map(r => Number(r.pipeline_latency_ms_per_sample) || 0)) * 1.1,
+          formatX: v => `${v.toFixed(2)}ms`,
+        },
+      }[axis];
+
+      const roleShapes = {
+        baseline: 'square',
+        single_defense: 'circle',
+        stacked_pipeline: 'diamond',
+      };
+      const roleColors = {
+        baseline: 'viz-fill-c0',
+        single_defense: 'viz-fill-c1',
+        stacked_pipeline: 'viz-fill-c2',
+      };
+
+      const cleanLabelLayout = {
+        full_stacked_dae: {labelAnchor: 'start', labelOffsetX: 10, labelOffsetY: -10},
+        full_stacked_nodae: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: 14},
+        ensemble_only: {labelAnchor: 'start', labelOffsetX: 10, labelOffsetY: -10},
+        adv_trained_only: {labelAnchor: 'start', labelOffsetX: 10, labelOffsetY: 14},
+        distilled_only: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -4},
+        sanitizer_only_nodae: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -4},
+        undefended_baseline: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -42},
+        detector_only: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -24},
+      };
+      const scatterPts = ablation.map((row, idx) => {
+        const xVal = Number(row[axisMeta.field]);
+        const yVal = Number(row.adaptive_linf_pgd10_acc);
+        const shortRaw = String(row.short_label || row.id).replace(/\s+/g, ' ').trim();
+        const layout = axis === 'clean' ? (cleanLabelLayout[row.id] || {}) : {};
+        return {
+          id: row.id,
+          label: row.label || row.id,
+          shortLabel: shortRaw.length > 16 ? `${shortRaw.slice(0, 14)}…` : shortRaw,
+          x: xVal,
+          y: yVal,
+          shape: roleShapes[row.role] || (idx === 0 ? 'square' : 'circle'),
+          colorClass: roleColors[row.role] || `viz-fill-c${idx % 5}`,
+          detail: `${row.id}: Clean ${pct(row.clean_accuracy)}, FPR ${pct(row.benign_fpr)}, Adaptive L∞ ${pct(row.adaptive_linf_pgd10_acc)}, Latency ${num(row.pipeline_latency_ms_per_sample, 3)} ms/row`,
+          ...layout,
+        };
+      }).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+
+      const hasAxisData = scatterPts.length > 0;
+      const paretoIds = hasAxisData ? computeParetoIds(scatterPts, axisMeta.minimizeX) : [];
+      const paretoSvg = hasAxisData ? viz.buildParetoScatterSvg({
+        points: scatterPts,
+        xLabel: axisMeta.label,
+        yLabel: 'Adaptive L∞ PGD-10 acc',
+        xMin: axisMeta.xMin,
+        xMax: axisMeta.xMax,
+        yMin: 0,
+        yMax: 1.0,
+        refLines: [{axis: 'y', value: 0.91, label: 'M4 target 91%'}],
+        paretoIds,
+        ariaLabel: `Pareto trade-off: ${axisMeta.label} versus adaptive L-infinity PGD-10 accuracy`,
+        formatX: axisMeta.formatX,
+        formatY: v => `${(v * 100).toFixed(0)}%`,
+      }) : '<p class="kicker">Latency axis data unavailable for this snapshot.</p>';
+
+      chartsHtml += `<div class="viz-panel" data-viz-scope>
+        <div class="viz-head">
+          <div>
+            <span class="viz-eyebrow">Pareto trade-off explorer</span>
+            <h3>Robustness vs utility, false positives, and CPU latency</h3>
+          </div>
+          <span class="evidence-status measured">Measured artifact</span>
+        </div>
+        <div class="defense-toggle-bar" role="group" aria-label="Pareto X-axis metric">
+          <button type="button" class="defense-toggle-btn" data-pareto-axis="clean" aria-pressed="${axis === 'clean' ? 'true' : 'false'}">Clean vs. Adaptive L∞</button>
+          <button type="button" class="defense-toggle-btn" data-pareto-axis="fpr" aria-pressed="${axis === 'fpr' ? 'true' : 'false'}">Benign FPR vs. Adaptive L∞</button>
+          <button type="button" class="defense-toggle-btn" data-pareto-axis="latency" aria-pressed="${axis === 'latency' ? 'true' : 'false'}">Latency vs. Adaptive L∞</button>
+        </div>
+        ${paretoSvg}
+        <p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover a configuration marker to inspect exact clean, FPR, adaptive L∞, and latency values. Dashed green polyline joins non-dominated Pareto points.</p>
+      </div>`;
+    }
+
+    if (viz?.buildDumbbellSvg) {
+      const dumbbellRows = ablation.map(row => {
+        const startVal = Number(row.non_adaptive_linf_pgd10_acc);
+        const endVal = Number(row.adaptive_linf_pgd10_acc);
+        const diffPp = Number.isFinite(startVal) && Number.isFinite(endVal) ? (endVal - startVal) * 100 : null;
+        return {
+          label: row.id,
+          startVal,
+          endVal,
+          deltaText: diffPp == null ? '—' : `${diffPp > 0 ? '+' : ''}${diffPp.toFixed(2)} pp`,
+          detail: `${row.id}: Non-adaptive replay ${pct(startVal)} → Adaptive fresh ${pct(endVal)} (${diffPp == null ? '—' : `${diffPp > 0 ? '+' : ''}${diffPp.toFixed(2)} pp`})`,
+        };
+      }).filter(r => Number.isFinite(r.startVal) && Number.isFinite(r.endVal));
+
+      if (dumbbellRows.length) {
+        chartsHtml += `<div class="viz-panel" data-viz-scope>
+          <div class="viz-head">
+            <div>
+              <span class="viz-eyebrow">Gradient-masking &amp; adaptive gap</span>
+              <h3>Non-adaptive replay vs fresh adaptive L∞ PGD-10 accuracy</h3>
+            </div>
+            <span class="evidence-status measured">Measured artifact</span>
+          </div>
+          ${viz.buildDumbbellSvg({
+            rows: dumbbellRows,
+            xMin: 0,
+            xMax: 1,
+            xLabel: 'L∞ PGD-10 accuracy (ε=0.10)',
+            startLabel: 'Non-adaptive replay',
+            endLabel: 'Adaptive (fresh)',
+            formatVal: v => `${(v * 100).toFixed(0)}%`,
+            ariaLabel: 'Dumbbell chart comparing non-adaptive replay vs adaptive L-infinity PGD-10 accuracy',
+          })}
+          <p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover any row to inspect the adaptive accuracy drop (e.g., distillation collapse and hardened_v1 gap).</p>
+        </div>`;
+      }
+    }
+
     const rowsHtml = ablation.map(row => {
       const d = row.deltas || {};
       const polVal = isAdapt ? row.adaptive_policy_pgd10_acc : row.non_adaptive_policy_pgd10_acc;
@@ -450,6 +950,7 @@
     }).join('');
     return `<section class="panel" id="defense-ablation-panel">
       <h2>Complete ablation matrix (${esc(ablation.length)} configurations)</h2>
+      ${chartsHtml}
       <div class="defense-toggle-bar" role="group" aria-label="Ablation attack mode">
         <button type="button" class="defense-toggle-btn" data-ablation-mode="adaptive" aria-pressed="${isAdapt ? 'true' : 'false'}">Adaptive attacks (fresh + BPDA + CW-L2)</button>
         <button type="button" class="defense-toggle-btn" data-ablation-mode="non_adaptive" aria-pressed="${isAdapt ? 'false' : 'true'}">Non-adaptive replay (baseline crafted)</button>
@@ -479,7 +980,12 @@
   }
 
   function renderDefenseReport(report, options) {
-    const ablationMode = options && options.ablationMode === 'non_adaptive' ? 'non_adaptive' : 'adaptive';
+    const opts = options || {};
+    const ablationMode = opts.ablationMode === 'non_adaptive' ? 'non_adaptive' : 'adaptive';
+    const paretoAxis = opts.paretoAxis || 'clean';
+    const tmKey = opts.tmKey || '';
+    const viz = getViz();
+
     const protocol = report.protocol || {};
     const models = report.models || {};
     const modelEntries = Object.entries(models);
@@ -499,7 +1005,7 @@
     const banner = `<section class="panel defense-banner">
       <h2>Provenance and gate status</h2>
       <p><strong>${esc(stageLabel)}</strong> · Baseline frozen: <strong>${report.baseline_frozen ? 'Yes' : 'No'}</strong></p>
-      ${report.candidate_reason ? `<p>${esc(report.candidate_reason)}</p>` : ''}
+      ${report.candidate_reason ? `<p><bdi dir="ltr" data-evidence>${esc(report.candidate_reason)}</bdi></p>` : ''}
       <p class="kicker">Leakage guard: <span dir="ltr">${esc(protocol.leakage_guard || '—')}</span> · Phase 1 val .npz used in training: <strong>${protocol.phase1_val_npz_used_in_training ? 'Yes' : 'No'}</strong></p>
     </section>`;
 
@@ -521,8 +1027,8 @@
       </div>
       <div class="defense-kpi">
         <span class="defense-kpi-label">Training runtime (CPU)</span>
-        <span class="defense-kpi-value" dir="ltr">${esc(num(training.training_seconds, 1))}s</span>
-        <p class="defense-kpi-note">Total pipeline: ${esc(num(runtime.total_seconds, 1))}s</p>
+        <span class="defense-kpi-value" dir="ltr">${training.training_seconds == null ? 'Unavailable' : `${esc(num(training.training_seconds, 1))}s`}</span>
+        <p class="defense-kpi-note">Total pipeline: ${runtime.total_seconds == null ? 'Unavailable' : `${esc(num(runtime.total_seconds, 1))}s`}</p>
       </div>
     </div>` : '';
 
@@ -622,14 +1128,41 @@
       </div>
     </section>` : '';
 
-    const historyRows = Array.isArray(training.history) ? training.history.map(ep => `<tr>
+    const history = Array.isArray(training.history) ? training.history : [];
+    const historyRows = history.map(ep => `<tr>
       <td dir="ltr">${esc(ep.epoch)}</td>
       <td dir="ltr">${esc(num(ep.epsilon, 4))}</td>
       <td dir="ltr">${esc(num(ep.train_loss, 4))}</td>
       <td dir="ltr">${ep.val_accuracy == null ? 'Unavailable' : esc(pct(ep.val_accuracy))}</td>
       <td dir="ltr">${ep.val_fpr == null ? 'Unavailable' : esc(pct(ep.val_fpr))}</td>
       <td dir="ltr">${esc(num(ep.epoch_seconds, 1))}s</td>
-    </tr>`).join('') : '';
+    </tr>`).join('');
+
+    const epochChart = viz?.buildTimelineSvg && history.length > 0
+      ? `<div class="viz-panel" data-viz-scope>
+          <div class="viz-head">
+            <div>
+              <span class="viz-eyebrow">Madry AT training trajectory</span>
+              <h3>Monitor accuracy and benign FPR across epochs</h3>
+            </div>
+            <span class="evidence-status measured">Measured artifact</span>
+          </div>
+          ${viz.buildTimelineSvg({
+            labels: history.map(ep => `Ep ${ep.epoch} (ε=${ep.epsilon})`),
+            series: [
+              {name: 'Monitor accuracy', values: history.map(ep => Number(ep.val_accuracy))},
+              {name: 'Monitor benign FPR', values: history.map(ep => Number(ep.val_fpr))},
+            ],
+            yMin: 0,
+            yMax: 1,
+            yLabel: 'Rate',
+            xLabel: 'Epoch / L∞ schedule',
+            formatY: v => `${(v * 100).toFixed(0)}%`,
+            ariaLabel: 'Madry adversarial training validation accuracy and FPR across epochs',
+          })}
+          <p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover an epoch marker to inspect exact monitor accuracy and benign FPR.</p>
+        </div>`
+      : '';
 
     const trainingPanel = `<section class="panel">
       <h2>Training metadata</h2>
@@ -641,6 +1174,7 @@
         <div class="defense-protocol-item"><dt>ε schedule</dt><dd>${esc((training.eps_schedule || []).join(' → '))}</dd></div>
         <div class="defense-protocol-item"><dt>Train rows</dt><dd>${esc(training.train_rows ?? '—')} (${esc(training.epochs ?? '—')} epochs)</dd></div>
       </dl>
+      ${epochChart}
       ${historyRows ? `<details class="defense-training-history"><summary>Per-epoch training history</summary>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Per-epoch training history">
           <table>
@@ -653,9 +1187,9 @@
       ${Array.isArray(report.notes) && report.notes.length ? `<ul class="defense-note-list">${report.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
     </section>`;
 
-    const pipelinePanel = renderPipelineSection(report.pipeline, report.checkpoint_m4);
-    const ablationPanel = renderAblationSection(report.ablation, ablationMode);
-    const ensemblePanel = renderEnsembleSection(report.ensemble, report.transfer_matrices);
+    const pipelinePanel = renderPipelineSection(report.pipeline, report.checkpoint_m4, opts);
+    const ablationPanel = renderAblationSection(report.ablation, ablationMode, paretoAxis);
+    const ensemblePanel = renderEnsembleSection(report.ensemble, report.transfer_matrices, tmKey);
     const distillationPanel = renderDistillationSection(report.distillation);
     const sanitizerDetectorPanel = renderSanitizerDetectorSection(
       report.sanitizer,
@@ -663,38 +1197,21 @@
       report.adaptive_bpda
     );
 
-    const figAlt = report.sprint === 12
-      ? 'Sprint 12 8-configuration defense ablation matrix comparing clean accuracy, benign FPR, policy PGD-10, diagnostic PGD-10, and BPDA'
-      : report.sprint === 11
-        ? 'Sprint 11 standalone adversarial detector ROC curves, clean accuracy before and after sanitization, and BPDA adaptive attack comparison'
-        : report.sprint === 10
-          ? 'Sprint 10 Milestone M3 model comparison, 3x3 transfer heatmap, and distillation diagnostic chart'
-          : 'Sprint 9 adversarial training comparison chart';
-    const figurePanel = `<section class="panel" id="defense-figure-panel" hidden>
-      <h2>Measured robustness figure</h2>
-      <div class="defense-figure-stack">
-        <figure class="defense-figure">
-          <img id="defense-figure-img" alt="${esc(figAlt)}">
-          <figcaption>Generated from the committed measured defense report on the locked 256-row operating-validation cohort.</figcaption>
-        </figure>
-        <figure class="defense-figure" id="defense-figure-2-wrap" hidden>
-          <img id="defense-figure-img-2" alt="Sprint 12 adaptive versus non-adaptive attack gap highlighting distillation collapse and sanitizer BPDA">
-          <figcaption>Non-adaptive replay versus adaptive attack gap (including CW-L2 logit-margin probe and CNN transfer).</figcaption>
-        </figure>
-      </div>
-    </section>`;
-
-    return banner + kpis + protocolPanel + pipelinePanel + ablationPanel + cleanPanel + sanitizerDetectorPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + figurePanel + trainingPanel;
+    return banner + kpis + protocolPanel + pipelinePanel + ablationPanel + cleanPanel + sanitizerDetectorPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + trainingPanel;
   }
 
-  function renderLatencyReport(data) {
+  function renderLatencyReport(data, activeBatch) {
     if (!data || typeof data !== 'object' || !data.models || typeof data.models !== 'object') {
       return '';
     }
+    const viz = getViz();
     const env = data.environment || {};
     const onnx = data.onnx_export || {};
     const proto = data.protocol || {};
-    const batchSizes = Array.isArray(proto.batch_sizes) ? proto.batch_sizes : [1, 8, 32];
+    const batchSizes = Array.isArray(proto.batch_sizes) && proto.batch_sizes.length ? proto.batch_sizes : [1, 8, 32];
+    const selectedBatch = batchSizes.includes(Number(activeBatch)) ? Number(activeBatch) : batchSizes[0];
+
+    const chartItems = [];
     const rows = [];
     for (const [name, info] of Object.entries(data.models)) {
       if (!info || info.status !== 'benchmarked') {
@@ -703,6 +1220,46 @@
       }
       const eager = info.latency_ms?.eager_pytorch || {};
       const ts = info.latency_ms?.torchscript || {};
+      const selE = eager[String(selectedBatch)] || {};
+      const selT = ts[String(selectedBatch)] || {};
+      if (Number.isFinite(Number(selE.p50_ms))) {
+        chartItems.push({
+          label: `${name} · Eager p50`,
+          value: Number(selE.p50_ms),
+          colorClass: 'viz-fill-c0',
+          valueLabel: `${num(selE.p50_ms, 3)} ms`,
+          detail: `${name} Eager PyTorch (batch ${selectedBatch}): p50 ${num(selE.p50_ms, 3)} ms, p95 ${num(selE.p95_ms, 3)} ms, p99 ${num(selE.p99_ms, 3)} ms`,
+        });
+      }
+      if (Number.isFinite(Number(selE.p95_ms))) {
+        chartItems.push({
+          label: `${name} · Eager p95`,
+          value: Number(selE.p95_ms),
+          colorClass: 'viz-fill-c1',
+          pattern: 'hatch-1',
+          valueLabel: `${num(selE.p95_ms, 3)} ms`,
+          detail: `${name} Eager PyTorch (batch ${selectedBatch}): p95 ${num(selE.p95_ms, 3)} ms, max |Δ logit| = ${info.max_abs_logit_diff ?? '—'}`,
+        });
+      }
+      if (Number.isFinite(Number(selT.p50_ms))) {
+        chartItems.push({
+          label: `${name} · TorchScript p50`,
+          value: Number(selT.p50_ms),
+          colorClass: 'viz-fill-c2',
+          valueLabel: `${num(selT.p50_ms, 3)} ms`,
+          detail: `${name} TorchScript (batch ${selectedBatch}): p50 ${num(selT.p50_ms, 3)} ms, p95 ${num(selT.p95_ms, 3)} ms, throughput ${num(selT.throughput_rows_per_sec, 1)} rows/s`,
+        });
+      }
+      if (Number.isFinite(Number(selT.p95_ms))) {
+        chartItems.push({
+          label: `${name} · TorchScript p95`,
+          value: Number(selT.p95_ms),
+          colorClass: 'viz-fill-c3',
+          pattern: 'hatch-2',
+          valueLabel: `${num(selT.p95_ms, 3)} ms`,
+          detail: `${name} TorchScript (batch ${selectedBatch}): p95 ${num(selT.p95_ms, 3)} ms, max |Δ logit| = ${info.max_abs_logit_diff ?? '—'}`,
+        });
+      }
       for (const bs of batchSizes) {
         const key = String(bs);
         const e = eager[key] || {};
@@ -721,9 +1278,36 @@
     const onnxLabel = onnx.status === 'skipped_missing_dependency'
       ? 'Skipped (onnx not installed)'
       : esc(onnx.status || 'unavailable');
+
+    const batchToggleHtml = `<div class="defense-toggle-bar" role="group" aria-label="Latency batch size">
+      ${batchSizes.map(bs => `<button type="button" class="defense-toggle-btn" data-latency-batch="${esc(bs)}" aria-pressed="${Number(bs) === selectedBatch ? 'true' : 'false'}">Batch ${esc(bs)}</button>`).join('')}
+    </div>`;
+
+    const latencyChart = viz?.buildHorizontalBarSvg && chartItems.length
+      ? `<div class="viz-panel" data-viz-scope>
+          <div class="viz-head">
+            <div>
+              <span class="viz-eyebrow">Eager PyTorch vs TorchScript</span>
+              <h3>CPU forward-pass latency (batch size ${esc(selectedBatch)})</h3>
+            </div>
+            <span class="evidence-status measured">Measured artifact</span>
+          </div>
+          ${batchToggleHtml}
+          ${viz.buildHorizontalBarSvg({
+            items: chartItems,
+            xLabel: 'Latency (ms, lower is faster)',
+            formatVal: v => `${v.toFixed(2)}`,
+            ariaLabel: `CPU latency comparison at batch size ${selectedBatch}`,
+            uid: `lat-b${selectedBatch}`,
+          })}
+          <p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover a bar to inspect exact p50/p95/p99 latency, throughput, and numerical parity (max |Δ logit|).</p>
+        </div>`
+      : '';
+
     return `<section class="panel" id="defense-latency-section">
       <h2>Measured CPU inference latency and TorchScript export</h2>
       <p class="kicker">${esc(data.m1_status || 'Candidate / exploratory benchmarks only.')} Environment: <span dir="ltr">${esc(env.device || 'cpu')} · PyTorch ${esc(env.torch_version || '—')} · ${esc(env.torch_num_threads ?? '—')} threads · warmup=${esc(proto.warmup ?? '—')} · iterations=${esc(proto.iterations ?? '—')}</span>. ONNX export: <strong>${onnxLabel}</strong>.</p>
+      ${latencyChart}
       <div class="table-wrap" tabindex="0" role="region" aria-label="CPU inference latency benchmark table">
         <table>
           <caption>Eager PyTorch vs TorchScript forward-pass latency (p50 / p95 / p99 ms) and numerical parity</caption>
@@ -762,23 +1346,33 @@
   let reports = [];
   let request = 0;
   let ablationMode = 'adaptive';
+  let paretoAxis = 'clean';
+  let tmKey = '';
+  let simConfig = 'full_stacked_dae';
+  let simInput = 'adv';
+  let lastLatencyPayload = null;
+  let latencyBatch = 1;
 
-  async function loadFigure(figureId, imgId = 'defense-figure-img', wrapId = null) {
-    const panel = get('defense-figure-panel');
-    const img = get(imgId);
-    const wrap = wrapId ? get(wrapId) : null;
-    if (!panel || !img || !figureId) return;
-    try {
-      const fig = await shared.fetchJson(`/v1/figures/${encodeURIComponent(figureId)}`, {timeoutMs: 8000});
-      if (typeof fig.png_base64 === 'string' && fig.png_base64.length > 0) {
-        img.src = `data:image/png;base64,${fig.png_base64}`;
-        panel.hidden = false;
-        if (wrap) wrap.hidden = false;
-      }
-    } catch (_) {
-      if (wrap) wrap.hidden = true;
-      else panel.hidden = true;
-    }
+  function wireVizScopes(root) {
+    const viz = getViz();
+    if (!root || !viz?.wireDetailReadout) return;
+    root.querySelectorAll?.('[data-viz-scope]').forEach(scope => viz.wireDetailReadout(scope));
+  }
+
+  function renderLatencyView() {
+    const target = get('defense-latency-panel');
+    if (!target || !lastLatencyPayload) return;
+    target.innerHTML = renderLatencyReport(lastLatencyPayload, latencyBatch);
+    target.querySelectorAll('[data-latency-batch]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextBatch = Number(btn.getAttribute('data-latency-batch'));
+        if (Number.isFinite(nextBatch)) {
+          latencyBatch = nextBatch;
+          renderLatencyView();
+        }
+      });
+    });
+    wireVizScopes(target);
   }
 
   function render() {
@@ -786,9 +1380,17 @@
     const report = reports[Number(select?.value || 0)];
     const target = get('defense-content');
     if (!target) return;
+
     target.innerHTML = report
-      ? renderDefenseReport(report, {ablationMode})
-      : `<section class="callout empty-state">${emptyVisual}<p>No completed defense evaluations recorded yet. Pending Sprint 9 pipeline run.</p></section>`;
+      ? renderDefenseReport(report, {
+          ablationMode,
+          paretoAxis,
+          tmKey,
+          simConfig,
+          simInput,
+        })
+      : shared.emptyState('No completed defense evaluations recorded yet.', 'callout empty-state');
+
     target.querySelectorAll('[data-ablation-mode]').forEach(btn => {
       btn.addEventListener('click', () => {
         const nextMode = btn.getAttribute('data-ablation-mode');
@@ -798,18 +1400,43 @@
         }
       });
     });
-    const wrap2 = get('defense-figure-2-wrap');
-    if (wrap2) wrap2.hidden = true;
-    if (report && report.sprint === 12) {
-      loadFigure('sprint12_ablation');
-      loadFigure('sprint12_adaptive_vs_nonadaptive', 'defense-figure-img-2', 'defense-figure-2-wrap');
-    } else if (report && report.sprint === 11) {
-      loadFigure('sprint11_detector_roc');
-    } else if (report && report.sprint === 10) {
-      loadFigure('sprint10_m3_comparison');
-    } else if (report && report.sprint === 9) {
-      loadFigure('sprint9_adv_training');
+    target.querySelectorAll('[data-pareto-axis]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextAxis = btn.getAttribute('data-pareto-axis');
+        if (nextAxis === 'clean' || nextAxis === 'fpr' || nextAxis === 'latency') {
+          paretoAxis = nextAxis;
+          render();
+        }
+      });
+    });
+    target.querySelectorAll('[data-tm-key]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextKey = btn.getAttribute('data-tm-key') || '';
+        if (nextKey) {
+          tmKey = nextKey;
+          render();
+        }
+      });
+    });
+
+    const simSelect = get('defense-sim-config');
+    if (simSelect) {
+      simSelect.addEventListener('change', event => {
+        simConfig = event.target.value;
+        render();
+      });
     }
+    target.querySelectorAll('[data-sim-input]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextInput = btn.getAttribute('data-sim-input');
+        if (nextInput === 'clean' || nextInput === 'adv') {
+          simInput = nextInput;
+          render();
+        }
+      });
+    });
+
+    wireVizScopes(target);
   }
 
   async function load() {
@@ -868,14 +1495,16 @@
     if (!target) return;
     try {
       const payload = await shared.fetchJson('/v1/latency', {timeoutMs: 8000});
-      target.innerHTML = renderLatencyReport(payload);
+      lastLatencyPayload = payload;
+      renderLatencyView();
     } catch (_) {
+      lastLatencyPayload = null;
       target.innerHTML = '<section class="panel"><h2>Measured CPU inference latency and TorchScript export</h2><p class="kicker">Latency benchmark artifact is unavailable.</p></section>';
     }
   }
 
   get('defense-refresh').onclick = () => { load(); loadLatency(); };
-  get('defense-snapshot').onchange = render;
+  get('defense-snapshot').onchange = () => { render(); };
   load();
   loadLatency();
 })();

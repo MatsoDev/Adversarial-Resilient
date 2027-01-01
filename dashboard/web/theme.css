@@ -196,19 +196,22 @@ html[lang="ar"] .research-status strong { font-family: var(--font-arabic-sans); 
   :is(.evidence-status, nav :is(a, button), .panel, .stat, .callout, .scope-note,
     .readiness, .tabs, .walkthrough-tabs, .table-wrap, .decision, .truth,
     .feature-context, .takeaway, .next-defense, .matrix div, .empty-state,
-    .project-primer article, .research-flow-step, .page-toc a, .plain-faq details,
-    .requirements-list .requirement, #transfer-mappings article, .compact-disclosure) {
+    .project-primer article, .research-flow-step,
+    .requirements-list .requirement, #transfer-mappings article, .compact-disclosure,
+    .viz-panel, .viz-toolbar button, .viz-stage-card, .viz-realism-item) {
     border: 1px solid CanvasText;
   }
   nav :is(a[aria-current="page"], button.active),
-  .walkthrough-tabs button[aria-pressed="true"] { border: 2px solid Highlight; }
+  .walkthrough-tabs button[aria-pressed="true"],
+  .viz-toolbar button[aria-pressed="true"] { border: 2px solid Highlight; }
   :is(.primary-action, .release-pill, .tag) { forced-color-adjust: auto; }
   .research-status strong::before { forced-color-adjust: auto; }
 }
 @media print {
   aside, header, .toolbar, .walkthrough-actions, .walkthrough-tabs, .journey-controls,
-  .tabs, .page-toc, .skip-link, .language-switch, button, .primary-action, input, select, textarea,
-  .field, .button-row, .scroll-hint, #notice, .td-controls-panel {
+  .tabs, .skip-link, .language-switch, button, .primary-action, input, select, textarea,
+  .field, .button-row, .scroll-hint, #notice, .td-controls-panel,
+  .viz-toolbar {
     display: none !important;
   }
   html, body { background: #ffffff; }
@@ -224,7 +227,7 @@ html[lang="ar"] .research-status strong { font-family: var(--font-arabic-sans); 
   .panel, .stat, .callout, .scope-note, .readiness, .table-wrap, .chart-scroll,
   .attack-chart-scroll, .project-primer article, .research-flow-step, .requirements-list .requirement,
   #transfer-mappings article, .decision, .truth, .feature-context, .takeaway,
-  .next-defense, .plain-faq details, figure {
+  .next-defense, figure, .viz-panel {
     box-shadow: none;
     break-inside: avoid;
   }

@@ -7,11 +7,12 @@
 <meta name="description" content="Threat assumptions, transfer evidence and feature-space realism limitations.">
 <link rel="icon" href="arsm-logo.png" type="image/png">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="transfer.css">
-<link rel="stylesheet" href="visuals.css">
+<link rel="stylesheet" href="viz.css">
+<link rel="stylesheet" href="theme.css">
 <script src="release.js" defer></script>
 <script src="common.js" defer></script>
+<script src="viz-engine.js" defer></script>
 <script src="locale.js" defer></script>
 <script src="transfer.js" defer></script>
 </head>
@@ -37,16 +38,13 @@
 <button id="transfer-refresh" type="button">↻ Refresh results</button>
 </div>
 </header>
-<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Real transfer pending · Frozen benchmark not yet accepted · Defenses planned</span></div>
+<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded</span></div>
 <div class="content">
 <div class="page-heading">
 <div>
 <h1>Threat context and transfer</h1>
 <p>Recorded white-box results and available transfer evidence, with the limits of feature-space evaluation.</p>
 </div>
-<figure class="illustration page-heading-visual">
-<img src="assets/illustration-threat-context-transfer.webp" alt="" aria-hidden="true" width="512" height="451" loading="lazy" decoding="async">
-</figure>
 </div>
 <div id="transfer-state" role="status" aria-live="polite" class="callout">Loading measured results…</div>
 <section class="panel">
@@ -57,22 +55,38 @@
 <div id="transfer-content"></div>
 <section class="panel">
 <h2>Four realism requirements</h2>
-<dl class="requirements-list">
-<div class="requirement">
+<dl class="viz-realism-ladder requirements-list" aria-label="Four-layer realism status">
+<div class="viz-realism-item requirement" data-layer-status="reviewed">
+<div class="transfer-layer-head">
+<span class="viz-eyebrow">Layer 01</span>
+<span class="evidence-status measured">Reviewed · scalar only</span>
+</div>
 <dt>Scalar feature feasibility</dt>
-<dd>Policy projection checks numeric bounds, integer values and immutable coordinates only.</dd>
+<dd>Policy projection checks numeric bounds, integer rounding, and immutable masks per coordinate only.</dd>
 </div>
-<div class="requirement">
+<div class="viz-realism-item requirement" data-layer-status="unestablished">
+<div class="transfer-layer-head">
+<span class="viz-eyebrow">Layer 02</span>
+<span class="evidence-status pending">Not established</span>
+</div>
 <dt>Coupled structural consistency</dt>
-<dd>Not established. Derived features are not recomputed together.</dd>
+<dd>Not established. Histograms, entropies, sizes, and derived PE fields are not jointly recomputed.</dd>
 </div>
-<div class="requirement">
+<div class="viz-realism-item requirement" data-layer-status="unestablished">
+<div class="transfer-layer-head">
+<span class="viz-eyebrow">Layer 03</span>
+<span class="evidence-status pending">Not established</span>
+</div>
 <dt>Executable realizability</dt>
-<dd>Not established. No authorized isolated-lab PE demonstration.</dd>
+<dd>Not established. No authorized isolated-lab PE modification or parser check.</dd>
 </div>
-<div class="requirement">
+<div class="viz-realism-item requirement" data-layer-status="unestablished">
+<div class="transfer-layer-head">
+<span class="viz-eyebrow">Layer 04</span>
+<span class="evidence-status pending">Not established</span>
+</div>
 <dt>Preserved behavior</dt>
-<dd>Not established. No executable was modified or run.</dd>
+<dd>Not established. No executable was rebuilt, executed, or verified for semantic equivalence.</dd>
 </div>
 </dl>
 <p>Owner authorization is not technical Security review. A feature edit proves none of the other three properties.</p>
@@ -84,10 +98,13 @@
 </section>
 <section class="panel">
 <h2>Scope and missing evidence</h2>
-<p>HopSkipJump and ZOO: not implemented, not run. CICIDS: inactive; no trained IDS evidence. Problem-space lab: not authorized, not run. M1 and frozen-benchmark acceptance remain separate.</p>
-<p>Transfer ASR uses target-clean-correct rows, not source successes. Conditional transfer additionally requires both models initially correct and source attack success. Preexisting errors are never attack successes.</p>
-<p>Malware evasion counts initially detected malicious rows made benign. False-positive induction counts initially correct benign rows made malicious. Empty denominators are unavailable, not zero.</p>
-<p>Shared training data and preprocessing are attacker knowledge assumptions, not a strict unknown-data black-box scenario.</p>
+<ul class="transfer-scope-list">
+<li><strong>Unrun attacks &amp; datasets:</strong> HopSkipJump and ZOO are not implemented or run. CICIDS is inactive (no trained IDS evidence).</li>
+<li><strong>Authorization &amp; gates:</strong> Problem-space lab: not authorized, not run. M1 and frozen-benchmark acceptance remain separate.</li>
+<li><strong>Transfer denominators:</strong> Transfer ASR uses target-clean-correct rows (not source successes). Conditional transfer requires both models initially correct and source attack success. Preexisting errors are never attack successes.</li>
+<li><strong>Directional rates:</strong> Malware evasion counts initially detected malicious rows made benign; false-positive induction counts initially correct benign rows made malicious. Empty denominators are unavailable, not zero.</li>
+<li><strong>Knowledge assumption:</strong> Shared training data and preprocessing are attacker knowledge assumptions, not a strict unknown-data black-box scenario.</li>
+</ul>
 </section>
 <footer>
 <span>ARSM / Threat context and transfer</span>

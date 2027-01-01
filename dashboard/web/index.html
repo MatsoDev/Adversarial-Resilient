@@ -8,10 +8,11 @@
 <link rel="icon" href="arsm-logo.png" type="image/png">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="journey.css">
+<link rel="stylesheet" href="viz.css">
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="visuals.css">
 <script src="release.js" defer></script>
 <script src="common.js" defer></script>
+<script src="viz-engine.js" defer></script>
 <script src="locale.js" defer></script>
 <script src="journey.js" defer></script>
 </head>
@@ -34,64 +35,74 @@
 <span class="breadcrumb">ARSM / Research overview</span>
 <span class="release-pill" data-release></span>
 </header>
-<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Real transfer pending · Frozen benchmark not yet accepted · Defenses planned</span></div>
+<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded</span></div>
 <div class="content">
 <section class="journey-hero" aria-labelledby="overview-title">
-<div>
 <h1 id="overview-title">Adversarial resilience in malware detection</h1>
-<p>This project studies machine-learning malware detectors using numeric features extracted from files. Adversarial examples are deliberately modified inputs used to test whether a model's decision changes. The recorded experiments evaluate these changes in feature space, not on executable files.</p>
-</div>
-<figure class="illustration hero-visual">
-<img src="assets/hero-feature-space-resilience.webp" alt="" aria-hidden="true" width="1168" height="752" loading="eager" decoding="async">
-</figure>
+<p>Machine-learning malware detectors are evaluated against adversarial perturbations applied strictly in numeric EMBER2018 feature space, not to executable binaries. This workbench consolidates measured attack sweeps, transfer bounds, and Phase 2 defense ablations with run provenance and explicit readiness gates.</p>
+<p class="hero-quick-links">
+<a class="primary-action" href="defenses.html">Explore defense evaluations</a>
+<a href="attacks.html">Compare attacks</a>
+<a href="training-demo.html">Training walkthrough</a>
+</p>
 </section>
-<nav class="page-toc" aria-label="On this page">
-<a href="#research-flow">Research flow</a>
-<a href="#phase1-demo">Phase 1 demonstration</a>
-<a href="#recorded-case">Recorded case study</a>
-<a href="#dataset-interpretation">Dataset and interpretation</a>
-<a href="#evaluation-objective">Evaluation objective</a>
-</nav>
+<section class="project-primer" id="evidence-highlights" data-hydrate-highlights="true" aria-label="Measured evidence highlights">
+<article>
+<span class="evidence-status exploratory">M1 blocked · gate open</span>
+<h2>Baseline &amp; M1 gate</h2>
+<p id="highlight-baseline">92.58% GPU / 92.18% extended / 90.95% CPU operating-validation accuracy — all below the 93% freeze gate. Official 200,000-row EMBER test split remains unopened.</p>
+<p class="primer-links"><a href="research.html">Models and data</a></p>
+</article>
+<article>
+<span class="evidence-status exploratory">Exploratory · feature space</span>
+<h2>Attacks &amp; transfer</h2>
+<p id="highlight-attacks">21 exploratory EMBER configurations recorded with 21/21 CleverHans agreement (100%). CNN→MLP scalar transfer: 0/119 target flips.</p>
+<p class="primer-links"><a href="attacks.html">Attack comparison</a> · <a href="transfer.html">Transfer context</a></p>
+</article>
+<article>
+<span class="evidence-status exploratory">Phase 2 · below target</span>
+<h2>Phase 2 defenses &amp; M4</h2>
+<p id="highlight-defenses">full_stacked_nodae: 65.23% BPDA-PGD-10, 17.39% clean FPR, 100% dense detector TPR (1.56% FPR). M4 checkpoint: below target (91%).</p>
+<p class="primer-links"><a href="defenses.html">Defense evaluation</a></p>
+</article>
+</section>
 <section class="panel research-flow" id="research-flow" aria-labelledby="research-flow-title">
 <h2 id="research-flow-title">Research flow</h2>
-<p>From public EMBER feature records to planned defenses: each stage shows whether evidence is measured, pending or planned.</p>
-<ol class="research-flow-steps" aria-label="Research workflow from EMBER features to planned defenses">
+<ol class="research-flow-steps" aria-label="Research workflow from EMBER features to recorded defense evaluations">
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">01</span>
 <h3>EMBER feature records</h3>
 <p class="evidence-status measured">Measured · dataset</p>
-<p>2,381 numeric features extracted from labeled Windows programs; files are not executed.</p>
+<p>2,381 labeled PE feature vectors.</p>
 </li>
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">02</span>
 <h3>Detectors</h3>
 <p class="evidence-status measured">Measured · validation</p>
-<p>Classical models and TabularMLP classifiers are trained on feature records and scored on held-out rows.</p>
+<p>Classical and TabularMLP models on held-out rows.</p>
 </li>
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">03</span>
 <h3>Feature-space attacks</h3>
 <p class="evidence-status exploratory">Measured · exploratory</p>
-<p>FGSM, PGD and CW-L2 modify allowed numeric features to measure induced errors.</p>
+<p>FGSM, PGD, and CW-L2 under scalar constraints.</p>
 </li>
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">04</span>
 <h3>Transfer and realism</h3>
-<p class="evidence-status pending">Pending</p>
-<p>Real black-box transfer and executable realizability are not yet measured or established.</p>
+<p class="evidence-status exploratory">Measured · exploratory</p>
+<p>CNN→MLP transfer (0/119 flips); black-box realism pending.</p>
 </li>
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">05</span>
-<h3>Planned defenses</h3>
-<p class="evidence-status planned">Planned</p>
-<p>Hardened models and comparative defense evaluations will be recorded in later sprints.</p>
+<h3>Defense evaluations</h3>
+<p class="evidence-status exploratory">Measured · exploratory</p>
+<p>Madry AT, ensemble, sanitizer, detector, and 8-config ablation (M4 below 91% target).</p>
 </li>
 </ol>
-<p class="scope-note">The flow shows research scope, not a deployed antivirus pipeline: feature-space changes do not establish a valid executable modification.</p>
 </section>
 <section class="panel phase-panel" id="phase1-demo" aria-labelledby="phase1-title">
 <h2 id="phase1-title">Phase 1 demonstration</h2>
-<p>Review the EMBER dataset and baseline, replay two recorded cases, then compare the cohort results. Feature uploads and history are on Models and data.</p>
 <p class="link-row">
 <a href="training-demo.html">Before &amp; after training demo</a> · <a href="research.html">Models and data</a> · <a href="attacks.html">Attack comparison</a> · <a href="research.html?report=phase1">Phase 1 performance report</a>
 </p>
@@ -99,22 +110,15 @@
 <ul id="phase1-cases"></ul>
 <button id="phase1-export" type="button" disabled>Export Phase 1 cohort CSV</button>
 </section>
-<div class="walkthrough-intro" id="recorded-case">
-<div>
-<h2>Recorded case study</h2>
-<p>A three-step replay shows the original classification, a feature change, and the resulting decision. No experiment is executed in the browser.</p>
-</div>
-<a class="primary-action" href="#journey-content">View the recorded case</a>
-</div>
-<div class="scope-note">We test <strong>features extracted from files</strong>, without executing them. This is not an antivirus scan or proof of a valid file modification.</div>
+<section id="recorded-case" class="recorded-case-section" aria-labelledby="recorded-case-title">
+<h2 id="recorded-case-title">Recorded case study</h2>
 <section class="journey-controls">
 <details>
 <summary>Choose a different experiment, attack or case</summary>
-<p>The first recorded successful case is selected when available. No attacks or training are executed from this page.</p>
 <div class="journey-selects">
-<label>Experiment<select id="journey-experiment" disabled></select></label>
-<label>Attack and parameters<select id="journey-attack" disabled></select></label>
-<label>Selected case<select id="journey-case" disabled></select></label>
+<label for="journey-experiment">Experiment<select id="journey-experiment" disabled></select></label>
+<label for="journey-attack">Attack and parameters<select id="journey-attack" disabled></select></label>
+<label for="journey-case">Selected case<select id="journey-case" disabled></select></label>
 </div>
 </details>
 </section>
@@ -122,7 +126,6 @@
 <section id="case-catalogue" class="panel" hidden>
 <details>
 <summary>Recorded case catalogue</summary>
-<p>Browse cases in the selected experiment. The link identifies the recorded run, configuration and sample.</p>
 <p id="catalogue-provenance" dir="ltr" class="meta"></p>
 <label for="catalogue-filter">Filter by method, norm, seed, outcome, or row</label>
 <input id="catalogue-filter" type="search">
@@ -133,53 +136,6 @@
 </details>
 </section>
 <div id="journey-content"></div>
-<section class="project-primer" aria-label="Research method">
-<article>
-<figure class="illustration primer-visual">
-<img src="assets/illustration-train-detector.webp" alt="" aria-hidden="true" width="512" height="304" loading="lazy" decoding="async">
-</figure>
-<h2>Train a detector</h2>
-<p>Learn from feature records with known benign or malicious labels.</p>
-</article>
-<article>
-<figure class="illustration primer-visual">
-<img src="assets/illustration-test-model-decisions.webp" alt="" aria-hidden="true" width="512" height="512" loading="lazy" decoding="async">
-</figure>
-<h2>Test model decisions</h2>
-<p>Measure whether allowed feature changes turn correct decisions into errors.</p>
-</article>
-<article>
-<figure class="illustration primer-visual">
-<img src="assets/illustration-planned-defense-lattice.webp" alt="" aria-hidden="true" width="512" height="512" loading="lazy" decoding="async">
-</figure>
-<h2>Evaluate defenses</h2>
-<p>Defense methods and comparative evaluations are planned; results are not yet available.</p>
-</article>
-</section>
-<section class="panel plain-faq" id="dataset-interpretation" aria-labelledby="dataset-title">
-<h2 id="dataset-title">Dataset and interpretation</h2>
-<details>
-<summary>EMBER feature records</summary>
-<p>EMBER contains numeric descriptions extracted from Windows programs, with known labels where available. Each sample is one feature record; the original program is not executed.</p>
-</details>
-<details>
-<summary>Research use and scope</summary>
-<p>These tests help researchers assess detector decisions under specified conditions. The prototype is not a complete antivirus product.</p>
-</details>
-<details>
-<summary>Limits of an individual case</summary>
-<p>A selected case illustrates one outcome. Aggregate results describe the evaluated cohort under the specified model, sample selection and constraints; neither establishes a valid executable modification.</p>
-</details>
-</section>
-<section class="panel objective-panel" id="evaluation-objective" aria-labelledby="objective-title">
-<div>
-<h2 id="objective-title">Evaluation objective</h2>
-<p>Clean accuracy alone does not establish robustness. This study measures attack-induced errors; future work will evaluate defenses and their effect on ordinary performance.</p>
-<a class="text-link" href="attacks.html">View attack results and methodology</a>
-</div>
-<figure class="illustration supporting-visual">
-<img src="assets/illustration-resilience-shield.webp" alt="" aria-hidden="true" width="512" height="479" loading="lazy" decoding="async">
-</figure>
 </section>
 <footer>
 <span>ARSM / Research overview</span>

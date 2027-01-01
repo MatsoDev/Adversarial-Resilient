@@ -30,9 +30,8 @@
       : target;
     element?.setAttribute?.('aria-busy', String(busy));
   };
-  const emptyImage = '<figure class="illustration empty-visual"><img src="assets/illustration-empty-pending-evidence-tray.webp" alt="" aria-hidden="true" width="864" height="607" loading="lazy" decoding="async"></figure>';
   const emptyState = (message, className = 'empty-state') =>
-    `<div class="${esc(className)}">${emptyImage}<p>${esc(message)}</p></div>`;
+    `<div class="${esc(className)}"><p>${esc(message)}</p></div>`;
   const csvCell = value => {
     const text = String(value ?? '');
     const safe = /^[\s\uFEFF]*[=+@-]|^[\r\n\t]/.test(text) ? "'" + text : text;
@@ -97,7 +96,6 @@
     pct,
     number,
     setBusy,
-    emptyImage,
     emptyState,
     csvCell,
     formatCsv,
