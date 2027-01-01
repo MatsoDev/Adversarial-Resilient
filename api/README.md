@@ -68,12 +68,15 @@ Allowlisted IDs are defined in
 - Datasets: `ember2018`, `cicids2017`.
 - Reports: `ember2018`, `cicids2017`, `eda`, `threat-model`, `feasibility`,
   `sprint1`, `sprint2`, `sprint4`, `sprint6`, `sprint6-mappings`, `phase1`,
-  `phase2-protocol`, `sprint9`, `sprint10`, `sprint11`, `sprint12`, `sprint13`, `comparison-v1`, `ember-literature`, `cicids-literature`.
+  `phase2-protocol`, `sprint9`, `sprint10`, `sprint11`, `sprint12`, `sprint13`,
+  `sprint14`, `comparison-v1`, `final-threat-analysis`, `ember-literature`,
+  `cicids-literature`.
 - Figures: `art_accuracy_vs_eps`, `art_samples`, `data_ember_appeared_by_label`,
   `data_ember_feature_groups`, `data_ember_label_counts`, `data_cicids_class_counts`,
   `data_cicids_feature_histograms`, `data_cicids_inf_nan`, `data_cicids_per_file`,
   `sprint7_accuracy_vs_eps`, `sprint7_perturbation_norms`, `sprint9_adv_training`,
-  `sprint10_m3_comparison`, `sprint11_detector_roc`.
+  `sprint10_m3_comparison`, `sprint11_detector_roc`, `sprint12_ablation`,
+  `sprint12_adaptive_vs_nonadaptive`.
 
 `/v1/datasets/{name}` returns `schema_version: 1`, `dataset`, `manifest`,
 `manifest_sha256`, `eda`, `eda_generated_at`, `local_verification` and an
