@@ -6,6 +6,14 @@ from src.defenses.adversarial_training import (
     load_hardened_bundle,
     pgd_batch,
 )
+from src.defenses.detector import (
+    DETECTOR_ADVISORY,
+    DETECTOR_VERSION,
+    AdversarialDetector,
+    DetectorConfig,
+    DetectorMLP,
+    extract_detector_features,
+)
 from src.defenses.distillation import (
     DefensiveDistiller,
     DistillationConfig,
@@ -43,16 +51,31 @@ from src.defenses.protocol import (
     load_locked_cohort,
     run_linf_stress_check,
 )
+from src.defenses.sanitizer import (
+    DEFAULT_STAGES,
+    SANITIZER_VERSION,
+    DenoisingAutoencoder,
+    InputSanitizer,
+    SanitizerConfig,
+)
 
 __all__ = [
+    "AdversarialDetector",
     "AdversarialTrainer",
     "AdversarialTrainingConfig",
     "CNNTrainingConfig",
+    "DEFAULT_STAGES",
+    "DETECTOR_ADVISORY",
+    "DETECTOR_VERSION",
     "DefensiveDistiller",
+    "DenoisingAutoencoder",
+    "DetectorConfig",
+    "DetectorMLP",
     "DistillationConfig",
     "DiverseEnsemble",
     "EnsembleMember",
     "GBDTTrainingConfig",
+    "InputSanitizer",
     "LOCKED_COHORT_INDICES_SHA256",
     "LOCKED_COHORT_SIZE",
     "LOCKED_EPSILONS",
@@ -60,11 +83,14 @@ __all__ = [
     "NON_DIFFERENTIABLE_STATUS",
     "PROTOCOL_ID",
     "PROTOCOL_RULES",
+    "SANITIZER_VERSION",
+    "SanitizerConfig",
     "assert_no_cohort_leakage",
     "build_defense_report",
     "compute_transferability_matrix",
     "evaluate_classifier_on_arrays",
     "evaluate_member_on_arrays",
+    "extract_detector_features",
     "load_cnn_bundle",
     "load_distilled_bundle",
     "load_gbdt_bundle",

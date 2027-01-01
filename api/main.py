@@ -142,7 +142,11 @@ async def _unhandled_exception(request: Request, exc: Exception) -> Response:
 
 
 def create_app(
-    store: ArtifactStore | None = None, *, baseline_dir=None, history_path=None
+    store: ArtifactStore | None = None,
+    *,
+    baseline_dir=None,
+    history_path=None,
+    detector_dir=None,
 ) -> FastAPI:
     """Build the API app from environment settings (factory is test-friendly)."""
     docs_enabled = _env_flag("API_DOCS_ENABLED", default=True)
@@ -162,6 +166,8 @@ def create_app(
         prediction_options["bundle_dir"] = baseline_dir
     if history_path is not None:
         prediction_options["history_path"] = history_path
+    if detector_dir is not None:
+        prediction_options["detector_dir"] = detector_dir
     app.include_router(prediction_router(**prediction_options))
     app.mount("/dashboard", StaticFiles(directory=_DASHBOARD_DIR, html=True), name="dashboard")
 

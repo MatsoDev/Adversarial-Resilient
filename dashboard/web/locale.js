@@ -4,6 +4,12 @@
   const copy = [
     ['ARSM · Research overview','ARSM · نظرة عامة على البحث'],
     ['ARSM · Attack comparison','ARSM · مقارنة الهجمات'],
+    ['Input sanitizer summary','ملخّص مُعقّم المدخلات'],
+    ['Standalone adversarial detector: seen vs unseen attacks','كاشف adversarial attacks المستقل: هجمات مرئية وغير مرئية'],
+    ['Sanitizer-aware adaptive attack (BPDA-PGD-10, ε=0.10)','هجوم تكيّفي واعٍ بالمُعقّم (BPDA-PGD-10، ε=0.10)'],
+    ['An adversarial alert does not prove malware.','تنبيه الهجوم العدائي لا يُثبت أن الملف برمجية ضارة.'],
+    ['Alert ≠ Malware','التنبيه ≠ برمجية ضارة'],
+    ['Sprint 11 report','تقرير Sprint 11'],
     ['Research overview and a recorded adversarial feature-space experiment.','نظرة عامة على البحث وتجربة مسجّلة لهجوم في feature space.'],
     ['Recorded exploratory attack results, comparison conditions and research limitations.','نتائج هجمات استكشافية مسجّلة، وشروط المقارنة، وحدود البحث.'],
     ['Historical model validation, dataset provenance, methods and gated feature prediction.','نتائج التحقق التاريخية للنماذج، ومصدر البيانات، والمنهجية، والتنبؤ المشروط بالخصائص.'],

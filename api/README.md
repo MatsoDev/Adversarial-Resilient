@@ -43,6 +43,7 @@ filesystem paths.
 | `GET` | `/v1/figures/{id}` | `schema_version`, `id`, `png_base64` (JSON, not an image response) |
 | `GET` | `/v1/baseline` | Token-protected frozen identity and test metrics; 503 until provisioned |
 | `POST` | `/predict` | Token-protected bounded feature inference; contract below |
+| `POST` | `/detect` | Token-protected standalone sanitizer + adversarial detector check; returns `detector_status: "unavailable"` and `detector_alert: null` when bundles are absent/invalid (never `"clean"` or `false`) |
 | `POST` | `/upload` | Token-protected bounded feature inference that also persists batch results in local SQLite |
 | `GET` | `/history` | Token-protected listing of up to 100 saved prediction batches (newest first) |
 | `GET` | `/report` | Token-protected `text/csv` download of saved prediction history (one row per prediction) |
@@ -66,11 +67,12 @@ Allowlisted IDs are defined in
 - Datasets: `ember2018`, `cicids2017`.
 - Reports: `ember2018`, `cicids2017`, `eda`, `threat-model`, `feasibility`,
   `sprint1`, `sprint2`, `sprint4`, `sprint6`, `sprint6-mappings`, `phase1`,
-  `phase2-protocol`, `sprint9`, `ember-literature`, `cicids-literature`.
+  `phase2-protocol`, `sprint9`, `sprint10`, `sprint11`, `ember-literature`, `cicids-literature`.
 - Figures: `art_accuracy_vs_eps`, `art_samples`, `data_ember_appeared_by_label`,
   `data_ember_feature_groups`, `data_ember_label_counts`, `data_cicids_class_counts`,
   `data_cicids_feature_histograms`, `data_cicids_inf_nan`, `data_cicids_per_file`,
-  `sprint7_accuracy_vs_eps`, `sprint7_perturbation_norms`, `sprint9_adv_training`.
+  `sprint7_accuracy_vs_eps`, `sprint7_perturbation_norms`, `sprint9_adv_training`,
+  `sprint10_m3_comparison`, `sprint11_detector_roc`.
 
 `/v1/datasets/{name}` returns `schema_version: 1`, `dataset`, `manifest`,
 `manifest_sha256`, `eda`, `eda_generated_at`, `local_verification` and an
@@ -316,6 +318,25 @@ peers (oldest evicted). Forwarded IP headers are not used by the limiter;
 processes/restarts have independent state. Do not treat it as a distributed or
 multi-user abuse-control service. Model loading is lazy and cached after
 success; restart each serving process after provisioning/replacing a bundle.
+
+## Adversarial detection (`POST /detect`)
+
+Token-protected standalone sanitizer + adversarial detector check reusing the exact
+same bearer auth (`PREDICTION_API_TOKEN`), shared 30 req / 60 s per-peer rate budget,
+`Content-Type: application/json` enforcement, and 2 MiB / 15 s streaming limits as
+`POST /predict`. It accepts `representation` (`"raw"` or `"scaled"`),
+`preprocessing_id` (64-hex SHA-256), `feature_schema_sha256` (64-hex SHA-256),
+optional `model_version`, and `rows` (1–32 finite 2,381-dim vectors). It does
+**not** load or bypass `FrozenBaseline(..., require_frozen=True)`.
+
+Returns `sanitizer_version`, `sanitizer_summary`, `detector_version`,
+`detector_status`, `detector_score`, `detector_threshold`, `detector_alert`,
+`detections` (per-row `{score, alert}`), `latency_ms`, and
+`advisory: "An adversarial alert does not prove malware."`. When the local
+`models/sprint11/` sanitizer/detector bundle is missing or invalid, `/detect`
+returns HTTP 200 with `detector_status: "unavailable"`, `detector_score: null`,
+`detector_threshold: null`, `detector_alert: null`, and empty `detections` —
+never `"clean"` or `false`, and never leaking filesystem paths.
 
 ## Security, Docker and tests
 
