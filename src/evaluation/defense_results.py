@@ -120,6 +120,8 @@ def validate_defense_report(report: dict[str, Any]) -> dict[str, Any]:
     require(type(n) is int and 2 <= n <= 4096, "Invalid cohort_size")
     require(is_hex64(protocol.get("cohort_indices_sha256")), "Invalid cohort_indices_sha256")
     require(is_hex64(protocol.get("policy_sha256")), "Invalid policy_sha256")
+    if "policy_file_sha256" in protocol:
+        require(is_hex64(protocol["policy_file_sha256"]), "Invalid policy_file_sha256")
     require(protocol.get("policy_problem_space_validated") is False)
     epsilons = protocol.get("epsilons")
     require(

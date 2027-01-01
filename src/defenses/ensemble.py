@@ -35,6 +35,7 @@ from src.attacks.constraints import FeaturePolicy
 from src.attacks.runner import AttackConfig, BinaryLogits, generate
 from src.attacks.transfer import directional_metrics
 from src.data.preprocessing import code_revision, sha256_file, write_json_atomic
+from src.defenses.integrity import artifact_entry, verify_artifacts
 from src.defenses.protocol import _batched_linf_attack, predict_probabilities
 from src.evaluation.attacks import attack_metrics
 from src.evaluation.binary import binary_metrics
@@ -534,14 +535,7 @@ def save_cnn_bundle(
     shutil.copy2(base / BUNDLE_FILES["scaler"], out / BUNDLE_FILES["scaler"])
     shutil.copy2(base / BUNDLE_FILES["features"], out / BUNDLE_FILES["features"])
     torch.save(model.cpu().state_dict(), out / BUNDLE_FILES["weights"])
-    artifacts = {}
-    for key, filename in BUNDLE_FILES.items():
-        fpath = out / filename
-        artifacts[key] = {
-            "file": filename,
-            "size_bytes": fpath.stat().st_size,
-            "sha256": sha256_file(fpath),
-        }
+    artifacts = {key: artifact_entry(out, filename) for key, filename in BUNDLE_FILES.items()}
     preprocessing_sha = hashlib.sha256(
         (PREPROCESSING + artifacts["scaler"]["sha256"]).encode()
     ).hexdigest()
@@ -580,26 +574,15 @@ def load_cnn_bundle(bundle_dir: Path) -> tuple[TabularCNN, np.ndarray, np.ndarra
     """Verify SHA-256 hashes and load a saved ``TabularCNN`` bundle safely."""
     root = Path(bundle_dir).resolve()
     record = json.loads((root / "bundle.json").read_text(encoding="utf-8"))
-    for key, filename in BUNDLE_FILES.items():
-        entry = record["artifacts"][key]
-        target = (root / filename).resolve()
-        if (
-            entry["file"] != filename
-            or not target.is_relative_to(root)
-            or not target.is_file()
-            or sha256_file(target) != entry["sha256"]
-        ):
-            raise ValueError(f"Bundle artifact verification failed: {filename}")
-    with np.load(root / BUNDLE_FILES["scaler"], allow_pickle=False) as scaler:
+    paths = verify_artifacts(root, record.get("artifacts"), BUNDLE_FILES, label="bundle")
+    with np.load(paths["scaler"], allow_pickle=False) as scaler:
         mean = scaler["mean"].copy()
         scale = scaler["scale"].copy()
     model = TabularCNN(
         input_dim=int(record["feature_count"]),
         dropout=float(record["selected_config"]["dropout"]),
     )
-    model.load_state_dict(
-        torch.load(root / BUNDLE_FILES["weights"], map_location="cpu", weights_only=True)
-    )
+    model.load_state_dict(torch.load(paths["weights"], map_location="cpu", weights_only=True))
     model.eval()
     return model, mean, scale, record
 
@@ -633,14 +616,7 @@ def save_gbdt_bundle(
         "features": BUNDLE_FILES["features"],
         "model": GBDT_MODEL_FILENAME,
     }
-    artifacts = {}
-    for key, filename in artifact_map.items():
-        fpath = out / filename
-        artifacts[key] = {
-            "file": filename,
-            "size_bytes": fpath.stat().st_size,
-            "sha256": sha256_file(fpath),
-        }
+    artifacts = {key: artifact_entry(out, filename) for key, filename in artifact_map.items()}
     record: dict[str, Any] = {
         "schema_version": 1,
         "model_version": model_version,
@@ -676,22 +652,18 @@ def load_gbdt_bundle(
     """Verify SHA-256 hashes inside ``bundle_dir`` before loading the local joblib estimator."""
     root = Path(bundle_dir).resolve()
     record = json.loads((root / "bundle.json").read_text(encoding="utf-8"))
-    for key, filename in (
-        ("scaler", BUNDLE_FILES["scaler"]),
-        ("features", BUNDLE_FILES["features"]),
-        ("model", GBDT_MODEL_FILENAME),
-    ):
-        entry = record["artifacts"][key]
-        target = (root / filename).resolve()
-        if (
-            entry["file"] != filename
-            or not target.is_relative_to(root)
-            or not target.is_file()
-            or sha256_file(target) != entry["sha256"]
-        ):
-            raise ValueError(f"GBDT bundle artifact verification failed: {filename}")
-    with np.load(root / BUNDLE_FILES["scaler"], allow_pickle=False) as scaler:
+    paths = verify_artifacts(
+        root,
+        record.get("artifacts"),
+        {
+            "scaler": BUNDLE_FILES["scaler"],
+            "features": BUNDLE_FILES["features"],
+            "model": GBDT_MODEL_FILENAME,
+        },
+        label="gbdt bundle",
+    )
+    with np.load(paths["scaler"], allow_pickle=False) as scaler:
         mean = scaler["mean"].copy()
         scale = scaler["scale"].copy()
-    estimator = joblib.load((root / GBDT_MODEL_FILENAME).resolve())
+    estimator = joblib.load(paths["model"])
     return estimator, mean, scale, record

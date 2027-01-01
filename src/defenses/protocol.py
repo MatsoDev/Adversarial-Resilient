@@ -19,6 +19,7 @@ import numpy as np
 import torch
 from torch import nn
 
+from src.attacks.constraints import FeaturePolicy
 from src.attacks.dataset import load_adversarial_array
 from src.attacks.runner import BinaryLogits
 from src.attacks.transfer import directional_metrics
@@ -68,6 +69,35 @@ class LockedCohort:
     cohort_indices_sha256: str
     replayed_arrays: dict[str, np.ndarray]
     manifest: dict[str, Any]
+
+
+def _policy_fingerprints_from(raw: bytes, record: dict[str, Any]) -> dict[str, str]:
+    canonical = json.dumps(record, sort_keys=True, allow_nan=False).encode("utf-8")
+    return {
+        "policy_sha256": hashlib.sha256(canonical).hexdigest(),
+        "policy_file_sha256": hashlib.sha256(raw).hexdigest(),
+    }
+
+
+def policy_fingerprints(policy_path: Path) -> dict[str, str]:
+    """Return canonical-JSON and raw-file SHA-256 fingerprints for a reviewed policy.
+
+    ``policy_sha256`` matches ``FeaturePolicy.digest`` and the adversarial dataset
+    manifest; ``policy_file_sha256`` binds the exact bytes on disk.
+    """
+    raw = Path(policy_path).read_bytes()
+    record = json.loads(raw.decode("utf-8"))
+    return _policy_fingerprints_from(raw, record)
+
+
+def load_reviewed_policy(
+    policy_path: Path, dimension: int
+) -> tuple[FeaturePolicy, dict[str, Any], dict[str, str]]:
+    """Load and validate a reviewed scalar policy with both provenance fingerprints."""
+    raw = Path(policy_path).read_bytes()
+    record = json.loads(raw.decode("utf-8"))
+    policy = FeaturePolicy(record, dimension)
+    return policy, record, _policy_fingerprints_from(raw, record)
 
 
 def load_locked_cohort(
@@ -368,6 +398,7 @@ def build_defense_report(
     cohort_indices_sha256: str,
     policy_sha256: str,
     policy_feature_count: int,
+    policy_file_sha256: str | None = None,
     source_manifest_sha256: str,
     epsilons: tuple[float, ...] = LOCKED_EPSILONS,
     models: dict[str, dict[str, Any]],
@@ -406,6 +437,7 @@ def build_defense_report(
             "threshold": 0.5,
             "norm_l0_tolerance": 1e-6,
             "policy_sha256": policy_sha256,
+            **({"policy_file_sha256": policy_file_sha256} if policy_file_sha256 else {}),
             "policy_feature_count": int(policy_feature_count),
             "policy_problem_space_validated": False,
             "source_manifest_sha256": source_manifest_sha256,

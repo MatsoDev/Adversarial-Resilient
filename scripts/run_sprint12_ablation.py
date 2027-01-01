@@ -24,8 +24,6 @@ All outputs are labeled ``candidate_exploratory`` (M1 blocked < 93% freeze gate)
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import logging
 import platform
 import time
@@ -35,7 +33,6 @@ from typing import Any
 
 import numpy as np
 import torch
-from src.attacks.constraints import FeaturePolicy
 from src.config import (
     ADVERSARIAL_DIR,
     FIGURES_DIR,
@@ -45,7 +42,7 @@ from src.config import (
     SEED,
     SPRINT11_MODELS_DIR,
 )
-from src.data.preprocessing import sha256_file, write_json_atomic
+from src.data.preprocessing import write_json_atomic
 from src.defenses.adversarial_training import load_hardened_bundle, policy_bounds_tensors
 from src.defenses.detector import DETECTOR_ADVISORY, AdversarialDetector
 from src.defenses.distillation import load_distilled_bundle
@@ -68,6 +65,7 @@ from src.defenses.protocol import (
     _batched_linf_attack,
     build_defense_report,
     load_locked_cohort,
+    load_reviewed_policy,
 )
 from src.defenses.sanitizer import InputSanitizer
 from src.evaluation.attacks import attack_metrics
@@ -496,18 +494,13 @@ def run_ablation(
     )
     X_clean = cohort.X_clean
     y = cohort.y
-    policy_record = json.loads(policy_path.read_text(encoding="utf-8"))
-    policy_file_sha256 = sha256_file(policy_path)
-    policy_canonical_sha256 = hashlib.sha256(
-        json.dumps(policy_record, sort_keys=True).encode("utf-8")
-    ).hexdigest()
     source_manifest_sha256 = cohort.manifest.get("source_data", {}).get(
         "manifest_sha256"
     ) or cohort.manifest.get("source_manifest_sha256", "0" * 64)
 
     logger.info("Loading saved local bundles read-only (Sprints 4, 9, 10, 11)")
     baseline = FrozenBaseline(baseline_bundle_dir, require_frozen=False)
-    policy = FeaturePolicy(policy_record, baseline.record["feature_count"])
+    policy, _, policy_hashes = load_reviewed_policy(policy_path, baseline.record["feature_count"])
     mask_t, low_t, high_t = policy_bounds_tensors(policy, baseline.mean, baseline.scale)
 
     base_model = baseline.model.eval()
@@ -1244,7 +1237,8 @@ def run_ablation(
         ),
         cohort_size=len(y),
         cohort_indices_sha256=cohort.cohort_indices_sha256,
-        policy_sha256=policy_file_sha256,
+        policy_sha256=policy_hashes["policy_sha256"],
+        policy_file_sha256=policy_hashes["policy_file_sha256"],
         policy_feature_count=len(policy.record["features"]),
         source_manifest_sha256=source_manifest_sha256,
         epsilons=LOCKED_EPSILONS,
@@ -1262,7 +1256,6 @@ def run_ablation(
                 "models/sprint11/sanitizer",
                 "models/sprint11/detector",
             ],
-            "policy_canonical_sha256_s9_s10": policy_canonical_sha256,
         },
         runtime={
             "device": "cpu",
@@ -1279,7 +1272,7 @@ def run_ablation(
             "Ensemble/stacked adaptive attacks optimize gradients against the differentiable hardened_v1 member (+ BPDA when sanitized); HistGBDT is non-differentiable.",
             "In full_stacked_nodae, the classifier & ensemble receive no-DAE sanitized inputs (clip+iqr+squeeze) to preserve clean FPR, while detector_v1 extracts residuals from the full 4-stage sanitizer it was trained on.",
             "Detector alerts never alter classifier_verdict to Malware; benign-classified samples with detector_alert=True surface final_label='Suspicious' with explicit advisory.",
-            f"policy_sha256 records sha256_file ({policy_file_sha256[:12]}...); Sprint 9/10 used canonical JSON hash ({policy_canonical_sha256[:12]}...) over the identical policy file.",
+            "policy_sha256 is the canonical JSON policy digest (matching Sprint 9/10 and the adversarial manifest); policy_file_sha256 records the raw policy file SHA-256. Historical Sprint 11/12 reports stored the file digest under policy_sha256 (see docs/phase2_evaluation_protocol.md).",
         ],
     )
     report["pipeline"] = {

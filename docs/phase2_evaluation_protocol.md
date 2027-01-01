@@ -30,11 +30,21 @@ Under the reviewed 18-feature scalar policy with `ε ≤ 0.1`, the baseline `cpu
 
 | Concern | Module |
 |---|---|
-| Protocol constants, locked cohort loader, leakage guard, evaluation helpers, report builder | `src/defenses/protocol.py` |
+| Protocol constants, locked cohort loader, leakage guard, policy fingerprints, evaluation helpers, report builder | `src/defenses/protocol.py` |
+| Shared defense-bundle artifact manifest, containment, size-cap and SHA-256 verification | `src/defenses/integrity.py` |
 | Schema v1 defense report validator | `src/evaluation/defense_results.py` |
 | Bounded read-only listing | `ArtifactStore.defenses()` in `src/evaluation/artifacts.py` |
 | HTTP endpoint | `GET /v1/defenses` in `api/artifacts.py` |
 | Dashboard view | `/dashboard/defenses.html` |
+
+## Policy Fingerprint Provenance
+
+Two SHA-256 digests identify the reviewed policy file [`sprint8_reviewed_scalar_policy.json`](sprint8_reviewed_scalar_policy.json):
+
+- `policy_sha256` is the **canonical JSON digest** (`json.dumps(record, sort_keys=True, allow_nan=False)`), matching `FeaturePolicy.digest` and the adversarial dataset manifest (`8809e9affad94170109f27ac18435ffeed1a3f42ecaba9ef45fde6f632e98c77`).
+- `policy_file_sha256` is the **raw file digest** over the exact bytes on disk (`75be2639d85a4c06a0f80fd99332414092075330432cdf7e74a959b92a38128e`).
+
+Current Sprint 9–12 runners use `load_reviewed_policy()` and emit `policy_sha256` (canonical) plus `policy_file_sha256` (raw). Committed historical Sprint 9/10 reports recorded the canonical digest under `policy_sha256`; committed Sprint 11/12 reports recorded the raw file digest under `policy_sha256` and are preserved unchanged as measured evidence. `tests/test_results_docs_consistency.py` validates both historical conventions, the policy-file hashes, and the headline report-doc values against committed JSON.
 
 ## Reproducibility Constraints
 

@@ -1,5 +1,20 @@
 # Decisions log
 
+## Phase 2 policy fingerprints and bundle integrity — 2027-01-01
+
+- **Policy provenance records both digests.** `policy_sha256` is the canonical
+  JSON digest matching `FeaturePolicy.digest` and the adversarial manifest;
+  `policy_file_sha256` binds the raw policy file bytes. Sprint 9–12 runners now
+  emit both via `load_reviewed_policy()`. Historical committed Sprint 9/10 JSON
+  used the canonical digest and Sprint 11/12 JSON used the file digest under
+  `policy_sha256`; those measured reports are preserved unchanged and documented
+  in the [Phase 2 protocol](phase2_evaluation_protocol.md#policy-fingerprint-provenance).
+- **Shared defense bundle verification.** `src/defenses/integrity.py` owns
+  artifact manifest entries and fail-closed containment/size/SHA-256 checks so
+  every Sprint 9–11 bundle loader applies the same contract.
+- **Fail-closed pipeline cardinality.** Invalid input batches return one
+  `Unavailable` sample per input row rather than collapsing to a single row.
+
 ## Arabic technical terminology — 2026-11-19
 
 - **Scientific terms stay English, without inline glosses.** Use the English

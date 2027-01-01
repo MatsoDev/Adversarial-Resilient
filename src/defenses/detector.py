@@ -37,7 +37,8 @@ from sklearn.metrics import roc_auc_score, roc_curve
 from torch import nn
 
 from src.config import SEED
-from src.data.preprocessing import code_revision, sha256_file, write_json_atomic
+from src.data.preprocessing import code_revision, write_json_atomic
+from src.defenses.integrity import artifact_entry, verify_artifacts
 from src.defenses.sanitizer import InputSanitizer
 from src.evaluation.binary import binary_metrics
 from src.utils.seed import set_seed
@@ -626,16 +627,8 @@ class AdversarialDetector:
         torch.save(self.model.cpu().state_dict(), weights_path)
 
         artifacts = {
-            "scaler": {
-                "file": SCALER_FILENAME,
-                "size_bytes": scaler_path.stat().st_size,
-                "sha256": sha256_file(scaler_path),
-            },
-            "weights": {
-                "file": WEIGHTS_FILENAME,
-                "size_bytes": weights_path.stat().st_size,
-                "sha256": sha256_file(weights_path),
-            },
+            "scaler": artifact_entry(out, SCALER_FILENAME),
+            "weights": artifact_entry(out, WEIGHTS_FILENAME),
         }
         record: dict[str, Any] = {
             "schema_version": 1,
@@ -697,18 +690,13 @@ class AdversarialDetector:
         ):
             raise ValueError("Invalid detector feature_names")
 
-        artifacts = record.get("artifacts", {})
-        for key, filename in (("scaler", SCALER_FILENAME), ("weights", WEIGHTS_FILENAME)):
-            entry = artifacts.get(key)
-            if not entry or entry.get("file") != filename:
-                raise ValueError(f"Invalid detector artifact entry: {key}")
-            fpath = (root / filename).resolve()
-            if not fpath.is_relative_to(root) or not fpath.is_file():
-                raise ValueError(f"Missing detector artifact: {filename}")
-            if fpath.stat().st_size > MAX_ARTIFACT_BYTES:
-                raise ValueError(f"Oversized detector artifact: {filename}")
-            if sha256_file(fpath) != entry.get("sha256"):
-                raise ValueError(f"SHA-256 mismatch for detector artifact: {filename}")
+        paths = verify_artifacts(
+            root,
+            record.get("artifacts", {}),
+            {"scaler": SCALER_FILENAME, "weights": WEIGHTS_FILENAME},
+            label="detector",
+            max_bytes=MAX_ARTIFACT_BYTES,
+        )
 
         cfg_raw = dict(record["config"])
         cfg_raw["hidden"] = tuple(cfg_raw["hidden"])
@@ -723,7 +711,7 @@ class AdversarialDetector:
         det.train_clean_rows = int(record.get("train_clean_rows", 0))
         det.train_adv_rows = int(record.get("train_adv_rows", 0))
 
-        with np.load(root / SCALER_FILENAME, allow_pickle=False) as scaler:
+        with np.load(paths["scaler"], allow_pickle=False) as scaler:
             mean = np.asarray(scaler["mean"], dtype=np.float32)
             scale = np.asarray(scaler["scale"], dtype=np.float32)
             expected = (len(feature_names),)
@@ -743,7 +731,7 @@ class AdversarialDetector:
             hidden=cfg.hidden,
             dropout=cfg.dropout,
         )
-        state = torch.load(root / WEIGHTS_FILENAME, map_location="cpu", weights_only=True)
+        state = torch.load(paths["weights"], map_location="cpu", weights_only=True)
         model.load_state_dict(state)
         for param in model.parameters():
             if not torch.isfinite(param).all():

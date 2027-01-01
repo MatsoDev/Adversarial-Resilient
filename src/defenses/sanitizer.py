@@ -27,7 +27,8 @@ import torch
 from torch import nn
 
 from src.config import SEED
-from src.data.preprocessing import code_revision, sha256_file, write_json_atomic
+from src.data.preprocessing import code_revision, write_json_atomic
+from src.defenses.integrity import artifact_entry, verify_artifacts
 from src.utils.seed import set_seed
 
 VALID_STAGES = frozenset({"clip", "iqr_clamp", "zscore_clamp", "squeeze", "dae"})
@@ -413,21 +414,11 @@ class InputSanitizer:
             z_low=self.z_low,
             z_high=self.z_high,
         )
-        artifacts: dict[str, dict[str, Any]] = {
-            "stats": {
-                "file": STATS_FILENAME,
-                "size_bytes": stats_path.stat().st_size,
-                "sha256": sha256_file(stats_path),
-            }
-        }
+        artifacts: dict[str, dict[str, Any]] = {"stats": artifact_entry(out, STATS_FILENAME)}
         if self.dae is not None:
             dae_path = out / DAE_WEIGHTS_FILENAME
             torch.save(self.dae.cpu().state_dict(), dae_path)
-            artifacts["dae_weights"] = {
-                "file": DAE_WEIGHTS_FILENAME,
-                "size_bytes": dae_path.stat().st_size,
-                "sha256": sha256_file(dae_path),
-            }
+            artifacts["dae_weights"] = artifact_entry(out, DAE_WEIGHTS_FILENAME)
 
         record: dict[str, Any] = {
             "schema_version": 1,
@@ -467,15 +458,13 @@ class InputSanitizer:
             raise ValueError("Invalid sanitizer feature_count")
 
         artifacts = record.get("artifacts", {})
-        if "stats" not in artifacts or artifacts["stats"].get("file") != STATS_FILENAME:
-            raise ValueError("Invalid sanitizer stats artifact entry")
-        stats_path = (root / STATS_FILENAME).resolve()
-        if not stats_path.is_relative_to(root) or not stats_path.is_file():
-            raise ValueError("Missing sanitizer stats archive")
-        if stats_path.stat().st_size > MAX_ARTIFACT_BYTES:
-            raise ValueError("Oversized sanitizer stats archive")
-        if sha256_file(stats_path) != artifacts["stats"].get("sha256"):
-            raise ValueError("SHA-256 mismatch for sanitizer stats archive")
+        stats_path = verify_artifacts(
+            root,
+            artifacts,
+            {"stats": STATS_FILENAME},
+            label="sanitizer",
+            max_bytes=MAX_ARTIFACT_BYTES,
+        )["stats"]
 
         cfg_raw = dict(record["config"])
         cfg_raw["stages"] = tuple(cfg_raw["stages"])
@@ -494,16 +483,13 @@ class InputSanitizer:
                 setattr(sanitizer, attr, arr.copy())
 
         if record.get("has_dae") or "dae" in cfg.stages:
-            entry = artifacts.get("dae_weights")
-            if not entry or entry.get("file") != DAE_WEIGHTS_FILENAME:
-                raise ValueError("Missing sanitizer DAE weights manifest entry")
-            dae_path = (root / DAE_WEIGHTS_FILENAME).resolve()
-            if not dae_path.is_relative_to(root) or not dae_path.is_file():
-                raise ValueError("Missing sanitizer DAE weights file")
-            if dae_path.stat().st_size > MAX_ARTIFACT_BYTES:
-                raise ValueError("Oversized sanitizer DAE weights file")
-            if sha256_file(dae_path) != entry.get("sha256"):
-                raise ValueError("SHA-256 mismatch for sanitizer DAE weights")
+            dae_path = verify_artifacts(
+                root,
+                artifacts,
+                {"dae_weights": DAE_WEIGHTS_FILENAME},
+                label="sanitizer",
+                max_bytes=MAX_ARTIFACT_BYTES,
+            )["dae_weights"]
             state = torch.load(dae_path, map_location="cpu", weights_only=True)
             dae = DenoisingAutoencoder(
                 input_dim=feature_count,

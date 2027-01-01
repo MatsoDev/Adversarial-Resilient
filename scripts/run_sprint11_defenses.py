@@ -36,7 +36,6 @@ from typing import Any
 
 import numpy as np
 import torch
-from src.attacks.constraints import FeaturePolicy
 from src.config import (
     ADVERSARIAL_DIR,
     EMBER_PROCESSED_DIR,
@@ -64,6 +63,7 @@ from src.defenses.protocol import (
     build_defense_report,
     evaluate_classifier_on_arrays,
     load_locked_cohort,
+    load_reviewed_policy,
     predict_probabilities,
 )
 from src.defenses.sanitizer import InputSanitizer, SanitizerConfig
@@ -394,8 +394,6 @@ def run_sprint11_pipeline(
 
     logger.info("Loading locked cohort from %s", adv_dataset_dir)
     cohort = load_locked_cohort(adv_dataset_dir, require_replayed=True)
-    policy_record = json.loads(policy_path.read_text(encoding="utf-8"))
-    policy_sha = sha256_file(policy_path)
     source_manifest_sha = str(
         cohort.manifest.get("source_data", {}).get("manifest_sha256")
         or cohort.manifest.get("source_manifest_sha256", "0" * 64)
@@ -403,7 +401,8 @@ def run_sprint11_pipeline(
 
     logger.info("Loading baseline, hardened_v1, and tabular_cnn bundles read-only")
     baseline = FrozenBaseline(baseline_bundle_dir, require_frozen=False)
-    policy = FeaturePolicy(policy_record, baseline.record["feature_count"])
+    policy, _, policy_hashes = load_reviewed_policy(policy_path, baseline.record["feature_count"])
+    policy_sha = policy_hashes["policy_sha256"]
     base_model = baseline.model.eval()
     base_temp = float(baseline.record["temperature"])
     base_mean = baseline.mean
@@ -1068,6 +1067,7 @@ def run_sprint11_pipeline(
         cohort_size=len(y_val),
         cohort_indices_sha256=cohort.cohort_indices_sha256,
         policy_sha256=policy_sha,
+        policy_file_sha256=policy_hashes["policy_file_sha256"],
         policy_feature_count=len(policy.record["features"]),
         source_manifest_sha256=source_manifest_sha,
         epsilons=LOCKED_EPSILONS,

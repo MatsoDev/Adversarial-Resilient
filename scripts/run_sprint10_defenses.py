@@ -22,7 +22,6 @@ Model artifacts remain strictly inside gitignored ``models/sprint10/``.
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import time
 from pathlib import Path
@@ -30,7 +29,6 @@ from typing import Any
 
 import numpy as np
 import torch
-from src.attacks.constraints import FeaturePolicy
 from src.attacks.runner import AttackConfig, BinaryLogits, generate, library_version
 from src.config import (
     ADVERSARIAL_DIR,
@@ -70,6 +68,7 @@ from src.defenses.protocol import (
     build_defense_report,
     evaluate_classifier_on_arrays,
     load_locked_cohort,
+    load_reviewed_policy,
     run_linf_stress_check,
 )
 from src.evaluation.defense_results import validate_defense_report
@@ -366,8 +365,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     ):
         raise ValueError("Scaler mismatch between baseline and hardened_v1 bundles")
 
-    policy_record = json.loads(policy_path.read_text(encoding="utf-8"))
-    policy = FeaturePolicy(policy_record, baseline.record["feature_count"])
+    policy, _, policy_hashes = load_reviewed_policy(policy_path, baseline.record["feature_count"])
     cohort = load_locked_cohort(adv_dataset_dir, require_replayed=True)
     if cohort.manifest["source_data"]["manifest_sha256"] != baseline.record["manifest_sha256"]:
         raise ValueError("Manifest mismatch between baseline and locked cohort")
@@ -1033,7 +1031,8 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         ),
         cohort_size=len(cohort.y),
         cohort_indices_sha256=cohort.cohort_indices_sha256,
-        policy_sha256=policy.digest,
+        policy_sha256=policy_hashes["policy_sha256"],
+        policy_file_sha256=policy_hashes["policy_file_sha256"],
         policy_feature_count=len(policy.record["features"]),
         source_manifest_sha256=baseline.record["manifest_sha256"],
         epsilons=LOCKED_EPSILONS,

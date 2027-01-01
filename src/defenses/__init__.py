@@ -38,6 +38,7 @@ from src.defenses.ensemble import (
     train_hist_gbdt,
     train_tabular_cnn,
 )
+from src.defenses.integrity import artifact_entry, verify_artifacts
 from src.defenses.pipeline import (
     PIPELINE_STAGES,
     VALID_FINAL_LABELS,
@@ -56,6 +57,8 @@ from src.defenses.protocol import (
     build_defense_report,
     evaluate_classifier_on_arrays,
     load_locked_cohort,
+    load_reviewed_policy,
+    policy_fingerprints,
     run_linf_stress_check,
 )
 from src.defenses.sanitizer import (
@@ -97,6 +100,7 @@ __all__ = [
     "SanitizerConfig",
     "StageStatus",
     "VALID_FINAL_LABELS",
+    "artifact_entry",
     "assert_no_cohort_leakage",
     "build_defense_report",
     "compute_transferability_matrix",
@@ -108,8 +112,10 @@ __all__ = [
     "load_gbdt_bundle",
     "load_hardened_bundle",
     "load_locked_cohort",
+    "load_reviewed_policy",
     "measure_gradient_stats",
     "pgd_batch",
+    "policy_fingerprints",
     "run_linf_stress_check",
     "run_logit_cw_l2_probe",
     "save_cnn_bundle",
@@ -118,4 +124,5 @@ __all__ = [
     "torch_member",
     "train_hist_gbdt",
     "train_tabular_cnn",
+    "verify_artifacts",
 ]

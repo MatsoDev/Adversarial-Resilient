@@ -44,7 +44,7 @@ Adversarial-Resilient/
 │   │   └── frozen.py            # verified bundles and raw/scaled inference
 │   ├── evaluation/              # binary/attack metrics, report validation, artifact readers
 │   ├── attacks/                 # runner.py, constraints.py, experiment.py, examples.py, transfer.py
-│   └── defenses/                # reserved boundary; no defense implementation yet
+│   └── defenses/                # Sprint 9–12 protocol, integrity helpers, defenses and fail-closed pipeline
 ├── scripts/                     # runnable operator entry points
 │   ├── setup_environment.py     # synchronize/check .venv; no data or hooks
 │   ├── art_quickstart.py        # ART MNIST environment demo
@@ -188,8 +188,10 @@ evidence. `make clean` deletes Python/tool caches (`.pytest_cache`,
 The legacy Streamlit UI still has documented commands and real process tests;
 it is not unused code. `src/attacks/` contains the Sprint 5 offline implementation;
 its frozen-benchmark acceptance still depends on M1 and technical policy review.
-`src/defenses/` and `notebooks/` remain planned boundaries; do not implement
-speculative abstractions to fill them.
+`src/defenses/` contains the Sprint 9–12 candidate defenses, shared integrity
+helpers and fail-closed pipeline; all outputs remain `candidate_exploratory`
+until M1 and technical review clear the freeze gate. `notebooks/` remains a
+planned boundary; do not implement speculative abstractions to fill it.
 Historical reports/PR snapshots remain evidence, not current setup manuals.
 The original project-plan HTML export is available in Git history (`c8a9d0a`);
 the newer team-facing v0.5.2 snapshot is under [plans/](plans/README.md), while

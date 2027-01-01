@@ -204,12 +204,29 @@ def test_pipeline_fails_closed_when_required_stages_missing_or_error() -> None:
     assert r5.final_labels == ("Unavailable", "Unavailable")
     assert r5.error_reason == "ensemble_unavailable"
 
-    # 6. Nonfinite input -> fail closed
+    # 6. Nonfinite input -> fail closed with batch cardinality preserved
     X_nan = np.array([[np.nan, 0.0, 0.0, 0.0, 0.0, 0.0]], dtype=np.float32)
     r6 = DefensePipeline(classifier=clf, enable_sanitizer=False, enable_detector=False).run(X_nan)
     assert not r6.is_ok
     assert r6.final_labels == ("Unavailable",)
     assert r6.error_reason == "invalid_input:ValueError"
+
+    X_nan_batch = np.full((3, 6), np.nan, dtype=np.float32)
+    r7 = DefensePipeline(classifier=clf, enable_sanitizer=False, enable_detector=False).run(
+        X_nan_batch
+    )
+    assert not r7.is_ok
+    assert len(r7.samples) == 3
+    assert r7.final_labels == ("Unavailable", "Unavailable", "Unavailable")
+    assert r7.error_reason == "invalid_input:ValueError"
+    assert all(s["final_label"] == "Unavailable" for s in r7.samples)
+
+    r8 = DefensePipeline(classifier=clf, enable_sanitizer=False, enable_detector=False).run(
+        np.zeros(6, dtype=np.float32)
+    )
+    assert r8.is_ok
+    assert len(r8.samples) == 1
+    assert r8.final_labels == ("Benign",)
 
 
 def test_pipeline_runs_with_real_detector_instance() -> None:
@@ -327,6 +344,11 @@ def test_validator_handles_sprint12_sections_and_rejects_bad_payloads() -> None:
     bad_ckpt["checkpoint_m4"]["primary_policy_met"] = "yes"
     with pytest.raises(ValueError, match="Invalid checkpoint_m4.primary_policy_met"):
         validate_defense_report(bad_ckpt)
+
+    bad_policy_file = copy.deepcopy(good)
+    bad_policy_file["protocol"]["policy_file_sha256"] = "not-a-sha256"
+    with pytest.raises(ValueError, match="Invalid policy_file_sha256"):
+        validate_defense_report(bad_policy_file)
 
 
 def test_artifacts_registry_and_api_routes_for_sprint12(tmp_path: Path) -> None:

@@ -54,6 +54,20 @@ class SyntheticWorkspace:
     s11_models_dir: Path
 
 
+def _expected_policy_hashes(policy_path: Path) -> tuple[str, str]:
+    raw = policy_path.read_bytes()
+    record = json.loads(raw.decode("utf-8"))
+    canonical = json.dumps(record, sort_keys=True, allow_nan=False).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest(), hashlib.sha256(raw).hexdigest()
+
+
+def _assert_policy_provenance(report: dict[str, Any], policy_path: Path) -> None:
+    canonical, file_sha = _expected_policy_hashes(policy_path)
+    protocol = report["protocol"]
+    assert protocol["policy_sha256"] == canonical
+    assert protocol["policy_file_sha256"] == file_sha
+
+
 def _write_ember_dataset(data_dir: Path, *, seed: int = SEED) -> tuple[str, str, dict[str, Any]]:
     """Create a tiny valid full-format synthetic EMBER2018 dataset directory."""
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -442,6 +456,7 @@ def test_sprint9_defense_pipeline_cli(
     assert report["baseline_frozen"] is False
     assert set(report["models"]) == {"cpu_candidate_v1", "hardened_v1"}
     assert len(report["stress_checks"]) == 12
+    _assert_policy_provenance(report, ws.policy_path)
 
 
 def test_sprint10_ensemble_distillation_cli(
@@ -503,6 +518,7 @@ def test_sprint10_ensemble_distillation_cli(
     assert report["baseline_frozen"] is False
     assert "transfer_matrices" in report and "distillation" in report
     assert "ensemble_3_hard" in report["models"] and "hist_gbdt" in report["models"]
+    _assert_policy_provenance(report, ws.policy_path)
 
 
 def test_sprint11_sanitizer_detector_pipeline_and_main(
@@ -540,6 +556,7 @@ def test_sprint11_sanitizer_detector_pipeline_and_main(
     assert figure_out.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     assert len(report["adaptive_bpda"]) == 3
     assert report["detector"]["feature_mode"] == "sanitizer_only"
+    _assert_policy_provenance(report, ws.policy_path)
 
     # Cover main() CLI parsing and summary output without touching repo paths.
     captured: dict[str, Any] = {}
@@ -617,6 +634,8 @@ def test_sprint12_ablation_pipeline_and_main(
     assert len(report["ablation"]) == 8
     assert len(report["adaptive_bpda"]) == 3
     assert "checkpoint_m4" in report
+    _assert_policy_provenance(report, ws.policy_path)
+    assert "policy_canonical_sha256_s9_s10" not in report["training"]
     assert (figures_dir / "sprint12_ablation.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     assert (
         (figures_dir / "sprint12_adaptive_vs_nonadaptive.png")

@@ -111,6 +111,17 @@ def _validate_input_matrix(X: np.ndarray) -> np.ndarray:
     return arr
 
 
+def _error_row_count(X: Any) -> int:
+    """Best-effort row count so fail-closed error results preserve batch cardinality."""
+    try:
+        arr = np.asarray(X)
+    except Exception:
+        return 1
+    if arr.ndim == 2 and arr.shape[0] > 0:
+        return int(arr.shape[0])
+    return 1
+
+
 class DefensePipeline:
     """Composable ``Sanitizer -> Detector -> Classifier -> Ensemble -> Result`` pipeline.
 
@@ -263,7 +274,7 @@ class DefensePipeline:
                     error=err,
                 )
             )
-            return self._error_result(1, stages, versions, started, reason=err)
+            return self._error_result(_error_row_count(X), stages, versions, started, reason=err)
 
         n_rows = len(X_raw)
         X_model = X_raw

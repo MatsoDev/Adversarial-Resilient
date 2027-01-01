@@ -28,6 +28,7 @@ from torch import nn
 
 from src.config import SEED
 from src.data.preprocessing import code_revision, sha256_file, write_json_atomic
+from src.defenses.integrity import artifact_entry, verify_artifacts
 from src.defenses.protocol import evaluate_classifier_on_arrays, predict_probabilities
 from src.evaluation.binary import binary_metrics
 from src.models.frozen import BUNDLE_FILES, PREPROCESSING
@@ -297,14 +298,7 @@ class DefensiveDistiller:
         shutil.copy2(base / BUNDLE_FILES["scaler"], out / BUNDLE_FILES["scaler"])
         shutil.copy2(base / BUNDLE_FILES["features"], out / BUNDLE_FILES["features"])
         torch.save(model.cpu().state_dict(), out / BUNDLE_FILES["weights"])
-        artifacts = {}
-        for key, filename in BUNDLE_FILES.items():
-            fpath = out / filename
-            artifacts[key] = {
-                "file": filename,
-                "size_bytes": fpath.stat().st_size,
-                "sha256": sha256_file(fpath),
-            }
+        artifacts = {key: artifact_entry(out, filename) for key, filename in BUNDLE_FILES.items()}
         preprocessing_sha = hashlib.sha256(
             (PREPROCESSING + artifacts["scaler"]["sha256"]).encode()
         ).hexdigest()
@@ -396,17 +390,8 @@ def load_distilled_bundle(
     """Verify SHA-256 hashes and load a saved teacher or student ``TabularMLP`` bundle."""
     root = Path(bundle_dir).resolve()
     record = json.loads((root / "bundle.json").read_text(encoding="utf-8"))
-    for key, filename in BUNDLE_FILES.items():
-        entry = record["artifacts"][key]
-        target = (root / filename).resolve()
-        if (
-            entry["file"] != filename
-            or not target.is_relative_to(root)
-            or not target.is_file()
-            or sha256_file(target) != entry["sha256"]
-        ):
-            raise ValueError(f"Distilled bundle artifact verification failed: {filename}")
-    with np.load(root / BUNDLE_FILES["scaler"], allow_pickle=False) as scaler:
+    paths = verify_artifacts(root, record.get("artifacts"), BUNDLE_FILES, label="distilled bundle")
+    with np.load(paths["scaler"], allow_pickle=False) as scaler:
         mean = scaler["mean"].copy()
         scale = scaler["scale"].copy()
     cfg = record["selected_config"]
@@ -415,9 +400,7 @@ def load_distilled_bundle(
         hidden=tuple(cfg["hidden"]),
         dropout=float(cfg["dropout"]),
     )
-    model.load_state_dict(
-        torch.load(root / BUNDLE_FILES["weights"], map_location="cpu", weights_only=True)
-    )
+    model.load_state_dict(torch.load(paths["weights"], map_location="cpu", weights_only=True))
     model.eval()
     return model, mean, scale, record
 

@@ -75,6 +75,8 @@ real-data opt-ins unset; combined Python line/branch coverage was **87%**
 | `tests/test_artifact_security.py` | Aggregate response, nonfinite JSON and special-file handling |
 | `tests/test_sprint3_real.py` | Opt-in processed EMBER counts/schema/labels and sampled finite/features checks |
 | `tests/test_manifest_security.py` | Manifest path containment, NUL/absolute/`..` rejection, symlink escapes, malformed records |
+| `tests/test_defense_integrity.py` | Shared defense-bundle artifact entries, hash verification, symlink containment, size caps and pickle-free loads |
+| `tests/test_results_docs_consistency.py` | Committed Sprint 9–13 JSON schema/policy provenance and report-doc headline drift guards |
 | `tests/test_security_config.py` | Torch index scoping, Docker/CI pins, loopback ports, capability drops, coverage gate |
 | `tests/test_art_quickstart_smoke.py` | Synthetic end-to-end ART demo, including JSON/figure outputs under `tmp_path` |
 | `tests/test_art_metrics.py` | Attack metric contract (accuracy/ASR/L2/Linf) and deterministic synthetic MNIST loader |
