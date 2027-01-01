@@ -176,3 +176,81 @@
 .defense-cat-policy { border-color: #8b6f47; color: #6e5534; }
 .defense-cat-unseen { border-color: #7d4e7a; color: #7d4e7a; }
 .defense-cat-adaptive { border-color: #b8502e; color: #b8502e; }
+.defense-pipeline-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.defense-stage-card {
+  flex: 1 1 9rem;
+  min-width: 8.5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid #2c5e6b;
+  border-radius: 6px;
+  background: var(--bg-page);
+}
+.defense-stage-index {
+  display: block;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.defense-stage-name {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.defense-stage-arrow {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.defense-toggle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2) var(--space-3);
+}
+.defense-toggle-btn {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.defense-toggle-btn[aria-pressed="true"] {
+  background: #2c5e6b;
+  border-color: #2c5e6b;
+  color: #fff;
+}
+.defense-checkpoint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+.defense-checkpoint-box {
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-inline-start: 4px solid #8b6f47;
+  border-radius: 6px;
+  background: var(--bg-page);
+}
+.defense-checkpoint-box strong {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--text-primary);
+}
+.defense-figure-stack {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}

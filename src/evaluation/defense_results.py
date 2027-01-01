@@ -293,4 +293,88 @@ def validate_defense_report(report: dict[str, Any]) -> dict[str, Any]:
             if "classification" in row:
                 check_classification(row["classification"], n)
 
+    # Optional Sprint 12+ sections (integrated pipeline, 7+ config ablation, M4 checkpoint).
+    pipeline = report.get("pipeline")
+    if pipeline is not None:
+        require(isinstance(pipeline, dict), "pipeline must be an object")
+        p_stages = pipeline.get("stages")
+        require(
+            isinstance(p_stages, list)
+            and len(p_stages) >= 1
+            and all(isinstance(s, str) and bool(s.strip()) for s in p_stages),
+            "Invalid pipeline.stages",
+        )
+        p_labels = pipeline.get("final_labels")
+        if p_labels is not None:
+            allowed = {"Malware", "Benign", "Suspicious", "Unavailable"}
+            require(
+                isinstance(p_labels, list)
+                and len(p_labels) >= 1
+                and all(isinstance(lbl, str) and lbl in allowed for lbl in p_labels),
+                "Invalid pipeline.final_labels",
+            )
+        require(
+            isinstance(pipeline.get("advisory"), str) and bool(pipeline["advisory"].strip()),
+            "Invalid pipeline.advisory",
+        )
+
+    ablation = report.get("ablation")
+    if ablation is not None:
+        require(isinstance(ablation, list) and len(ablation) >= 1, "Invalid ablation list")
+        seen_ablation_ids: set[str] = set()
+        for row in ablation:
+            require(isinstance(row, dict), "ablation row must be an object")
+            aid = row.get("id")
+            require(
+                isinstance(aid, str) and bool(aid.strip()) and aid not in seen_ablation_ids,
+                "Invalid or duplicate ablation id",
+            )
+            seen_ablation_ids.add(aid)
+            require(
+                isinstance(row.get("label"), str) and bool(row["label"].strip()),
+                "Invalid ablation label",
+            )
+            for rate_key in (
+                "clean_accuracy",
+                "benign_fpr",
+                "non_adaptive_policy_pgd10_acc",
+                "non_adaptive_linf_pgd10_acc",
+                "adaptive_policy_pgd10_acc",
+                "adaptive_fgsm_eps0p1_acc",
+                "adaptive_linf_pgd10_acc",
+                "adaptive_cw_l2_logit_acc",
+                "adaptive_cnn_transfer_pgd10_acc",
+                "adaptive_bpda_pgd10_acc",
+                "detector_tpr_pgd10",
+                "detector_fpr_clean",
+            ):
+                val = row.get(rate_key)
+                if val is not None:
+                    require(
+                        isinstance(val, int | float)
+                        and not isinstance(val, bool)
+                        and 0.0 <= float(val) <= 1.0,
+                        f"Out-of-range ablation.{rate_key}",
+                    )
+            if "deltas" in row:
+                require(isinstance(row["deltas"], dict), "Invalid ablation.deltas")
+
+    checkpoint = report.get("checkpoint_m4")
+    if checkpoint is not None:
+        require(isinstance(checkpoint, dict), "checkpoint_m4 must be an object")
+        target = checkpoint.get("target_robust_accuracy")
+        require(
+            isinstance(target, int | float)
+            and not isinstance(target, bool)
+            and 0.0 < float(target) <= 1.0,
+            "Invalid checkpoint_m4.target_robust_accuracy",
+        )
+        for flag in ("primary_policy_met", "diagnostic_linf_met"):
+            if flag in checkpoint:
+                require(type(checkpoint[flag]) is bool, f"Invalid checkpoint_m4.{flag}")
+        require(
+            isinstance(checkpoint.get("status"), str) and bool(checkpoint["status"].strip()),
+            "Invalid checkpoint_m4.status",
+        )
+
     return report

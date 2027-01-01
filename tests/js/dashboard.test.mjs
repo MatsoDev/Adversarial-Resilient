@@ -1126,3 +1126,104 @@ test('defenses.js renders Sprint 11 sanitizer, unseen detector table, BPDA adapt
   assert.ok(html.includes('detector_status: &quot;unavailable&quot;') || html.includes('detector_status: "unavailable"'));
   assert.ok(!/\bstyle="/.test(html), 'Sprint 11 defenses view must not emit inline style attributes');
 });
+
+test('defenses.js renders Sprint 12 pipeline flow, 8-config ablation matrix, adaptive toggle, and M4 checkpoint', () => {
+  const s12 = {
+    schema_version: 1,
+    sprint: 12,
+    defense: 'full_pipeline_ablation',
+    evidence_stage: 'candidate_exploratory',
+    baseline_frozen: false,
+    candidate_reason: 'M1 blocked < 93%',
+    protocol_id: 'phase2-ember2018-val256-v1',
+    protocol: {
+      id: 'phase2-ember2018-val256-v1',
+      split: 'val',
+      cohort: 'operating_validation',
+      cohort_size: 256,
+      seed: 42,
+      cohort_indices_sha256: '4'.repeat(64),
+      epsilons: [0.01, 0.05, 0.1],
+      policy_sha256: '7'.repeat(64),
+      policy_feature_count: 18,
+      policy_problem_space_validated: false,
+    },
+    models: {
+      undefended_baseline: {
+        model_version: 'base_v1',
+        architecture: 'mlp',
+        clean_metrics: {accuracy: 0.9141, precision: 0.96, recall: 0.90, f1: 0.93, false_positive_rate: 0.0652, confusion_matrix: [[86, 6], [16, 148]]},
+      },
+    },
+    evaluations: [],
+    stress_checks: [],
+    pipeline: {
+      stages: ['sanitizer', 'detector', 'classifier', 'ensemble', 'result_engine'],
+      final_labels: ['Benign', 'Malware', 'Suspicious', 'Unavailable'],
+      advisory: 'An adversarial alert does not prove malware.',
+      failure_mode: 'fail_closed_unavailable',
+    },
+    checkpoint_m4: {
+      target_robust_accuracy: 0.91,
+      primary_policy_best_id: 'undefended_baseline',
+      primary_policy_best_acc: 0.9102,
+      primary_policy_met: true,
+      diagnostic_linf_best_id: 'full_stacked_dae',
+      diagnostic_linf_best_acc: 0.6914,
+      diagnostic_linf_met: false,
+      stacked_nodae_linf_acc: 0.6133,
+      stacked_dae_linf_acc: 0.6914,
+      recommendation: 'Keep <hardened_v1> and drop distillation.',
+    },
+    ablation: [
+      {
+        id: 'undefended_baseline',
+        label: 'Undefended baseline',
+        clean_accuracy: 0.9141,
+        benign_fpr: 0.0652,
+        non_adaptive_policy_pgd10_acc: 0.9102,
+        non_adaptive_linf_pgd10_acc: 0.0547,
+        adaptive_policy_pgd10_acc: 0.9102,
+        adaptive_linf_pgd10_acc: 0.0547,
+        adaptive_cw_l2_logit_acc: 0.0117,
+        adaptive_bpda_pgd10_acc: null,
+        detector_tpr_pgd10: null,
+        detector_fpr_clean: null,
+        deltas: {clean_acc_pp: 0.0},
+      },
+      {
+        id: 'full_stacked_dae',
+        label: 'Full stacked (+DAE)',
+        clean_accuracy: 0.7227,
+        benign_fpr: 0.3913,
+        non_adaptive_policy_pgd10_acc: 0.7227,
+        non_adaptive_linf_pgd10_acc: 0.7109,
+        adaptive_policy_pgd10_acc: 0.7188,
+        adaptive_linf_pgd10_acc: 0.6914,
+        adaptive_cw_l2_logit_acc: 0.5500,
+        adaptive_bpda_pgd10_acc: 0.6914,
+        detector_tpr_pgd10: 1.0,
+        detector_fpr_clean: 0.0156,
+        deltas: {clean_acc_pp: -19.14},
+      },
+    ],
+    training: {training_seconds: 0, history: []},
+    runtime: {total_seconds: 25},
+    notes: [],
+  };
+  const htmlAdapt = defenses.renderDefenseReport(s12, {ablationMode: 'adaptive'});
+  assert.ok(htmlAdapt.includes('Integrated defense pipeline'));
+  assert.ok(htmlAdapt.includes('Stage 1'));
+  assert.ok(htmlAdapt.includes('Stage 5'));
+  assert.ok(htmlAdapt.includes('Milestone M4 checkpoint'));
+  assert.ok(htmlAdapt.includes('Keep &lt;hardened_v1&gt; and drop distillation.'));
+  assert.ok(htmlAdapt.includes('research.html?report=comparison-v1'));
+  assert.ok(htmlAdapt.includes('data-ablation-mode="adaptive" aria-pressed="true"'));
+  assert.ok(htmlAdapt.includes('69.14%'));
+  assert.ok(!/\bstyle="/.test(htmlAdapt), 'Sprint 12 adaptive view must not emit inline style attributes');
+
+  const htmlReplay = defenses.renderDefenseReport(s12, {ablationMode: 'non_adaptive'});
+  assert.ok(htmlReplay.includes('data-ablation-mode="non_adaptive" aria-pressed="true"'));
+  assert.ok(htmlReplay.includes('71.09%'));
+  assert.ok(!/\bstyle="/.test(htmlReplay), 'Sprint 12 replay view must not emit inline style attributes');
+});

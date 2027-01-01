@@ -367,7 +367,119 @@
     return html;
   }
 
-  function renderDefenseReport(report) {
+  function renderPipelineSection(pipeline, checkpoint) {
+    if (!pipeline && !checkpoint) return '';
+    let html = '';
+    if (pipeline && typeof pipeline === 'object') {
+      const stages = Array.isArray(pipeline.stages) ? pipeline.stages : [];
+      const labels = Array.isArray(pipeline.final_labels) ? pipeline.final_labels : ['Malware', 'Benign', 'Suspicious', 'Unavailable'];
+      const stageLabels = {
+        sanitizer: 'Sanitizer',
+        detector: 'Detector',
+        classifier: 'Classifier',
+        ensemble: 'Ensemble vote',
+        result_engine: 'Result engine',
+      };
+      const flowHtml = stages.map((st, idx) => {
+        const card = `<div class="defense-stage-card"><span class="defense-stage-index">Stage ${idx + 1}</span><span class="defense-stage-name">${esc(stageLabels[st] || st)}</span></div>`;
+        return idx < stages.length - 1
+          ? `${card}<span class="defense-stage-arrow" aria-hidden="true">→</span>`
+          : card;
+      }).join('');
+      const advisory = pipeline.advisory || 'An adversarial alert does not prove malware.';
+      html += `<section class="panel">
+        <h2>Integrated defense pipeline</h2>
+        <p>Ordered execution with fail-closed stage integrity (<code>${esc(pipeline.failure_mode || 'fail_closed_unavailable')}</code>). If any enabled stage fails or is unavailable, the pipeline emits <strong>Unavailable</strong> — never a clean prediction.</p>
+        <div class="defense-pipeline-flow" role="list" aria-label="Integrated defense pipeline stages">${flowHtml}</div>
+        <div class="defense-semantics-note">
+          <span class="defense-advisory-badge">Alert ≠ Malware</span>
+          <strong> ${esc(advisory)}</strong> Output verdicts: <code>${esc(labels.join(' / '))}</code>. <code>Suspicious</code> marks a benign-classified sample with an active adversarial detector alert without flipping <code>classifier_verdict</code>.
+        </div>
+        <p class="kicker">Read the Milestone M4 deliverable: <a href="research.html?report=comparison-v1">Comparison Report v1</a> · <a href="research.html?report=sprint12">Sprint 12 report</a></p>
+      </section>`;
+    }
+    if (checkpoint && typeof checkpoint === 'object') {
+      const targetPct = checkpoint.target_robust_accuracy == null ? '91.00%' : pct(checkpoint.target_robust_accuracy);
+      const polMet = checkpoint.primary_policy_met ? 'Met' : 'Below target';
+      const linfMet = checkpoint.diagnostic_linf_met ? 'Met' : 'Below target';
+      html += `<section class="panel">
+        <h2>Milestone M4 checkpoint (${esc(targetPct)} target)</h2>
+        <div class="defense-checkpoint-grid">
+          <div class="defense-checkpoint-box">
+            <strong>Primary 18-feature scalar policy</strong>
+            <span>${esc(polMet)} · best: <code dir="ltr">${esc(checkpoint.primary_policy_best_id || '—')}</code> (${esc(pct(checkpoint.primary_policy_best_acc))})</span>
+          </div>
+          <div class="defense-checkpoint-box">
+            <strong>Diagnostic unconstrained L∞ PGD-10 (ε=0.10)</strong>
+            <span>${esc(linfMet)} · best: <code dir="ltr">${esc(checkpoint.diagnostic_linf_best_id || '—')}</code> (${esc(pct(checkpoint.diagnostic_linf_best_acc))})</span>
+          </div>
+          <div class="defense-checkpoint-box">
+            <strong>Full stacked pipelines (L∞ / BPDA)</strong>
+            <span>no-DAE: <strong dir="ltr">${esc(pct(checkpoint.stacked_nodae_linf_acc))}</strong> · +DAE: <strong dir="ltr">${esc(pct(checkpoint.stacked_dae_linf_acc))}</strong></span>
+          </div>
+        </div>
+        ${checkpoint.recommendation ? `<p>${esc(checkpoint.recommendation)}</p>` : ''}
+      </section>`;
+    }
+    return html;
+  }
+
+  function renderAblationSection(ablation, mode) {
+    if (!Array.isArray(ablation) || !ablation.length) return '';
+    const viewMode = mode === 'non_adaptive' ? 'non_adaptive' : 'adaptive';
+    const isAdapt = viewMode === 'adaptive';
+    const rowsHtml = ablation.map(row => {
+      const d = row.deltas || {};
+      const polVal = isAdapt ? row.adaptive_policy_pgd10_acc : row.non_adaptive_policy_pgd10_acc;
+      const linfVal = isAdapt ? row.adaptive_linf_pgd10_acc : row.non_adaptive_linf_pgd10_acc;
+      const detText = row.detector_tpr_pgd10 == null
+        ? '—'
+        : `TPR ${esc(pct(row.detector_tpr_pgd10))} / FPR ${esc(pct(row.detector_fpr_clean))}`;
+      const bpdaText = row.adaptive_bpda_pgd10_acc == null ? '—' : esc(pct(row.adaptive_bpda_pgd10_acc));
+      const cleanDelta = d.clean_acc_pp == null ? '' : ` <span class="meta">(${d.clean_acc_pp >= 0 ? '+' : ''}${esc(num(d.clean_acc_pp, 2))} pp)</span>`;
+      return `<tr>
+        <td><strong dir="ltr">${esc(row.id)}</strong><br><span class="meta">${esc(row.label)}</span></td>
+        <td dir="ltr">${esc(pct(row.clean_accuracy))}${cleanDelta}</td>
+        <td dir="ltr">${esc(pct(row.benign_fpr))}</td>
+        <td dir="ltr">${esc(pct(polVal))}</td>
+        <td dir="ltr">${esc(pct(linfVal))}</td>
+        <td dir="ltr">${isAdapt ? esc(pct(row.adaptive_cw_l2_logit_acc)) : 'n/a'}</td>
+        <td dir="ltr">${isAdapt ? bpdaText : 'n/a'}</td>
+        <td dir="ltr">${detText}</td>
+      </tr>`;
+    }).join('');
+    return `<section class="panel" id="defense-ablation-panel">
+      <h2>Complete ablation matrix (${esc(ablation.length)} configurations)</h2>
+      <div class="defense-toggle-bar" role="group" aria-label="Ablation attack mode">
+        <button type="button" class="defense-toggle-btn" data-ablation-mode="adaptive" aria-pressed="${isAdapt ? 'true' : 'false'}">Adaptive attacks (fresh + BPDA + CW-L2)</button>
+        <button type="button" class="defense-toggle-btn" data-ablation-mode="non_adaptive" aria-pressed="${isAdapt ? 'false' : 'true'}">Non-adaptive replay (baseline crafted)</button>
+      </div>
+      <p class="kicker">${isAdapt
+        ? 'Showing fresh adaptive attacks run directly against each defended configuration (proxy hardened_v1 surrogate for ensembles; straight-through BPDA where sanitized).'
+        : 'Showing non-adaptive attacks crafted once on cpu_candidate_v1 and replayed unchanged. Compare against Adaptive mode to expose gradient masking and sanitizer BPDA gaps.'}</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Defense ablation matrix">
+        <table>
+          <caption>Each defense alone and stacked on the locked 256-row operating-validation cohort</caption>
+          <thead>
+            <tr>
+              <th scope="col">Configuration</th>
+              <th scope="col">Clean acc (Δ)</th>
+              <th scope="col">Benign FPR</th>
+              <th scope="col">18-feat policy PGD-10</th>
+              <th scope="col">Diag. L∞ PGD-10</th>
+              <th scope="col">CW-L2 logit</th>
+              <th scope="col">BPDA PGD-10</th>
+              <th scope="col">Detector (PGD-10)</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </section>`;
+  }
+
+  function renderDefenseReport(report, options) {
+    const ablationMode = options && options.ablationMode === 'non_adaptive' ? 'non_adaptive' : 'adaptive';
     const protocol = report.protocol || {};
     const models = report.models || {};
     const modelEntries = Object.entries(models);
@@ -541,6 +653,8 @@
       ${Array.isArray(report.notes) && report.notes.length ? `<ul class="defense-note-list">${report.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
     </section>`;
 
+    const pipelinePanel = renderPipelineSection(report.pipeline, report.checkpoint_m4);
+    const ablationPanel = renderAblationSection(report.ablation, ablationMode);
     const ensemblePanel = renderEnsembleSection(report.ensemble, report.transfer_matrices);
     const distillationPanel = renderDistillationSection(report.distillation);
     const sanitizerDetectorPanel = renderSanitizerDetectorSection(
@@ -549,25 +663,35 @@
       report.adaptive_bpda
     );
 
-    const figAlt = report.sprint === 11
-      ? 'Sprint 11 standalone adversarial detector ROC curves, clean accuracy before and after sanitization, and BPDA adaptive attack comparison'
-      : report.sprint === 10
-        ? 'Sprint 10 Milestone M3 model comparison, 3x3 transfer heatmap, and distillation diagnostic chart'
-        : 'Sprint 9 adversarial training comparison chart';
+    const figAlt = report.sprint === 12
+      ? 'Sprint 12 8-configuration defense ablation matrix comparing clean accuracy, benign FPR, policy PGD-10, diagnostic PGD-10, and BPDA'
+      : report.sprint === 11
+        ? 'Sprint 11 standalone adversarial detector ROC curves, clean accuracy before and after sanitization, and BPDA adaptive attack comparison'
+        : report.sprint === 10
+          ? 'Sprint 10 Milestone M3 model comparison, 3x3 transfer heatmap, and distillation diagnostic chart'
+          : 'Sprint 9 adversarial training comparison chart';
     const figurePanel = `<section class="panel" id="defense-figure-panel" hidden>
       <h2>Measured robustness figure</h2>
-      <figure class="defense-figure">
-        <img id="defense-figure-img" alt="${esc(figAlt)}">
-        <figcaption>Generated from the committed measured defense report on the locked 256-row operating-validation cohort.</figcaption>
-      </figure>
+      <div class="defense-figure-stack">
+        <figure class="defense-figure">
+          <img id="defense-figure-img" alt="${esc(figAlt)}">
+          <figcaption>Generated from the committed measured defense report on the locked 256-row operating-validation cohort.</figcaption>
+        </figure>
+        <figure class="defense-figure" id="defense-figure-2-wrap" hidden>
+          <img id="defense-figure-img-2" alt="Sprint 12 adaptive versus non-adaptive attack gap highlighting distillation collapse and sanitizer BPDA">
+          <figcaption>Non-adaptive replay versus adaptive attack gap (including CW-L2 logit-margin probe and CNN transfer).</figcaption>
+        </figure>
+      </div>
     </section>`;
 
-    return banner + kpis + protocolPanel + cleanPanel + sanitizerDetectorPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + figurePanel + trainingPanel;
+    return banner + kpis + protocolPanel + pipelinePanel + ablationPanel + cleanPanel + sanitizerDetectorPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + figurePanel + trainingPanel;
   }
 
   if (typeof module !== 'undefined') {
     module.exports = {
       renderDefenseReport,
+      renderPipelineSection,
+      renderAblationSection,
       renderEnsembleSection,
       renderDistillationSection,
       renderSanitizerDetectorSection,
@@ -579,19 +703,23 @@
   const get = id => document.getElementById(id);
   let reports = [];
   let request = 0;
+  let ablationMode = 'adaptive';
 
-  async function loadFigure(figureId) {
+  async function loadFigure(figureId, imgId = 'defense-figure-img', wrapId = null) {
     const panel = get('defense-figure-panel');
-    const img = get('defense-figure-img');
+    const img = get(imgId);
+    const wrap = wrapId ? get(wrapId) : null;
     if (!panel || !img || !figureId) return;
     try {
       const fig = await shared.fetchJson(`/v1/figures/${encodeURIComponent(figureId)}`, {timeoutMs: 8000});
       if (typeof fig.png_base64 === 'string' && fig.png_base64.length > 0) {
         img.src = `data:image/png;base64,${fig.png_base64}`;
         panel.hidden = false;
+        if (wrap) wrap.hidden = false;
       }
     } catch (_) {
-      panel.hidden = true;
+      if (wrap) wrap.hidden = true;
+      else panel.hidden = true;
     }
   }
 
@@ -601,9 +729,23 @@
     const target = get('defense-content');
     if (!target) return;
     target.innerHTML = report
-      ? renderDefenseReport(report)
+      ? renderDefenseReport(report, {ablationMode})
       : `<section class="callout empty-state">${emptyVisual}<p>No completed defense evaluations recorded yet. Pending Sprint 9 pipeline run.</p></section>`;
-    if (report && report.sprint === 11) {
+    target.querySelectorAll('[data-ablation-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.getAttribute('data-ablation-mode');
+        if (nextMode === 'adaptive' || nextMode === 'non_adaptive') {
+          ablationMode = nextMode;
+          render();
+        }
+      });
+    });
+    const wrap2 = get('defense-figure-2-wrap');
+    if (wrap2) wrap2.hidden = true;
+    if (report && report.sprint === 12) {
+      loadFigure('sprint12_ablation');
+      loadFigure('sprint12_adaptive_vs_nonadaptive', 'defense-figure-img-2', 'defense-figure-2-wrap');
+    } else if (report && report.sprint === 11) {
       loadFigure('sprint11_detector_roc');
     } else if (report && report.sprint === 10) {
       loadFigure('sprint10_m3_comparison');
