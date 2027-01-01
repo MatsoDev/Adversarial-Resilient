@@ -2,7 +2,7 @@
 
 | Task | Guides |
 |---|---|
-| Start & run locally | [Quick start](../README.md#quick-start) · [Development & ops](development.md) · [How to reproduce](how_to_reproduce.md) · [Configuration](configuration.md) |
+| Start & run locally | [Quick start](../README.md#quick-start) · [Development & ops](development.md) · [Colab Pro workflow](colab_workflow.md) · [How to reproduce](how_to_reproduce.md) · [Configuration](configuration.md) |
 | Architecture & conventions | [Architecture](architecture.md) · [Project structure](project-structure.md) · [Testing](testing.md) · [Contributing](../CONTRIBUTING.md) · [Agent map](../AGENTS.md) |
 | Current status & decisions | [Progress](progress.md) · [Decisions (ADRs)](DECISIONS.md) · [Security audit](security/SECURITY_AUDIT.md) |
 | Data & background | [Data guide](data/README.md) · [EMBER feature layout](data/ember_feature_layout.md) · [EDA report](data/eda_report.md) · [Literature notes](literature/README.md) |
