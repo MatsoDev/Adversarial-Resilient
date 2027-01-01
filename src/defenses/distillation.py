@@ -1,9 +1,10 @@
-"""Papernot-style defensive distillation and gradient-masking diagnostics (Sprint 10).
+"""Defensive distillation and gradient-masking diagnostics (Sprint 10).
 
-Trains a teacher ``TabularMLP`` at elevated softmax temperature ``T`` (default
-``20.0``), extracts soft probability targets ``sigmoid(z_teacher / T)``, trains
-a student ``TabularMLP`` of identical architecture to match those soft targets
-at temperature ``T``, and evaluates at inference temperature ``T=1.0``.
+Trains a teacher ``TabularMLP`` with standard ``T=1.0`` BCE-with-logits loss
+(Hinton-style soft-target extraction), extracts soft probability targets at
+elevated temperature ``T`` (default ``20.0``): ``sigmoid(z_teacher / T)``,
+trains a student ``TabularMLP`` of identical architecture to match those soft
+targets at temperature ``T``, and evaluates at inference temperature ``T=1.0``.
 
 Also provides explicit gradient-norm diagnostics and a lightweight batched
 logit-space CW-L2 probe so reports can directly verify whether defensive
@@ -14,7 +15,6 @@ while remaining vulnerable to margin/logit-based CW-L2 (Carlini & Wagner, 2017).
 from __future__ import annotations
 
 import hashlib
-import json
 import shutil
 import time
 from dataclasses import asdict, dataclass
@@ -28,7 +28,7 @@ from torch import nn
 
 from src.config import SEED
 from src.data.preprocessing import code_revision, sha256_file, write_json_atomic
-from src.defenses.integrity import artifact_entry, verify_artifacts
+from src.defenses.integrity import artifact_entry, load_bundle_manifest, verify_artifacts
 from src.defenses.protocol import evaluate_classifier_on_arrays, predict_probabilities
 from src.evaluation.binary import binary_metrics
 from src.models.frozen import BUNDLE_FILES, PREPROCESSING
@@ -389,7 +389,7 @@ def load_distilled_bundle(
 ) -> tuple[TabularMLP, np.ndarray, np.ndarray, dict[str, Any]]:
     """Verify SHA-256 hashes and load a saved teacher or student ``TabularMLP`` bundle."""
     root = Path(bundle_dir).resolve()
-    record = json.loads((root / "bundle.json").read_text(encoding="utf-8"))
+    record = load_bundle_manifest(root, label="distilled bundle")
     paths = verify_artifacts(root, record.get("artifacts"), BUNDLE_FILES, label="distilled bundle")
     with np.load(paths["scaler"], allow_pickle=False) as scaler:
         mean = scaler["mean"].copy()

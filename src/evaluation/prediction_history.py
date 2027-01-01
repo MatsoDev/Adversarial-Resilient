@@ -81,9 +81,20 @@ class PredictionHistory:
             row = db.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()
             return int(row[0]) if row else 0
 
+    def _regular_exists(self) -> bool:
+        try:
+            info = self.path.lstat()
+        except FileNotFoundError:
+            return False
+        if os.name == "posix" and stat.S_ISLNK(info.st_mode):
+            raise ValueError("Prediction history path must not be a symlink")
+        if os.name == "posix" and not stat.S_ISREG(info.st_mode):
+            raise ValueError("Prediction history path must be a regular file")
+        return True
+
     def schema_version(self) -> int:
         """Return the highest applied migration version, or 0 if not yet initialized."""
-        if not self.path.is_file():
+        if not self._regular_exists():
             return 0
         with closing(self._connect()) as db:
             exists = db.execute(
@@ -141,7 +152,7 @@ class PredictionHistory:
             return {"batch_id": cursor.lastrowid, **entry}
 
     def list(self):
-        if not self.path.is_file():
+        if not self._regular_exists():
             return []
         with closing(self._connect()) as db:
             # A first writer may have opened the file and still be creating the table.

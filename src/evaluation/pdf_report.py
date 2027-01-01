@@ -24,11 +24,11 @@ REPORT_FIELDS = (
 )
 CSV_HEADERS = (*REPORT_FIELDS, "row", "label", "score", "detector_status")
 
-DEFAULT_RELEASE = "v0.13.0"
-DEFAULT_SPRINT = "Sprint 13"
+DEFAULT_RELEASE = "v1.0.0"
+DEFAULT_SPRINT = "Sprint 16"
 DEFAULT_PROVENANCE = (
-    "candidate_exploratory (M1 blocked at 92.5778% GPU / 90.9467% CPU < 93%; "
-    "official test unopened)"
+    "candidate_exploratory (M1 blocked at 92.5778% unarchived owner-host GPU / "
+    "92.18% extended / 91.4311% committed GPU / 90.9467% CPU < 93%; official test unopened)"
 )
 
 # US Letter geometry (points) with Courier monospace metrics.

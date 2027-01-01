@@ -16,7 +16,6 @@ probabilities.
 from __future__ import annotations
 
 import hashlib
-import json
 import shutil
 import time
 from collections.abc import Callable
@@ -35,7 +34,7 @@ from src.attacks.constraints import FeaturePolicy
 from src.attacks.runner import AttackConfig, BinaryLogits, generate
 from src.attacks.transfer import directional_metrics
 from src.data.preprocessing import code_revision, sha256_file, write_json_atomic
-from src.defenses.integrity import artifact_entry, verify_artifacts
+from src.defenses.integrity import artifact_entry, load_bundle_manifest, verify_artifacts
 from src.defenses.protocol import _batched_linf_attack, predict_probabilities
 from src.evaluation.attacks import attack_metrics
 from src.evaluation.binary import binary_metrics
@@ -104,6 +103,42 @@ def sklearn_member(
         model=None,
         temperature=1.0,
     )
+
+
+def _binary_metrics_from_preds(
+    y: np.ndarray, scores: np.ndarray, predicted: np.ndarray, threshold: float
+) -> dict[str, Any]:
+    """Compute classification metrics using explicit discrete ``predicted`` labels.
+
+    Preserves continuous ``scores`` for threshold-independent ``roc_auc`` while
+    ensuring accuracy/FPR/confusion match ``predicted`` (e.g., strict-majority
+    hard votes on even-sized ensembles or non-0.5 member thresholds).
+    """
+    from sklearn.metrics import (
+        accuracy_score,
+        confusion_matrix,
+        precision_recall_fscore_support,
+        roc_auc_score,
+    )
+
+    precision, recall, f1, _ = precision_recall_fscore_support(
+        y, predicted, average="binary", zero_division=0
+    )
+    matrix = confusion_matrix(y, predicted, labels=[0, 1])
+    tn, fp, _, _ = matrix.ravel()
+    two_classes = len(np.unique(y)) == 2
+    return {
+        "n_samples": len(y),
+        "accuracy": float(accuracy_score(y, predicted)),
+        "precision": float(precision),
+        "recall": float(recall),
+        "f1": float(f1),
+        "roc_auc": float(roc_auc_score(y, scores)) if two_classes else None,
+        "false_positive_rate": float(fp / (tn + fp)) if tn + fp else None,
+        "confusion_matrix": matrix.tolist(),
+        "confusion_matrix_labels": [0, 1],
+        "threshold": threshold,
+    }
 
 
 class DiverseEnsemble:
@@ -193,12 +228,13 @@ class DiverseEnsemble:
             clean_scores = self.soft_average(X_clean)
             clean_preds = (clean_scores >= threshold).astype(np.int64)
             semantics = "uncalibrated_member_probability_mean"
+            clean_cls = binary_metrics(y_arr, clean_scores, threshold)
         else:
             hv = self.hard_vote(X_clean, threshold=threshold)
             clean_scores = hv["vote_fraction"]
             clean_preds = hv["votes"]
             semantics = hv["score_semantics"]
-        clean_cls = binary_metrics(y_arr, clean_scores, threshold)
+            clean_cls = _binary_metrics_from_preds(y_arr, clean_scores, clean_preds, threshold)
         clean_cls["score_semantics"] = semantics
         if X_adv is None:
             return {"classification": clean_cls}
@@ -206,11 +242,12 @@ class DiverseEnsemble:
         if mode == "soft":
             adv_scores = self.soft_average(X_adv)
             adv_preds = (adv_scores >= threshold).astype(np.int64)
+            adv_cls = binary_metrics(y_arr, adv_scores, threshold)
         else:
             hv_adv = self.hard_vote(X_adv, threshold=threshold)
             adv_scores = hv_adv["vote_fraction"]
             adv_preds = hv_adv["votes"]
-        adv_cls = binary_metrics(y_arr, adv_scores, threshold)
+            adv_cls = _binary_metrics_from_preds(y_arr, adv_scores, adv_preds, threshold)
         adv_cls["score_semantics"] = semantics
         paired = attack_metrics(y_arr, clean_preds, adv_preds, X_clean, X_adv)
         outcomes = directional_metrics(y_arr, clean_preds, adv_preds)
@@ -573,7 +610,7 @@ def save_cnn_bundle(
 def load_cnn_bundle(bundle_dir: Path) -> tuple[TabularCNN, np.ndarray, np.ndarray, dict[str, Any]]:
     """Verify SHA-256 hashes and load a saved ``TabularCNN`` bundle safely."""
     root = Path(bundle_dir).resolve()
-    record = json.loads((root / "bundle.json").read_text(encoding="utf-8"))
+    record = load_bundle_manifest(root, label="bundle")
     paths = verify_artifacts(root, record.get("artifacts"), BUNDLE_FILES, label="bundle")
     with np.load(paths["scaler"], allow_pickle=False) as scaler:
         mean = scaler["mean"].copy()
@@ -651,7 +688,7 @@ def load_gbdt_bundle(
 ) -> tuple[HistGradientBoostingClassifier, np.ndarray, np.ndarray, dict[str, Any]]:
     """Verify SHA-256 hashes inside ``bundle_dir`` before loading the local joblib estimator."""
     root = Path(bundle_dir).resolve()
-    record = json.loads((root / "bundle.json").read_text(encoding="utf-8"))
+    record = load_bundle_manifest(root, label="gbdt bundle")
     paths = verify_artifacts(
         root,
         record.get("artifacts"),

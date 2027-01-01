@@ -104,8 +104,11 @@ def verify_adversarial_dataset(dataset_dir: Path) -> list[str]:
     if not metadata_path.is_file():
         return ["missing metadata.json"]
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    artifacts = metadata.get("artifacts")
+    if not isinstance(artifacts, dict) or not artifacts:
+        return ["missing or empty artifacts manifest"]
     failures: list[str] = []
-    for key, entry in metadata.get("artifacts", {}).items():
+    for key, entry in artifacts.items():
         file_name = entry["file"]
         target = (dataset_dir / file_name).resolve()
         if not target.is_relative_to(dataset_dir.resolve()):

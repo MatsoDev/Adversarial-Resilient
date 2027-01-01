@@ -196,7 +196,11 @@ def create_app(
             response = new_response
         _add_security_headers(
             response,
-            docs_request=_is_docs_request(request.scope.get("path", "")),
+            docs_request=(
+                docs_enabled
+                and response.status_code == 200
+                and _is_docs_request(request.scope.get("path", ""))
+            ),
             https=request.url.scheme == "https",
         )
         if request.url.path.startswith("/dashboard/"):

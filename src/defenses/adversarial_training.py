@@ -8,7 +8,6 @@ preprocessing/scaler coordinate space from the Phase 1 baseline bundle.
 from __future__ import annotations
 
 import hashlib
-import json
 import shutil
 import time
 from dataclasses import asdict, dataclass
@@ -23,7 +22,7 @@ from torch import nn
 from src.attacks.constraints import FeaturePolicy
 from src.config import SEED
 from src.data.preprocessing import code_revision, sha256_file, write_json_atomic
-from src.defenses.integrity import artifact_entry, verify_artifacts
+from src.defenses.integrity import artifact_entry, load_bundle_manifest, verify_artifacts
 from src.defenses.protocol import predict_probabilities
 from src.evaluation.binary import binary_metrics
 from src.models.frozen import BUNDLE_FILES, PREPROCESSING
@@ -427,10 +426,7 @@ def load_hardened_bundle(
 ) -> tuple[nn.Module, np.ndarray, np.ndarray, dict[str, Any]]:
     """Verify SHA-256 hashes and load a Sprint 9+ hardened model bundle safely."""
     root = Path(bundle_dir).resolve()
-    manifest_path = root / "bundle.json"
-    if not manifest_path.is_file():
-        raise FileNotFoundError(f"Missing bundle manifest: {manifest_path}")
-    record = json.loads(manifest_path.read_text(encoding="utf-8"))
+    record = load_bundle_manifest(root, label="bundle")
     paths = verify_artifacts(root, record.get("artifacts"), BUNDLE_FILES, label="bundle")
     with np.load(paths["scaler"], allow_pickle=False) as scaler:
         mean = scaler["mean"].copy()

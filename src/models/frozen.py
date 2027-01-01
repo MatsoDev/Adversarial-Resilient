@@ -42,18 +42,32 @@ def transform(X, mean, scale):
     return result
 
 
+def _reject_nonfinite(token: str) -> None:
+    raise ValueError(f"Nonfinite JSON constant: {token}")
+
+
+def _is_real_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_real_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
 class FrozenBaseline:
     """Hash-verified immutable model; exposes logits for later gradient-based research."""
 
     def __init__(self, root: Path, *, require_frozen: bool = True):
         root = Path(root).resolve()
-        path = root / "bundle.json"
-        if not path.resolve().is_relative_to(root):
+        path = (root / "bundle.json").resolve()
+        if not path.is_relative_to(root):
             raise ValueError("Bundle manifest escapes model root")
         if path.stat().st_size > 2 * 1024 * 1024:
             raise ValueError("Oversized bundle")
-        record = json.loads(path.read_text(encoding="utf-8"))
-        if record["schema_version"] != 1 or record["preprocessing"] != PREPROCESSING:
+        record = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_nonfinite)
+        if not _is_real_int(record["schema_version"]) or record["schema_version"] != 1:
+            raise ValueError("Incompatible bundle")
+        if record["preprocessing"] != PREPROCESSING:
             raise ValueError("Incompatible bundle")
         manifest_sha = record.get("manifest_sha256")
         if (
@@ -71,18 +85,27 @@ class FrozenBaseline:
             or record.get("subset") is not False
             or record.get("test_evaluated") is not True
             or not isinstance(record.get("test_operating_point"), dict)
+            or not _is_real_number(record.get("test_metrics", {}).get("accuracy", 0))
             or not 0.93 <= record.get("test_metrics", {}).get("accuracy", 0) <= 1
+            or not _is_real_number(record.get("validation_metrics", {}).get("accuracy", 0))
             or not 0.93 <= record.get("validation_metrics", {}).get("accuracy", 0) <= 1
         ):
             raise ValueError("No frozen baseline")
-        if record["dataset"] != "ember2018" or record["feature_count"] != 2381:
+        if (
+            record["dataset"] != "ember2018"
+            or not _is_real_int(record["feature_count"])
+            or record["feature_count"] != 2381
+        ):
             raise ValueError("Incompatible feature schema")
         if set(record["artifacts"]) != set(BUNDLE_FILES):
             raise ValueError("Invalid bundle artifacts")
         for key, filename in BUNDLE_FILES.items():
             if record["artifacts"][key]["file"] != filename:
                 raise ValueError("Invalid bundle path")
-            if (root / filename).stat().st_size > 128 * 1024 * 1024:
+            artifact_path = (root / filename).resolve()
+            if not artifact_path.is_relative_to(root):
+                raise ValueError("Bundle artifact escapes model root")
+            if artifact_path.stat().st_size > 128 * 1024 * 1024:
                 raise ValueError("Oversized model artifact")
         if verify_manifest_artifacts(record, root, require_hashes=True):
             raise ValueError("Bundle integrity verification failed")
@@ -110,9 +133,11 @@ class FrozenBaseline:
         ):
             raise ValueError("Invalid scaler")
         temperature = record["temperature"]
-        if not np.isfinite(temperature) or temperature <= 0:
+        if not _is_real_number(temperature) or not np.isfinite(temperature) or temperature <= 0:
             raise ValueError("Invalid calibration")
-        if not np.isfinite(record["operating_threshold"]):
+        if not _is_real_number(record["operating_threshold"]) or not np.isfinite(
+            record["operating_threshold"]
+        ):
             raise ValueError("Invalid threshold")
         self.model = make_model(record["selected_config"], 2381)
         self.model.load_state_dict(

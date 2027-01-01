@@ -24,7 +24,7 @@ from src.attacks.dataset import load_adversarial_array
 from src.attacks.runner import BinaryLogits
 from src.attacks.transfer import directional_metrics
 from src.config import SEED
-from src.data.preprocessing import code_revision, sha256_file
+from src.data.preprocessing import code_revision, sha256_file, verify_manifest_artifacts
 from src.evaluation.attacks import attack_metrics
 from src.evaluation.binary import binary_metrics
 from src.models.sampling import index_hash
@@ -100,6 +100,33 @@ def load_reviewed_policy(
     return policy, record, _policy_fingerprints_from(raw, record)
 
 
+def verify_ember_splits_manifest(
+    data_dir: Path,
+    splits: tuple[str, ...],
+    *,
+    expected_manifest_sha256: str | None = None,
+) -> None:
+    """Verify EMBER processed ``manifest.json`` hashes before memory-mapping splits."""
+    root = Path(data_dir).resolve()
+    manifest_path = (root / "manifest.json").resolve()
+    if not manifest_path.is_relative_to(root) or not manifest_path.is_file():
+        raise FileNotFoundError(f"Missing EMBER dataset manifest: {manifest_path}")
+    if manifest_path.stat().st_size > 2 * 1024 * 1024:
+        raise ValueError("Oversized EMBER dataset manifest")
+    if expected_manifest_sha256 is not None:
+        if sha256_file(manifest_path) != expected_manifest_sha256:
+            raise ValueError("EMBER dataset manifest SHA-256 mismatch")
+    record = json.loads(manifest_path.read_text(encoding="utf-8"))
+    artifacts = record.get("artifacts")
+    if not isinstance(artifacts, dict):
+        raise ValueError("Invalid EMBER dataset manifest artifacts")
+    required = [f"{split}_{suffix}" for split in splits for suffix in ("X", "y")]
+    subset = {"artifacts": {key: artifacts[key] for key in required}}
+    failures = verify_manifest_artifacts(subset, root, require_hashes=True)
+    if failures:
+        raise ValueError(f"EMBER split verification failed: {failures}")
+
+
 def load_locked_cohort(
     adv_dataset_dir: Path,
     *,
@@ -108,14 +135,22 @@ def load_locked_cohort(
 ) -> LockedCohort:
     """Load and verify the locked evaluation cohort using ``allow_pickle=False``."""
     root = Path(adv_dataset_dir).resolve()
-    metadata_path = root / "metadata.json"
-    if not metadata_path.is_file():
+    metadata_path = (root / "metadata.json").resolve()
+    if not metadata_path.is_relative_to(root) or not metadata_path.is_file():
         raise FileNotFoundError(f"Missing adversarial dataset metadata: {metadata_path}")
+    if metadata_path.stat().st_size > 2 * 1024 * 1024:
+        raise ValueError("Oversized adversarial dataset metadata")
     manifest = json.loads(metadata_path.read_text(encoding="utf-8"))
 
     clean_path = (root / "clean.npz").resolve()
     if not clean_path.is_relative_to(root) or not clean_path.is_file():
         raise FileNotFoundError(f"Missing clean cohort archive: {clean_path}")
+    clean_entry = (manifest.get("artifacts") or {}).get("clean")
+    if isinstance(clean_entry, dict):
+        if "size_bytes" in clean_entry and clean_path.stat().st_size != clean_entry["size_bytes"]:
+            raise ValueError("Size mismatch for clean cohort archive")
+        if "sha256" in clean_entry and sha256_file(clean_path) != clean_entry["sha256"]:
+            raise ValueError("SHA-256 mismatch for clean cohort archive")
     clean_data = load_adversarial_array(clean_path)
     X_clean = np.asarray(clean_data["X_clean"], dtype=np.float32)
     X_raw = np.asarray(clean_data["X_raw"], dtype=np.float32)

@@ -18,7 +18,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query, Request, Security
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Security
 from fastapi.responses import Response
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, ConfigDict, FailFast, Field, StrictFloat, StrictInt
@@ -182,9 +182,9 @@ def prediction_router(
     clients = OrderedDict()
     history = PredictionHistory(history_path)
 
-    def authorize(request):
+    def authorize(request: Request):
         token = os.getenv("PREDICTION_API_TOKEN", "")
-        if len(token) < 32 or token != token.strip() or not token.strip():
+        if len(token) < 32 or any(ch.isspace() for ch in token):
             raise HTTPException(503, "Prediction is disabled")
         if not hmac.compare_digest(
             request.headers.get("authorization", "").encode(), ("Bearer " + token).encode()
@@ -288,7 +288,11 @@ def prediction_router(
                             raise ValueError("Sanitizer manifest hash mismatch")
                     mean, scale = None, None
                     scaler_path = (root / BUNDLE_FILES["scaler"]).resolve()
-                    if scaler_path.is_relative_to(root) and scaler_path.is_file():
+                    if (
+                        scaler_path.is_relative_to(root)
+                        and scaler_path.is_file()
+                        and scaler_path.stat().st_size <= 16 * 1024 * 1024
+                    ):
                         scaler_sha = sha256_file(scaler_path)
                         expected_prep = det_rec.get("preprocessing_sha256")
                         computed_prep = hashlib.sha256(
@@ -477,16 +481,14 @@ def prediction_router(
     @router.get(
         "/history",
         response_model=HistoryListResponse | HistoryPageResponse,
-        dependencies=[Security(_bearer_scheme)],
+        dependencies=[Security(_bearer_scheme), Depends(authorize)],
     )
     def list_history(
-        request: Request,
         limit: Annotated[int | None, Query(ge=1, le=HISTORY_LIMIT)] = None,
         offset: Annotated[int | None, Query(ge=0)] = None,
         model_version: Annotated[str | None, Query(min_length=1, max_length=64)] = None,
         detector_flag: Annotated[bool | None, Query()] = None,
     ):
-        authorize(request)
         if limit is None and offset is None and model_version is None and detector_flag is None:
             return HistoryListResponse(batches=history_call(history.list))
         eff_limit = HISTORY_LIMIT if limit is None else limit
@@ -501,12 +503,10 @@ def prediction_router(
         )
         return HistoryPageResponse(batches=batches, total=total, limit=eff_limit, offset=eff_offset)
 
-    @router.get("/report", dependencies=[Security(_bearer_scheme)])
+    @router.get("/report", dependencies=[Security(_bearer_scheme), Depends(authorize)])
     def report(
-        request: Request,
         report_format: Annotated[Literal["csv", "pdf"], Query(alias="format")] = "csv",
     ):
-        authorize(request)
         batches = history_call(history.list)
         if report_format == "pdf":
             pdf_bytes = build_prediction_report_pdf(batches)
