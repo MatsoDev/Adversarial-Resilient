@@ -29,6 +29,7 @@
 | 7 · Recorded cases | [Case catalogue provenance](data_cards/sprint7_recorded_cases.md) · [Cohort analysis](results/sprint7_cohort_analysis.md) |
 | 8 · Phase 1 review | [Performance report](sprint8_phase1_report.md) · [Transfer reference](results/transfer_reference.json) · [Adversarial dataset manifest](data/manifests/adversarial_ember_v1.json) · [Adversarial EMBER card](data_cards/adversarial_ember_v1.md) · [Defense workshop draft](sprint8_defense_workshop.md) |
 | 9 · Adversarial training | [Locked Phase 2 protocol](phase2_evaluation_protocol.md) · [Report](sprint9_report.md) · [Defense JSON](results/defense_sprint9_hardened_v1.json) · [Figure](figures/sprint9_adv_training.png) |
+| 10 · M3 Ensemble & distillation | [Report](sprint10_report.md) · [Defense JSON](results/defense_sprint10_m3.json) · [Figure](figures/sprint10_m3_comparison.png) |
 
 Use the [threat model v1.0](threat_model_v1.0.md) (superseding the historical
 [Sprint 1 draft v0.1](threat_model_v0.1.md)),

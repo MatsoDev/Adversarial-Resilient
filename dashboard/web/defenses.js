@@ -74,6 +74,161 @@
     }).join('');
   }
 
+  function renderTransferMatrixBlock(title, tm) {
+    if (!tm || !Array.isArray(tm.sources) || !Array.isArray(tm.targets) || !Array.isArray(tm.matrix)) {
+      return '';
+    }
+    const headerCells = tm.targets.map(t => `<th scope="col" dir="ltr">${esc(t)}</th>`).join('');
+    const bodyRows = tm.sources.map((src, rIdx) => {
+      const rowCells = (tm.matrix[rIdx] || []).map(cell => {
+        if (!cell || cell.status !== 'measured') {
+          return '<td class="defense-tm-cell-na">n/a (non-differentiable)</td>';
+        }
+        const cls = cell.is_white_box ? 'defense-tm-cell-wb' : 'defense-tm-cell-tr';
+        const tag = cell.is_white_box ? 'WB' : 'TR';
+        const asr = cell.attack_success_rate == null ? '—' : pct(cell.attack_success_rate);
+        const acc = cell.attacked_accuracy == null ? '—' : pct(cell.attacked_accuracy);
+        return `<td class="${cls}" dir="ltr">${esc(asr)} ASR<span class="defense-tm-tag">${tag}</span><br><span class="meta">acc ${esc(acc)}</span></td>`;
+      }).join('');
+      return `<tr><th scope="row" dir="ltr">${esc(src)}</th>${rowCells}</tr>`;
+    }).join('');
+    const scopeLabel = tm.scope === 'policy_scalar'
+      ? '18-feature scalar policy'
+      : 'Diagnostic unconstrained L∞';
+    return `<div class="defense-tm-block">
+      <h3>${esc(title)}</h3>
+      <p class="kicker">${esc(scopeLabel)} · ${esc(tm.attack)} ε=${esc(tm.epsilon)}${tm.iterations > 1 ? `, i=${esc(tm.iterations)}` : ''}</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="${esc(title)}">
+        <table class="defense-transfer-table">
+          <caption>Rows are attack sources; columns are targets (WB = white-box, TR = transferred)</caption>
+          <thead><tr><th scope="col">Source \\ Target</th>${headerCells}</tr></thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }
+
+  function renderEnsembleSection(ensemble, transferMatrices) {
+    if (!ensemble && !transferMatrices) return '';
+    let html = '';
+    if (ensemble) {
+      const members = Array.isArray(ensemble.members) ? ensemble.members : [];
+      const ag = ensemble.clean_agreement || {};
+      const memberRows = members.map(m => `<tr>
+        <td><strong dir="ltr">${esc(m.name)}</strong></td>
+        <td dir="ltr">${esc(m.architecture)}</td>
+        <td>${m.differentiable ? 'Yes (gradients available)' : 'No (tree-based; target only)'}</td>
+        <td dir="ltr">${esc(m.source_bundle || '—')}</td>
+      </tr>`).join('');
+      html += `<section class="panel">
+        <h2>Diverse 3-model ensemble: votes vs probabilities</h2>
+        <div class="defense-semantics-note">
+          <strong>Important distinction:</strong> Hard majority voting produces discrete class votes (<code>0</code> or <code>1</code>) and a discrete <code>vote_fraction</code> (<code>0</code>, <code>1/3</code>, <code>2/3</code>, <code>1</code>). It is <strong>not</strong> a calibrated probability. Soft averaging computes the unweighted mean of heterogeneous member probabilities (also uncalibrated across model families).
+        </div>
+        <dl class="defense-protocol-grid">
+          <div class="defense-protocol-item"><dt>Hard vote rule</dt><dd>${esc(ensemble.hard_vote_rule || 'majority')}</dd></div>
+          <div class="defense-protocol-item"><dt>Soft average rule</dt><dd>${esc(ensemble.soft_average_rule || 'mean')}</dd></div>
+          <div class="defense-protocol-item"><dt>Clean disagreement (n=256)</dt><dd>${ag.disagreement_rate == null ? '—' : esc(pct(ag.disagreement_rate))} (split 1/3: ${esc(ag.split_1_of_3 ?? '—')}, split 2/3: ${esc(ag.split_2_of_3 ?? '—')})</dd></div>
+          <div class="defense-protocol-item"><dt>Unanimous predictions</dt><dd>0/3: ${esc(ag.unanimous_0 ?? '—')} · 3/3: ${esc(ag.unanimous_3 ?? '—')}</dd></div>
+        </dl>
+        ${memberRows ? `<div class="table-wrap" tabindex="0" role="region" aria-label="Ensemble member composition">
+          <table>
+            <caption>Ensemble members trained on distinct EMBER train subsets</caption>
+            <thead><tr><th scope="col">Member</th><th scope="col">Architecture</th><th scope="col">Differentiable</th><th scope="col">Local bundle</th></tr></thead>
+            <tbody>${memberRows}</tbody>
+          </table>
+        </div>` : ''}
+      </section>`;
+    }
+    if (transferMatrices && typeof transferMatrices === 'object') {
+      const blocks = [
+        renderTransferMatrixBlock('Policy-constrained PGD-10 (ε=0.10)', transferMatrices.policy_pgd_eps0p1),
+        renderTransferMatrixBlock('Diagnostic unconstrained PGD-10 (ε=0.10)', transferMatrices.unconstrained_pgd_eps0p1),
+        renderTransferMatrixBlock('Diagnostic unconstrained FGSM (ε=0.10)', transferMatrices.unconstrained_fgsm_eps0p1),
+      ].filter(Boolean).join('');
+      if (blocks) {
+        html += `<section class="panel">
+          <h2>3×3 intra-ensemble transferability matrix</h2>
+          <p>White-box attacks are crafted on each differentiable member (<code>hardened_mlp</code>, <code>tabular_cnn</code>) and replayed against all three members including non-differentiable <code>hist_gbdt</code>. Because gradient trees do not expose white-box input gradients, the <code>hist_gbdt</code> source row is explicitly marked <strong>n/a (non-differentiable)</strong> rather than zero.</p>
+          <div class="defense-tm-grid">${blocks}</div>
+        </section>`;
+      }
+    }
+    return html;
+  }
+
+  function renderDistillationSection(dist) {
+    if (!dist || typeof dist !== 'object') return '';
+    const gradStats = dist.gradient_stats && typeof dist.gradient_stats === 'object'
+      ? Object.entries(dist.gradient_stats)
+      : [];
+    const probes = dist.logit_cw_l2_probes && typeof dist.logit_cw_l2_probes === 'object'
+      ? Object.entries(dist.logit_cw_l2_probes)
+      : [];
+    const rescaled = Array.isArray(dist.student_rescaled_T20_pgd_stress)
+      ? dist.student_rescaled_T20_pgd_stress
+      : [];
+    const soft = dist.soft_target_stats || {};
+
+    const gradRows = gradStats.map(([label, st]) => `<tr>
+      <td dir="ltr">${esc(label)}</td>
+      <td dir="ltr">${esc(num(st.temperature, 1))}</td>
+      <td dir="ltr">${esc(num(st.mean_grad_l2, 6))}</td>
+      <td dir="ltr">${esc(num(st.median_grad_l2, 6))}</td>
+      <td dir="ltr">${esc(pct(st.frac_below_1e6))}</td>
+      <td dir="ltr">${esc(pct(st.frac_below_1e10))}</td>
+    </tr>`).join('');
+
+    const probeRows = probes.map(([label, pr]) => {
+      const m = pr.metrics || {};
+      const cls = pr.classification || {};
+      return `<tr>
+        <td dir="ltr">${esc(label)}</td>
+        <td dir="ltr">${esc(pct(m.attacked_accuracy))} (${esc(m.attacked_correct)}/${esc(m.samples)})</td>
+        <td dir="ltr">${m.attack_success_rate == null ? 'Unavailable' : `${esc(pct(m.attack_success_rate))} (${esc(m.successful_attacks)}/${esc(m.asr_denominator)})`}</td>
+        <td dir="ltr">${esc(pct(cls.false_positive_rate))}</td>
+        <td>${formatNorms(m.mean_norms)}</td>
+      </tr>`;
+    }).join('');
+
+    const rescaledRows = rescaled.length ? renderAttackRows(rescaled) : '';
+
+    return `<section class="panel">
+      <h2>Defensive distillation: temperature and CW-L2 diagnostic</h2>
+      <p>Teacher <code>TabularMLP</code> trained on hard labels and distilled into an identical student at temperature <strong>T=${esc(dist.train_temperature)}</strong>, then evaluated at inference temperature <strong>T=${esc(dist.inference_temperature)}</strong>. Diagnostic checks below test whether high-temperature distillation masks <code>T=1</code> cross-entropy gradients while remaining vulnerable to raw logit-space CW-L2.</p>
+      <dl class="defense-protocol-grid">
+        <div class="defense-protocol-item"><dt>Train temperature</dt><dd>T=${esc(dist.train_temperature)}</dd></div>
+        <div class="defense-protocol-item"><dt>Inference temperature</dt><dd>T=${esc(dist.inference_temperature)}</dd></div>
+        <div class="defense-protocol-item"><dt>Soft target mean ± std</dt><dd>${esc(num(soft.mean, 4))} ± ${esc(num(soft.std, 4))}</dd></div>
+        <div class="defense-protocol-item"><dt>Soft target range</dt><dd>${esc(num(soft.min, 4))} – ${esc(num(soft.max, 4))}</dd></div>
+      </dl>
+      ${gradRows ? `<h3 class="defense-subtable-title">Input-gradient L2 norm statistics (vanishing-gradient check)</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Gradient norm diagnostics">
+          <table>
+            <caption>Cross-entropy input gradient magnitudes on clean locked cohort</caption>
+            <thead><tr><th scope="col">Model / eval T</th><th scope="col">T</th><th scope="col">Mean ||∇x||₂</th><th scope="col">Median ||∇x||₂</th><th scope="col">&lt; 1e-6</th><th scope="col">&lt; 1e-10</th></tr></thead>
+            <tbody>${gradRows}</tbody>
+          </table>
+        </div>` : ''}
+      ${probeRows ? `<h3 class="defense-subtable-title">Diagnostic unconstrained logit-margin CW-L2 probe</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Unconstrained logit CW-L2 probe">
+          <table>
+            <caption>Raw logit-space CW-L2 probe (bypasses softmax saturation; diagnostic only)</caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">Robust acc</th><th scope="col">Conditional ASR</th><th scope="col">FPR</th><th scope="col">Mean norms</th></tr></thead>
+            <tbody>${probeRows}</tbody>
+          </table>
+        </div>` : ''}
+      ${rescaledRows ? `<h3 class="defense-subtable-title">Temperature-rescaled student stress check (T=${esc(dist.train_temperature)})</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Temperature-rescaled student stress check">
+          <table>
+            <caption>PGD/FGSM run at training temperature T to bypass inference-time gradient scaling</caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">Attack / parameters</th><th scope="col">Scope</th><th scope="col">Robust acc</th><th scope="col">Conditional ASR</th><th scope="col">FPR</th><th scope="col">Mean norms</th></tr></thead>
+            <tbody>${rescaledRows}</tbody>
+          </table>
+        </div>` : ''}
+    </section>`;
+  }
+
   function renderDefenseReport(report) {
     const protocol = report.protocol || {};
     const models = report.models || {};
@@ -135,8 +290,11 @@
 
     const modelRows = modelEntries.map(([key, info]) => {
       const m = info.clean_metrics || {};
+      const fullOpVal = info.operating_val_accuracy_full == null
+        ? ''
+        : `<br><span class="meta">full op-val: ${esc(pct(info.operating_val_accuracy_full))}</span>`;
       return `<tr>
-        <td><strong dir="ltr">${esc(key)}</strong><br><span class="meta">${esc(info.architecture)} · ${esc(info.role || info.model_version)}</span></td>
+        <td><strong dir="ltr">${esc(key)}</strong><br><span class="meta">${esc(info.architecture)} · ${esc(info.role || info.model_version)}</span>${fullOpVal}</td>
         <td dir="ltr">${esc(pct(m.accuracy))}</td>
         <td dir="ltr">${esc(pct(m.precision))}</td>
         <td dir="ltr">${esc(pct(m.recall))}</td>
@@ -167,9 +325,12 @@
       </div>
     </section>`;
 
+    const attackTargetText = report.sprint === 10
+      ? 'each differentiable model'
+      : '<code>hardened_v1</code>';
     const attackPanel = `<section class="panel">
       <h2>Replayed vs adaptive policy-constrained attacks</h2>
-      <p>Every row enforces the reviewed 18-feature scalar policy. <strong>Replayed (Phase 1)</strong> inputs were crafted on the baseline model; <strong>Adaptive (fresh)</strong> and <strong>Held-out CW-L2</strong> optimize directly against <code>hardened_v1</code>.</p>
+      <p>Every row enforces the reviewed 18-feature scalar policy. <strong>Replayed (Phase 1)</strong> inputs were crafted on the baseline model; <strong>Adaptive (fresh)</strong> and <strong>Held-out CW-L2</strong> optimize directly against ${attackTargetText}.</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Policy-constrained defense evaluations">
         <table>
           <caption>Replayed and adaptive attack comparison</caption>
@@ -242,30 +403,43 @@
       ${Array.isArray(report.notes) && report.notes.length ? `<ul class="defense-note-list">${report.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
     </section>`;
 
+    const ensemblePanel = renderEnsembleSection(report.ensemble, report.transfer_matrices);
+    const distillationPanel = renderDistillationSection(report.distillation);
+
+    const figAlt = report.sprint === 10
+      ? 'Sprint 10 Milestone M3 model comparison, 3x3 transfer heatmap, and distillation diagnostic chart'
+      : 'Sprint 9 adversarial training comparison chart';
     const figurePanel = `<section class="panel" id="defense-figure-panel" hidden>
       <h2>Measured robustness figure</h2>
       <figure class="defense-figure">
-        <img id="defense-figure-img" alt="Sprint 9 adversarial training comparison chart">
+        <img id="defense-figure-img" alt="${esc(figAlt)}">
         <figcaption>Generated from the committed measured defense report on the locked 256-row operating-validation cohort.</figcaption>
       </figure>
     </section>`;
 
-    return banner + kpis + protocolPanel + cleanPanel + attackPanel + stressPanel + figurePanel + trainingPanel;
+    return banner + kpis + protocolPanel + cleanPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + figurePanel + trainingPanel;
   }
 
-  if (typeof module !== 'undefined') module.exports = {renderDefenseReport, typeBadge};
+  if (typeof module !== 'undefined') {
+    module.exports = {
+      renderDefenseReport,
+      renderEnsembleSection,
+      renderDistillationSection,
+      typeBadge,
+    };
+  }
   if (typeof document === 'undefined') return;
 
   const get = id => document.getElementById(id);
   let reports = [];
   let request = 0;
 
-  async function loadFigure() {
+  async function loadFigure(figureId) {
     const panel = get('defense-figure-panel');
     const img = get('defense-figure-img');
-    if (!panel || !img) return;
+    if (!panel || !img || !figureId) return;
     try {
-      const fig = await shared.fetchJson('/v1/figures/sprint9_adv_training', {timeoutMs: 8000});
+      const fig = await shared.fetchJson(`/v1/figures/${encodeURIComponent(figureId)}`, {timeoutMs: 8000});
       if (typeof fig.png_base64 === 'string' && fig.png_base64.length > 0) {
         img.src = `data:image/png;base64,${fig.png_base64}`;
         panel.hidden = false;
@@ -283,8 +457,10 @@
     target.innerHTML = report
       ? renderDefenseReport(report)
       : `<section class="callout empty-state">${emptyVisual}<p>No completed defense evaluations recorded yet. Pending Sprint 9 pipeline run.</p></section>`;
-    if (report && report.sprint === 9) {
-      loadFigure();
+    if (report && report.sprint === 10) {
+      loadFigure('sprint10_m3_comparison');
+    } else if (report && report.sprint === 9) {
+      loadFigure('sprint9_adv_training');
     }
   }
 
