@@ -45,6 +45,10 @@
             anchor.setAttribute('rel', 'noopener noreferrer');
             anchor.textContent = linkMatch[1];
             parent.appendChild(anchor);
+          } else if (/^`[^`]+`$/.test(linkMatch[1])) {
+            const code = doc.createElement('code');
+            code.textContent = linkMatch[1].slice(1, -1);
+            parent.appendChild(code);
           } else {
             parent.appendChild(doc.createTextNode(linkMatch[1]));
           }

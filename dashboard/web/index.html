@@ -33,36 +33,31 @@
 <main id="main-content" tabindex="-1">
 <header>
 <span class="breadcrumb">ARSM / Research overview</span>
-<span class="release-pill" data-release></span>
 </header>
-<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded</span></div>
 <div class="content">
 <section class="journey-hero" aria-labelledby="overview-title">
 <h1 id="overview-title">Adversarial resilience in malware detection</h1>
-<p>Machine-learning malware detectors are evaluated against adversarial perturbations applied strictly in numeric EMBER2018 feature space, not to executable binaries. This workbench consolidates measured attack sweeps, transfer bounds, and Phase 2 defense ablations with run provenance and explicit readiness gates.</p>
+<p>Evaluating machine-learning malware detectors against constrained feature-space perturbations on EMBER2018 — comparing baseline models, adversarial attacks, transfer bounds, and stacked defenses.</p>
 <p class="hero-quick-links">
 <a class="primary-action" href="defenses.html">Explore defense evaluations</a>
 <a href="attacks.html">Compare attacks</a>
 <a href="training-demo.html">Training walkthrough</a>
 </p>
 </section>
-<section class="project-primer" id="evidence-highlights" data-hydrate-highlights="true" aria-label="Measured evidence highlights">
+<section class="project-primer" id="evidence-highlights" data-hydrate-highlights="true" aria-label="Key findings">
 <article>
-<span class="evidence-status exploratory">M1 blocked · gate open</span>
-<h2>Baseline &amp; M1 gate</h2>
-<p id="highlight-baseline">92.58% GPU / 92.18% extended / 90.95% CPU operating-validation accuracy — all below the 93% freeze gate. Official 200,000-row EMBER test split remains unopened.</p>
+<h2>Baseline models</h2>
+<p id="highlight-baseline">TabularMLP reaches 92.58% GPU / 90.95% CPU validation accuracy on EMBER2018 (93% target; 200k test split held out).</p>
 <p class="primer-links"><a href="research.html">Models and data</a></p>
 </article>
 <article>
-<span class="evidence-status exploratory">Exploratory · feature space</span>
 <h2>Attacks &amp; transfer</h2>
-<p id="highlight-attacks">21 exploratory EMBER configurations recorded with 21/21 CleverHans agreement (100%). CNN→MLP scalar transfer: 0/119 target flips.</p>
+<p id="highlight-attacks">21 EMBER configurations tested (FGSM, PGD, CW-L2) with 21/21 CleverHans agreement; CNN→MLP transfer yielded 0/119 flips.</p>
 <p class="primer-links"><a href="attacks.html">Attack comparison</a> · <a href="transfer.html">Transfer context</a></p>
 </article>
 <article>
-<span class="evidence-status exploratory">Phase 2 · below target</span>
-<h2>Phase 2 defenses &amp; M4</h2>
-<p id="highlight-defenses">full_stacked_nodae: 65.23% BPDA-PGD-10, 17.39% clean FPR, 100% dense detector TPR (1.56% FPR). M4 checkpoint: below target (91%).</p>
+<h2>Defense evaluation</h2>
+<p id="highlight-defenses">Stacked defense (no-DAE) achieves 65.23% adaptive BPDA-PGD-10 accuracy (17.39% clean FPR); dense detector reaches 100.00% TPR.</p>
 <p class="primer-links"><a href="defenses.html">Defense evaluation</a></p>
 </article>
 </section>
@@ -71,50 +66,36 @@
 <ol class="research-flow-steps" aria-label="Research workflow from EMBER features to recorded defense evaluations">
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">01</span>
-<h3>EMBER feature records</h3>
-<p class="evidence-status measured">Measured · dataset</p>
-<p>2,381 labeled PE feature vectors.</p>
+<h3>EMBER features</h3>
+<p>2,381 numeric PE features per sample.</p>
 </li>
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">02</span>
 <h3>Detectors</h3>
-<p class="evidence-status measured">Measured · validation</p>
-<p>Classical and TabularMLP models on held-out rows.</p>
+<p>Classical and TabularMLP baselines.</p>
 </li>
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">03</span>
 <h3>Feature-space attacks</h3>
-<p class="evidence-status exploratory">Measured · exploratory</p>
-<p>FGSM, PGD, and CW-L2 under scalar constraints.</p>
+<p>FGSM, PGD, and CW-L2 under scalar bounds.</p>
 </li>
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">04</span>
-<h3>Transfer and realism</h3>
-<p class="evidence-status exploratory">Measured · exploratory</p>
-<p>CNN→MLP transfer (0/119 flips); black-box realism pending.</p>
+<h3>Transfer &amp; realism</h3>
+<p>CNN→MLP transfer (0/119 target flips).</p>
 </li>
 <li class="research-flow-step">
 <span class="research-flow-index" dir="ltr">05</span>
-<h3>Defense evaluations</h3>
-<p class="evidence-status exploratory">Measured · exploratory</p>
-<p>Madry AT, ensemble, sanitizer, detector, and 8-config ablation (M4 below 91% target).</p>
+<h3>Defense evaluation</h3>
+<p>Adversarial training, ensemble, sanitizer, and detector.</p>
 </li>
 </ol>
-</section>
-<section class="panel phase-panel" id="phase1-demo" aria-labelledby="phase1-title">
-<h2 id="phase1-title">Phase 1 demonstration</h2>
-<p class="link-row">
-<a href="training-demo.html">Before &amp; after training demo</a> · <a href="research.html">Models and data</a> · <a href="attacks.html">Attack comparison</a> · <a href="research.html?report=phase1">Phase 1 performance report</a>
-</p>
-<p id="phase1-state" role="status">Loading the recorded Phase 1 snapshot…</p>
-<ul id="phase1-cases"></ul>
-<button id="phase1-export" type="button" disabled>Export Phase 1 cohort CSV</button>
 </section>
 <section id="recorded-case" class="recorded-case-section" aria-labelledby="recorded-case-title">
 <h2 id="recorded-case-title">Recorded case study</h2>
 <section class="journey-controls">
 <details>
-<summary>Choose a different experiment, attack or case</summary>
+<summary>Switch experiment, attack, or sample</summary>
 <div class="journey-selects">
 <label for="journey-experiment">Experiment<select id="journey-experiment" disabled></select></label>
 <label for="journey-attack">Attack and parameters<select id="journey-attack" disabled></select></label>
@@ -122,19 +103,7 @@
 </div>
 </details>
 </section>
-<div id="journey-state" role="status" aria-live="polite">Loading measured results…</div>
-<section id="case-catalogue" class="panel" hidden>
-<details>
-<summary>Recorded case catalogue</summary>
-<p id="catalogue-provenance" dir="ltr" class="meta"></p>
-<label for="catalogue-filter">Filter by method, norm, seed, outcome, or row</label>
-<input id="catalogue-filter" type="search">
-<button id="catalogue-export" type="button">Export matching cases as CSV</button>
-<p id="catalogue-count" role="status"></p>
-<button id="catalogue-clear" type="button" hidden>Clear filter</button>
-<ul id="catalogue-cases"></ul>
-</details>
-</section>
+<div id="journey-state" role="status" aria-live="polite" hidden></div>
 <div id="journey-content"></div>
 </section>
 <footer>

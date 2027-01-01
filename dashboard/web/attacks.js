@@ -531,19 +531,10 @@
     }).join('')}</div>`;
   }
   function renderReport(experiment, norm, attack, viewMode = 'accuracy-change') {
-    const rows = selectRows(experiment, norm, attack), id = experiment.identity;
-    const candidate = experiment.experiment_stage === 'development_candidate_not_frozen';
-    const provenance = `<section class="panel"><h2>Comparison identity</h2>
-      <p><bdi data-evidence>${esc(id.dataset)}</bdi> · <bdi data-evidence>${esc(id.model_version)}</bdi> · ${esc(id.split)}<br>${number(id.samples)} rows · seed ${esc(id.seed)} · threshold ${esc(id.threshold)}</p>
-      <details><summary>Model, cohort and policy provenance</summary><div class="identity-grid">
-      <p>Model bundle SHA-256<br><code>${esc(id.model_sha256)}</code></p>
-      <p>Exact row indices SHA-256<br><code>${esc(id.indices_sha256)}</code></p>
-      <p>Constraint policy SHA-256<br><code>${esc(id.constraint_sha256)}</code></p></div>
-      <p>Constraint status: ${esc(experiment.constraint.status)} · reviewer: ${esc(experiment.constraint.reviewer)} · problem-space validation: unavailable.</p></details></section>`;
-    let html = candidate ? qualificationPanel(experiment) : '';
-    html += `<p class="scope-note">Feature-space experiment · Technical Security review: ${esc(experiment.constraint.security_review || 'Not recorded / unverified')} · Problem-space validation: unavailable. A feature change does not establish a valid executable modification.</p>`;
+    const rows = selectRows(experiment, norm, attack);
+    let html = '';
     if (!rows.length) {
-      return html + shared.emptyState('No completed results match these filters. Choose another attack or norm.', 'panel attack-empty empty-state') + provenance;
+      return html + shared.emptyState('No completed results match these filters. Choose another attack or norm.', 'panel attack-empty empty-state');
     }
     const clean = rows[0].metrics;
     const maxRow = rows.reduce((best, row) => {
@@ -590,7 +581,7 @@
       };
       html += `<section class="panel"><h2>${esc(chartTitles[mode] || 'Accuracy change versus epsilon')}</h2><div class="chart-controls" role="group" aria-label="Chart metric and scale">${buttonsHtml}</div>${chartHtml}</section>`;
     }
-    html += '<section class="panel"><details open><summary>Measured results table and provenance</summary><p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap attack-summary-table" tabindex="0" role="region" aria-label="Clean versus attacked · measured results"><table><caption>Clean versus attacked · measured results</caption><thead><tr><th scope="col">ATTACK / PARAMETERS</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">ASR / COUNTS</th><th scope="col">MEAN L0 / L2 / L∞</th><th scope="col">PROVENANCE / CROSS-CHECK</th></tr></thead><tbody>';
+    html += '<section class="panel"><details open><summary>Measured results table</summary><p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap attack-summary-table" tabindex="0" role="region" aria-label="Clean versus attacked · measured results"><table><caption>Clean versus attacked · measured results</caption><thead><tr><th scope="col">ATTACK / PARAMETERS</th><th scope="col">CLEAN</th><th scope="col">ATTACKED</th><th scope="col">ASR / COUNTS</th><th scope="col">MEAN L0 / L2 / L∞</th><th scope="col">CROSS-CHECK</th></tr></thead><tbody>';
     rows.forEach(r => {
       const m = r.metrics, c = r.cross_check;
       const paramText = r.attack === 'CW-L2'
@@ -603,7 +594,7 @@
         : `CleverHans: Not run · ${esc(c.reason)}`;
       html += `<tr><td><strong>${esc(r.attack)}</strong><br><code>${paramText}</code><br>${esc(r.projection)}</td><td>${pct(m.clean_accuracy)}<br>${esc(m.clean_correct)}/${esc(m.samples)}</td><td>${pct(m.attacked_accuracy)}<br>${esc(m.attacked_correct)}/${esc(m.samples)}</td><td>${pct(m.attack_success_rate)}<br>${esc(m.successful_attacks)}/${esc(m.asr_denominator)}</td><td>${['L0', 'L2', 'Linf'].map(k => number(m.mean_norms[k])).join(' / ')}</td><td>ART ${esc(r.library_version)}<br>${cross}</td></tr>`;
     });
-    return html + `</tbody></table></div><details><summary>Full stored experiment and reproducibility data</summary><pre class="attack-detail">${esc(JSON.stringify(experiment, null, 2))}</pre></details></details></section>` + renderDefenseComparison(experiment) + provenance;
+    return html + `</tbody></table></div></details></section>` + renderDefenseComparison(experiment);
   }
   // Pure rendering helpers are also exercised by the optional Node test.
   if (typeof module !== 'undefined') {
@@ -858,10 +849,13 @@
   }
   async function load() {
     const token = ++request;
-    get('attack-refresh').disabled = true;
-    setBusy('attack-refresh', true);
+    const refresh = get('attack-refresh');
+    const state = get('attack-state');
+    if (refresh) { refresh.disabled = true; setBusy('attack-refresh', true); }
     setBusy('attack-content', true);
-    get('attack-state').textContent = 'Loading completed experiments…';
+    state.hidden = false;
+    state.className = 'callout';
+    state.textContent = 'Loading completed experiments…';
     try {
       const payload = await shared.fetchJson('/v1/attacks');
       if (token !== request) return;
@@ -877,10 +871,12 @@
       });
       expSelect.replaceChildren(...expOptions);
       if (reports.length) {
-        get('attack-state').textContent = `Completed experiment snapshots: ${reports.length}. Invalid reports excluded: ${payload.unavailable_reports || 0}.${payload.truncated ? ' Result listing limited; some reports are omitted.' : ''}`;
+        state.textContent = '';
+        state.hidden = true;
       } else {
         const reason = String(payload.pending_reason || 'Required evidence is not available').replace(/[.\s]+$/, '');
-        get('attack-state').textContent = `Results pending: ${reason}. No measured EMBER attack scores are available.${payload.unavailable_reports ? ` Invalid reports excluded: ${payload.unavailable_reports}.` : ''}`;
+        state.hidden = false;
+        state.textContent = `Results pending: ${reason}. No measured EMBER attack scores are available.${payload.unavailable_reports ? ` Invalid reports excluded: ${payload.unavailable_reports}.` : ''}`;
       }
       render();
     } catch (_) {
@@ -888,7 +884,8 @@
       reports = [];
       ['attack-experiment', 'attack-norm', 'attack-method', 'attack-reset'].forEach(id => get(id).disabled = true);
       get('attack-content').replaceChildren();
-      const state = get('attack-state');
+      state.hidden = false;
+      state.className = 'error';
       const retry = document.createElement('button');
       retry.id = 'attack-retry';
       retry.type = 'button';
@@ -900,8 +897,7 @@
       );
     } finally {
       if (token === request) {
-        get('attack-refresh').disabled = false;
-        setBusy('attack-refresh', false);
+        if (refresh) { refresh.disabled = false; setBusy('attack-refresh', false); }
         setBusy('attack-content', false);
       }
     }
@@ -920,6 +916,7 @@
     syncTabUrl();
     render();
   };
-  get('attack-refresh').onclick = load;
+  const refreshBtn = get('attack-refresh');
+  if (refreshBtn) refreshBtn.onclick = load;
   load();
 })();

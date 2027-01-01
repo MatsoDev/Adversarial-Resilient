@@ -230,31 +230,23 @@ try {
   assert.equal(hoverCheck.color, hoverCheck.expectedColor, `unexpected hover color: ${hoverCheck.color} (expected ${hoverCheck.expectedColor})`);
   console.log(`OK active language-switch :hover computed colors bg=${hoverCheck.bg} fg=${hoverCheck.color}`);
 
-  // Verify Arabic mode + catalogue search + CLDR plural count
+  // Verify Arabic mode + RTL overview rendering
   await cdp.eval(`document.querySelector('.language-switch button[data-language="ar"]').click()`);
   await new Promise(r => setTimeout(r, 400));
-  const arCheck = await cdp.eval(`(() => {
-    const details = document.querySelector('#case-catalogue details');
-    if (details) details.open = true;
-    const input = document.getElementById('catalogue-filter');
-    input.value = 'ناجح';
-    input.dispatchEvent(new Event('input', {bubbles: true}));
-    return {
-      lang: document.documentElement.lang,
-      dir: document.documentElement.dir,
-      countText: document.getElementById('catalogue-count')?.textContent || '',
-      itemCount: document.querySelectorAll('#catalogue-cases li').length,
-      statusText: document.querySelector('.research-status span')?.textContent || '',
-    };
-  })()`);
+  const arCheck = await cdp.eval(`(() => ({
+    lang: document.documentElement.lang,
+    dir: document.documentElement.dir,
+    highlights: document.querySelectorAll('#evidence-highlights article').length,
+    flowSteps: document.querySelectorAll('#research-flow .research-flow-step').length,
+    heroTitle: document.getElementById('overview-title')?.textContent || '',
+  }))()`);
   assert.equal(arCheck.lang, 'ar');
   assert.equal(arCheck.dir, 'rtl');
-  assert.ok(arCheck.itemCount > 0, `Arabic search 'ناجح' returned 0 items`);
-  assert.match(arCheck.countText, /حالة|حالات|حالتان/);
-  assert.match(arCheck.statusText, /تقييمات الدفاعات مسجّلة/, `unexpected AR status: ${arCheck.statusText}`);
-  assert.ok(!/Defense evaluations recorded|Transfer recorded|accepted yet not/.test(arCheck.statusText), `untranslated AR status: ${arCheck.statusText}`);
+  assert.equal(arCheck.highlights, 3);
+  assert.equal(arCheck.flowSteps, 5);
+  assert.match(arCheck.heroTitle, /[\u0600-\u06FF]/);
   await saveShot('desktop-index-ar');
-  console.log(`OK Arabic catalogue search 'ناجح' => ${arCheck.itemCount} items (${arCheck.countText}) + AR status translated`);
+  console.log(`OK Arabic RTL overview (${arCheck.highlights} highlights, ${arCheck.flowSteps} flow steps)`);
 
   // Verify index.html clean editorial hero + evidence highlights (EN, no 3D toy)
   await cdp.eval(`localStorage.removeItem('arsm-language')`);

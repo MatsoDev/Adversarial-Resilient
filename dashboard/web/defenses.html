@@ -33,12 +33,7 @@
 <main id="main-content" tabindex="-1">
 <header>
 <div class="breadcrumb">ARSM / Defense evaluation</div>
-<div class="toolbar">
-<span class="release-pill" data-release></span>
-<button id="defense-refresh" type="button">↻ Refresh results</button>
-</div>
 </header>
-<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded</span></div>
 <div class="content">
 <div class="page-heading">
 <div>
@@ -46,15 +41,14 @@
 <p>Phase 2 defense comparisons on the locked 256-row operating-validation cohort; replayed and adaptive attacks are separated.</p>
 </div>
 </div>
-<div id="defense-state" role="status" aria-live="polite" class="callout">Loading defense evaluations…</div>
-<section class="panel defense-selector-panel">
+<div id="defense-state" role="status" aria-live="polite" class="callout" hidden>Loading defense evaluations…</div>
+<section class="panel selector-panel defense-selector-panel">
 <label for="defense-snapshot">Defense snapshot</label>
 <select id="defense-snapshot" disabled></select>
-<p class="kicker">Schema v1 validated before display. Read-only; no training or attacks run in the browser.</p>
 </section>
 <div id="defense-content"></div>
 <div id="defense-latency-panel"></div>
-<section class="panel">
+<section class="panel info-panel">
 <h2>Evaluation protocol and interpretation limits</h2>
 <ul class="defense-note-list">
 <li><strong>Locked cohort:</strong> 256 EMBER2018 operating-validation rows (seed 42), excluded from defense training; 200k test split remains unopened.</li>

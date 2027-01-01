@@ -416,7 +416,7 @@ test('journey and transfer helpers cover white-box, transfer, empty, and phase1 
   partialTransfer.identity.transfer_source = {model_sha256: 'f'.repeat(64)};
   partialTransfer.results = [partialTransfer.results[0]];
   const ptHtml = transfer.renderReport(partialTransfer);
-  assert.match(ptHtml, /Conditional transfer/);
+  assert.match(ptHtml, /White-box and black-box results/);
   assert.match(ptHtml, /Pending \/ unavailable/);
   const mappedHtml = transfer.renderMappings({
     mappings: [{attacks: ['FGSM'], mode: 'transfer', atlas: ['AML.T0043.002'], owasp: ['ML01:2023'], rationale_en: 'en', rationale_ar: 'ar'}],
@@ -489,7 +489,7 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     }};
     loadFresh('../../dashboard/web/attacks.js');
     await new Promise(setImmediate);
-    assert.match(aGet('attack-state').textContent, /Completed experiment snapshots: 1/);
+    assert.equal(aGet('attack-state').hidden, true);
     aGet('attack-reset').onclick();
     aMode = 'empty';
     await aGet('attack-refresh').onclick();
@@ -526,7 +526,7 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     };
     loadFresh('../../dashboard/web/transfer.js');
     await new Promise(setImmediate);
-    assert.match(tGet('transfer-state').textContent, /Completed snapshots: 1/);
+    assert.equal(tGet('transfer-state').hidden, true);
     tMode = 'malformed';
     await tGet('transfer-refresh').onclick();
     const tRetry = tGet('transfer-state').children.find(n => n?.id === 'transfer-retry');
@@ -534,7 +534,7 @@ test('browser boot wiring for attacks.js, transfer.js, and journey.js covers off
     tMode = 'ok';
     tRetry.onclick();
     await new Promise(setImmediate);
-    assert.match(tGet('transfer-state').textContent, /Completed snapshots: 1/);
+    assert.equal(tGet('transfer-state').hidden, true);
 
     // --- journey.js ---
     const jEls = new Map();
@@ -928,7 +928,7 @@ test('defenses.js renders candidate banner, clean/FPR table, replayed vs adaptiv
     notes: ['Note <script>'],
   };
   const html = defenses.renderDefenseReport(sampleReport);
-  assert.ok(html.includes('M1 &lt;blocked&gt; below 93%'));
+  assert.ok(!html.includes('Locked protocol summary'));
   assert.ok(html.includes('Note &lt;script&gt;'));
   assert.ok(html.includes('Replayed (Phase 1)'));
   assert.ok(html.includes('Held-out CW-L2'));

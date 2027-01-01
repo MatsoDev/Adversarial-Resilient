@@ -829,14 +829,14 @@
       };
 
       const cleanLabelLayout = {
-        full_stacked_dae: {labelAnchor: 'start', labelOffsetX: 10, labelOffsetY: -10},
-        full_stacked_nodae: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: 14},
-        ensemble_only: {labelAnchor: 'start', labelOffsetX: 10, labelOffsetY: -10},
-        adv_trained_only: {labelAnchor: 'start', labelOffsetX: 10, labelOffsetY: 14},
-        distilled_only: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -4},
-        sanitizer_only_nodae: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -4},
-        undefended_baseline: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -42},
-        detector_only: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -24},
+        full_stacked_dae: {labelAnchor: 'start', labelOffsetX: 12, labelOffsetY: -12},
+        full_stacked_nodae: {labelAnchor: 'end', labelOffsetX: -12, labelOffsetY: 16},
+        ensemble_only: {labelAnchor: 'start', labelOffsetX: 12, labelOffsetY: -10},
+        adv_trained_only: {labelAnchor: 'start', labelOffsetX: 12, labelOffsetY: 15},
+        distilled_only: {labelAnchor: 'end', labelOffsetX: -12, labelOffsetY: 4},
+        sanitizer_only_nodae: {labelAnchor: 'end', labelOffsetX: -12, labelOffsetY: 5},
+        undefended_baseline: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -46},
+        detector_only: {labelAnchor: 'end', labelOffsetX: -10, labelOffsetY: -30},
       };
       const scatterPts = ablation.map((row, idx) => {
         const xVal = Number(row[axisMeta.field]);
@@ -846,7 +846,7 @@
         return {
           id: row.id,
           label: row.label || row.id,
-          shortLabel: shortRaw.length > 16 ? `${shortRaw.slice(0, 14)}…` : shortRaw,
+          shortLabel: shortRaw.length > 24 ? `${shortRaw.slice(0, 22)}…` : shortRaw,
           x: xVal,
           y: yVal,
           shape: roleShapes[row.role] || (idx === 0 ? 'square' : 'circle'),
@@ -1013,12 +1013,7 @@
       ? 'Candidate / exploratory (M1 blocked < 93% freeze gate)'
       : 'Frozen baseline';
 
-    const banner = `<section class="panel defense-banner">
-      <h2>Provenance and gate status</h2>
-      <p><strong>${esc(stageLabel)}</strong> · Baseline frozen: <strong>${report.baseline_frozen ? 'Yes' : 'No'}</strong></p>
-      ${report.candidate_reason ? `<p><bdi dir="ltr" data-evidence>${esc(report.candidate_reason)}</bdi></p>` : ''}
-      <p class="kicker">Leakage guard: <span dir="ltr">${esc(protocol.leakage_guard || '—')}</span> · Phase 1 val .npz used in training: <strong>${protocol.phase1_val_npz_used_in_training ? 'Yes' : 'No'}</strong></p>
-    </section>`;
+    const banner = '';
 
     const kpis = baselineInfo && hardenedInfo ? `<div class="defense-kpi-grid">
       <div class="defense-kpi">
@@ -1043,17 +1038,7 @@
       </div>
     </div>` : '';
 
-    const protocolPanel = `<section class="panel">
-      <h2>Locked protocol summary</h2>
-      <dl class="defense-protocol-grid">
-        <div class="defense-protocol-item"><dt>Protocol ID</dt><dd>${esc(protocol.id || report.protocol_id)}</dd></div>
-        <div class="defense-protocol-item"><dt>Cohort</dt><dd>${esc(protocol.split)} / ${esc(protocol.cohort)} (n=${esc(protocol.cohort_size)}, seed=${esc(protocol.seed)})</dd></div>
-        <div class="defense-protocol-item"><dt>Cohort SHA-256</dt><dd title="${esc(protocol.cohort_indices_sha256 || '')}">${esc(shortHash(protocol.cohort_indices_sha256))}</dd></div>
-        <div class="defense-protocol-item"><dt>Epsilons (L∞)</dt><dd>${esc((protocol.epsilons || []).join(', '))}</dd></div>
-        <div class="defense-protocol-item"><dt>Policy SHA-256</dt><dd title="${esc(protocol.policy_sha256 || '')}">${esc(shortHash(protocol.policy_sha256))} (${esc(protocol.policy_feature_count)} scalar features)</dd></div>
-        <div class="defense-protocol-item"><dt>Problem-space validated</dt><dd>${protocol.policy_problem_space_validated ? 'Yes' : 'No (feature-space only)'}</dd></div>
-      </dl>
-    </section>`;
+    const protocolPanel = '';
 
     const modelRows = modelEntries.map(([key, info]) => {
       const m = info.clean_metrics || {};
@@ -1454,12 +1439,15 @@
     const token = ++request;
     const refresh = get('defense-refresh');
     const select = get('defense-snapshot');
+    const state = get('defense-state');
     if (refresh) refresh.disabled = true;
     if (select) select.disabled = true;
     shared.setBusy('defense-content', true);
     reports = [];
     render();
-    get('defense-state').textContent = 'Loading defense evaluations…';
+    state.hidden = false;
+    state.className = 'callout';
+    state.textContent = 'Loading defense evaluations…';
     try {
       const payload = await shared.fetchJson('/v1/defenses');
       if (token !== request) return;
@@ -1476,14 +1464,17 @@
         select.disabled = !reports.length;
       }
       if (reports.length) {
-        get('defense-state').textContent = `Completed defense snapshots: ${reports.length}. Invalid reports excluded: ${payload.unavailable_reports || 0}.${payload.truncated ? ' The list is bounded; not all reports are shown.' : ''}`;
+        state.textContent = '';
+        state.hidden = true;
       } else {
-        get('defense-state').textContent = `Results pending. ${payload.pending_reason || ''}`.trim();
+        state.hidden = false;
+        state.textContent = `Results pending. ${payload.pending_reason || ''}`.trim();
       }
       render();
     } catch (_) {
       if (token !== request) return;
-      const state = get('defense-state');
+      state.hidden = false;
+      state.className = 'error';
       const retry = document.createElement('button');
       retry.id = 'defense-retry';
       retry.type = 'button';
@@ -1514,7 +1505,8 @@
     }
   }
 
-  get('defense-refresh').onclick = () => { load(); loadLatency(); };
+  const refreshBtn = get('defense-refresh');
+  if (refreshBtn) refreshBtn.onclick = () => { load(); loadLatency(); };
   get('defense-snapshot').onchange = () => { render(); };
   load();
   loadLatency();

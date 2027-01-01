@@ -735,6 +735,21 @@
 ['Toward benign','نحو غير ضار'],
 ['Baseline clean acc (n=256)','دقة النموذج الأساسي النظيفة (n=256)'],
     ['Hardened clean acc (n=256)','دقة النموذج المعزَّز النظيفة (n=256)'],
+    ['Evaluating machine-learning malware detectors against constrained feature-space perturbations on EMBER2018 — comparing baseline models, adversarial attacks, transfer bounds, and stacked defenses.','تقييم كواشف البرمجيات الضارة القائمة على التعلّم الآلي أمام تعديلات مقيّدة في feature space على EMBER2018 — بمقارنة النماذج الأساسية وadversarial attacks وحدود transfer والدفاعات المدمجة.'],
+    ['Key findings','أبرز النتائج'],
+    ['Baseline models','النماذج المرجعية الأساسية'],
+    ['TabularMLP reaches 92.58% GPU / 90.95% CPU validation accuracy on EMBER2018 (93% target; 200k test split held out).','يحقّق TabularMLP دقة تحقق 92.58% على GPU و90.95% على CPU في EMBER2018 (الهدف 93%؛ تقسيم الاختبار 200k محفوظ).'],
+    ['21 EMBER configurations tested (FGSM, PGD, CW-L2) with 21/21 CleverHans agreement; CNN→MLP transfer yielded 0/119 flips.','اختُبر 21 إعدادًا على EMBER (FGSM وPGD وCW-L2) بتوافق 21/21 مع CleverHans؛ ونتج عن transfer من CNN إلى MLP عدد 0/119 تغيّرًا.'],
+    ['Stacked defense (no-DAE) achieves 65.23% adaptive BPDA-PGD-10 accuracy (17.39% clean FPR); dense detector reaches 100.00% TPR.','يحقّق الدفاع المدمج (دون DAE) دقة 65.23% أمام BPDA-PGD-10 التكيّفي (معدّل FPR نظيف 17.39%)؛ ويبلغ كاشف التعديلات الكثيفة 100.00% TPR.'],
+    ['EMBER features','خصائص EMBER'],
+    ['2,381 numeric PE features per sample.','2,381 خاصية رقمية من ملفات PE لكل عينة.'],
+    ['Classical and TabularMLP baselines.','نماذج أساسية كلاسيكية وTabularMLP.'],
+    ['FGSM, PGD, and CW-L2 under scalar bounds.','هجمات FGSM وPGD وCW-L2 تحت حدود عددية.'],
+    ['Transfer & realism','الانتقال والواقعية'],
+    ['CNN→MLP transfer (0/119 target flips).','انتقال CNN←MLP (0/119 تغيّرًا في الهدف).'],
+    ['Adversarial training, ensemble, sanitizer, and detector.','التدريب العدائي والمجموعة والمنقّي والكاشف.'],
+    ['Switch experiment, attack, or sample','تبديل التجربة أو الهجوم أو العيّنة'],
+    ['P(malicious):','احتمال الضار:'],
   ];
   const escapeRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const converters = new Map();

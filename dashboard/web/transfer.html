@@ -33,12 +33,7 @@
 <main id="main-content" tabindex="-1">
 <header>
 <div class="breadcrumb">ARSM / Threat context and transfer</div>
-<div class="toolbar">
-<span class="release-pill" data-release></span>
-<button id="transfer-refresh" type="button">↻ Refresh results</button>
-</div>
 </header>
-<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded</span></div>
 <div class="content">
 <div class="page-heading">
 <div>
@@ -46,14 +41,13 @@
 <p>Recorded white-box results and available transfer evidence, with the limits of feature-space evaluation.</p>
 </div>
 </div>
-<div id="transfer-state" role="status" aria-live="polite" class="callout">Loading measured results…</div>
-<section class="panel">
+<div id="transfer-state" role="status" aria-live="polite" class="callout" hidden>Loading measured results…</div>
+<section class="panel selector-panel">
 <label for="transfer-experiment">Experiment snapshot</label>
 <select id="transfer-experiment" disabled></select>
-<p>One exact model, dataset, split, row subset and policy per snapshot. Norms stay separate.</p>
 </section>
 <div id="transfer-content"></div>
-<section class="panel">
+<section class="panel info-panel">
 <h2>Four realism requirements</h2>
 <dl class="viz-realism-ladder requirements-list" aria-label="Four-layer realism status">
 <div class="viz-realism-item requirement" data-layer-status="reviewed">
@@ -91,12 +85,12 @@
 </dl>
 <p>Owner authorization is not technical Security review. A feature edit proves none of the other three properties.</p>
 </section>
-<section class="panel">
+<section class="panel info-panel">
 <h2>Threat mappings</h2>
 <p>Technical Security review approved (<code>review_status: reviewed_ss_approved</code>). Mappings describe methods and intent, not successful real-world compromise.</p>
 <div id="transfer-mappings"></div>
 </section>
-<section class="panel">
+<section class="panel info-panel">
 <h2>Scope and missing evidence</h2>
 <ul class="transfer-scope-list">
 <li><strong>Unrun attacks &amp; datasets:</strong> HopSkipJump and ZOO are not implemented or run. CICIDS is inactive (no trained IDS evidence).</li>

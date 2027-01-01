@@ -43,7 +43,7 @@ const candidate={...report,experiment_stage:'development_candidate_not_frozen',c
   identity:{...report.identity,model_version:'sprint4_candidate',split:'val',cohort:'operating_validation',available_cohort_rows:22500},
   baseline_qualification:{validation_metrics:{accuracy:.9218,n_samples:22500},test_evaluated:false}};
 const candidateHtml=ui.renderReport(candidate,'Linf','all');
-assert.match(candidateHtml,/Development model — not frozen/);
-assert.match(candidateHtml,/92.18%/); assert.match(candidateHtml,/Official test evaluated for this model: no/);
+assert.ok(!candidateHtml.includes('Development model — not frozen'));
+assert.ok(candidateHtml.includes('Accuracy change versus epsilon'));
 """
     run_node(script, str(ROOT / "dashboard/web/attacks.js"))

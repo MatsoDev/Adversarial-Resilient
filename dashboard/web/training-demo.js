@@ -76,12 +76,13 @@
 
   const renderBanners = () => {
     const container = byId('td-banners');
-    const isSynthetic = Boolean(trace.provenance.is_synthetic);
-    const dataBanner = isSynthetic
-      ? `<div class="td-banner is-synthetic" role="alert"><strong>${esc(t('Synthetic demo data'))}</strong>${esc(t('This trace uses generated synthetic vectors, NOT real EMBER2018 malware features.'))}</div>`
-      : `<div class="td-banner is-real"><strong>${esc(t('Real EMBER2018 v2 data'))}</strong>${esc(trace.provenance.source_file)} · ${esc(trace.training.train_rows)} ${esc(t('training rows'))} · ${esc(trace.training.eval_rows)} ${esc(t('held-out rows'))}</div>`;
-    const scopeBanner = `<div class="td-banner is-scope"><strong>${esc(t('Offline educational trace'))}</strong>${esc(t('Recorded CPU run for walkthrough purposes only — NOT the frozen baseline (models/sprint4/baseline_v1).'))}</div>`;
-    container.innerHTML = dataBanner + scopeBanner;
+    if (!container) return;
+    if (!Boolean(trace.provenance.is_synthetic)) {
+      container.innerHTML = '';
+      container.hidden = true;
+      return;
+    }
+    container.innerHTML = `<div class="td-banner is-synthetic" role="alert"><strong>${esc(t('Synthetic demo data'))}</strong>${esc(t('This trace uses generated synthetic vectors, NOT real EMBER2018 malware features.'))}</div>`;
     container.hidden = false;
   };
 
@@ -351,6 +352,7 @@
   };
 
   const renderProvenance = () => {
+    if (!byId('td-provenance')) return;
     const prov = trace.provenance;
     const model = trace.model;
     const train = trace.training;
@@ -491,8 +493,9 @@
     const content = byId('td-content');
     const refreshBtn = byId('td-refresh');
     stopPlayback();
-    refreshBtn.disabled = true;
+    if (refreshBtn) refreshBtn.disabled = true;
     setBusy(state, true);
+    state.hidden = false;
     state.textContent = t('Loading recorded training trace…');
     try {
       trace = await fetchJson('/v1/training-demo', {timeoutMs: 10000});
@@ -513,7 +516,7 @@
       state.textContent = t('Recorded training demo trace is unavailable. Run python -m scripts.generate_training_demo to create it.');
     } finally {
       setBusy(state, false);
-      refreshBtn.disabled = false;
+      if (refreshBtn) refreshBtn.disabled = false;
       localize();
     }
   };

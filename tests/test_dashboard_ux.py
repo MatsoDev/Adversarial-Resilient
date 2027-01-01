@@ -68,7 +68,7 @@ def test_pages_expose_accessible_structure_and_controls(page):
     assert parser.main_attrs.get("id") == "main-content"
     assert parser.main_attrs.get("tabindex") == "-1"
     assert len(parser.ids) == len(set(parser.ids)), "duplicate ids"
-    assert parser.buttons and all(button.get("type") == "button" for button in parser.buttons)
+    assert all(button.get("type") == "button" for button in parser.buttons)
     assert not parser.inline_handlers
     for tag, attrs, wrapped in parser.controls:
         if attrs.get("type") == "hidden":
@@ -240,7 +240,7 @@ require('./dashboard/web/attacks.js');
   assert.equal(refresh.disabled,false);
   assert.equal(attrs['attack-refresh:aria-busy'],'false');
   assert.equal(attrs['attack-content:aria-busy'],'false');
-  assert.match(stateNode.textContent,/Completed experiment snapshots: 1/);
+  assert.equal(stateNode.hidden,true);
   assert.ok(content.innerHTML.includes('50.00%'));
   assert.equal(reset.disabled,true);
   norm.value='L2'; norm.onchange();

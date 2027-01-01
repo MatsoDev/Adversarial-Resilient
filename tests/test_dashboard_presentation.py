@@ -118,17 +118,11 @@ def test_primary_navigation_and_local_assets_are_consistent(page):
     assert all(not asset.startswith(("http:", "https:", "//")) for asset in parser.assets)
 
 
-def test_research_status_is_consistent_and_filters_are_grouped():
-    status = (
-        "Exploratory, feature-space only · Transfer recorded · "
-        "Frozen benchmark not yet accepted · Defense evaluations recorded"
-    )
+def test_research_status_removed_and_filters_are_grouped():
     for page in ("index", "attacks", "transfer", "defenses", "research", "training-demo"):
         html = (WEB / f"{page}.html").read_text()
-        assert (
-            f'<div class="research-status"><strong>Research status</strong><span>{status}</span></div>'
-            in html
-        ), page
+        assert "research-status" not in html, page
+        assert "data-release" not in html, page
     attacks = (WEB / "attacks.html").read_text()
     assert '<fieldset class="attack-filters"><legend>Filter results</legend>' in attacks
     assert 'id="attack-reset" type="button" disabled>Reset filters</button>' in attacks
@@ -248,7 +242,7 @@ assert.ok(chart.includes('exact values and counts are in the results table'));
 const html=renderReport(report,'Linf','all');
 assert.ok(html.includes('<caption>Clean versus attacked'));
 assert.ok(html.includes('<th scope="col">'));
-assert.ok(html.includes('does not establish a valid executable modification'));
+assert.ok(!html.includes('Comparison identity'));
 assert.ok(html.includes('aria-pressed="true">Accuracy change (pp)'));
 assert.ok(html.includes('10.00 pp'));
 assert.ok(!html.includes('Accuracy (0–100%)'));
@@ -341,20 +335,14 @@ def test_overview_research_flow_marks_measured_pending_and_planned_stages():
     assert 'id="research-flow"' in html
     flow = html[html.index('id="research-flow"') :]
     ordered = [
-        "EMBER feature records",
+        "EMBER features",
         "Detectors",
         "Feature-space attacks",
-        "Transfer and realism",
-        "Defense evaluations",
+        "Transfer &amp; realism",
+        "Defense evaluation",
     ]
     positions = [flow.index(label) for label in ordered]
     assert positions == sorted(positions)
-    for status in (
-        "Measured · dataset",
-        "Measured · validation",
-        "Measured · exploratory",
-    ):
-        assert status in flow
 
 
 def test_threat_context_uses_formal_arabic_and_static_assets_cache():

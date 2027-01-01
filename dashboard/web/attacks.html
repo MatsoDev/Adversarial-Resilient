@@ -33,12 +33,7 @@
 <main id="main-content" tabindex="-1">
 <header>
 <div class="breadcrumb">ARSM / Attack comparison</div>
-<div class="toolbar">
-<span class="release-pill" data-release></span>
-<button id="attack-refresh" type="button">↻ Refresh results</button>
-</div>
 </header>
-<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded</span></div>
 <div class="content">
 <div class="page-heading">
 <div>
@@ -46,7 +41,7 @@
 <p>Feature-space attack outcomes on identical cohorts, with full comparison conditions.</p>
 </div>
 </div>
-<div id="attack-state" role="status" aria-live="polite" class="callout">Loading completed experiments…</div>
+<div id="attack-state" role="status" aria-live="polite" class="callout" hidden>Loading completed experiments…</div>
 <details class="compact-disclosure">
 <summary>Experiment and attack filters</summary>
 <fieldset class="attack-filters"><legend>Filter results</legend>
@@ -65,7 +60,6 @@
 <div class="filter-actions">
 <button id="attack-reset" type="button" disabled>Reset filters</button>
 </div>
-<p class="kicker">One exact model, dataset, split, row subset and policy per snapshot. Norms stay separate.</p>
 </details>
 <div id="attack-content"></div>
 <details class="compact-disclosure">
@@ -76,7 +70,7 @@
 <li><strong>CW-L2:</strong> L2-distortion optimization; scalar policy projection applied after generation.</li>
 </ul>
 </details>
-<section class="panel">
+<section class="panel info-panel">
 <h2>Metric definitions</h2>
 <ul class="metric-list">
 <li><strong>Accuracy:</strong> correct ÷ evaluated rows (identical clean and attacked cohorts).</li>
@@ -84,7 +78,7 @@
 <li><strong>ASR:</strong> initially correct rows flipped ÷ initially correct rows across both classes (untargeted error induction, not malware-only evasion); empty denominator is unavailable.</li>
 <li><strong>Perturbations:</strong> mean L0 (&gt; 10⁻⁶), L2, and L∞ in signed-log1p standardized model coordinates; ε is not a percentage or raw byte budget.</li>
 <li><strong>Constraints:</strong> feature-space approximations only (bounds, immutable masks, integer counts); no executable validity claim. CW-L2 projects after generation (not a constrained optimum).</li>
-<li><strong>Cross-check:</strong> CleverHans agreement does not prove attack equivalence. Missing checks remain “Not run”. No experiments run from this page.</li>
+<li><strong>Cross-check:</strong> CleverHans agreement does not prove attack equivalence. Missing checks remain “Not run”.</li>
 </ul>
 </section>
 <footer>

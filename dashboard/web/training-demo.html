@@ -33,12 +33,7 @@
 <main id="main-content" tabindex="-1">
 <header>
 <div class="breadcrumb">ARSM / Before &amp; after training demo</div>
-<div class="toolbar">
-<span class="release-pill" data-release></span>
-<button id="td-refresh" type="button">↻ Refresh results</button>
-</div>
 </header>
-<div class="research-status"><strong>Research status</strong><span>Exploratory, feature-space only · Transfer recorded · Frozen benchmark not yet accepted · Defense evaluations recorded</span></div>
 <div class="content">
 <div class="page-heading">
 <div>
@@ -115,14 +110,6 @@
 <p class="td-method-note">Exact input × gradient (standardized feature × logit derivative) in eval mode; reflects local linear sensitivity, not executable causality.</p>
 </section>
 
-<section class="panel td-provenance-panel" aria-labelledby="td-prov-title">
-<h2 id="td-prov-title">Run provenance and scope</h2>
-<div id="td-provenance"></div>
-<details class="td-details">
-<summary>How to regenerate this trace</summary>
-<pre dir="ltr">python -m scripts.generate_training_demo</pre>
-</details>
-</section>
 </div>
 
 <footer>

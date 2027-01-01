@@ -253,7 +253,7 @@ function renderManifestDetails(manifest) {
   const splits = manifest.splits || {};
 
   const cards = [];
-  cards.push(`<div class="meta-card"><h3>Snapshot identity</h3><p>${escape(manifest.dataset_version || manifest.dataset || '—')}</p><p class="meta">Seed: ${escape(manifest.seed ?? '—')} · Revision: ${hashSpan(manifest.code_revision)}</p></div>`);
+  cards.push(`<div class="meta-card"><h3>Snapshot identity</h3><p>${escape(manifest.dataset_version || manifest.dataset || '—')}</p><p class="meta">Seed: ${escape(manifest.seed ?? '—')}</p></div>`);
 
   const dupParts = [];
   if (dups.cross_split_sha256 != null) dupParts.push(`cross-split: ${num(dups.cross_split_sha256)}`);
@@ -299,9 +299,9 @@ function renderManifestDetails(manifest) {
   const sourceFiles = Array.isArray(manifest.source?.files) ? manifest.source.files : [];
   if (sourceFiles.length) {
     const fileRows = sourceFiles
-      .map(file => `<tr><td dir="ltr">${escape(file?.name || '—')}</td><td>${escape(file?.partition || '—')}</td><td>${file?.rows != null ? num(file.rows) : '—'}</td><td>${escape(formatBytes(file?.size_bytes))}</td><td>${hashSpan(file?.sha256)}</td></tr>`)
+      .map(file => `<tr><td dir="ltr">${escape(file?.name || '—')}</td><td>${escape(file?.partition || '—')}</td><td>${file?.rows != null ? num(file.rows) : '—'}</td><td>${escape(formatBytes(file?.size_bytes))}</td></tr>`)
       .join('');
-    sections += `<div class="table-wrap" tabindex="0" role="region" aria-label="Source files"><table><caption>Source files</caption><thead><tr><th scope="col">File</th><th scope="col">Partition</th><th scope="col">Rows</th><th scope="col">Size</th><th scope="col">SHA-256</th></tr></thead><tbody>${fileRows}</tbody></table></div>`;
+    sections += `<div class="table-wrap" tabindex="0" role="region" aria-label="Source files"><table><caption>Source files</caption><thead><tr><th scope="col">File</th><th scope="col">Partition</th><th scope="col">Rows</th><th scope="col">Size</th></tr></thead><tbody>${fileRows}</tbody></table></div>`;
   }
 
   const artifacts = manifest.artifacts && typeof manifest.artifacts === 'object' ? Object.entries(manifest.artifacts) : [];
@@ -312,13 +312,12 @@ function renderManifestDetails(manifest) {
           Array.isArray(info?.shape) ? `[${info.shape.join('×')}]` : null,
           info?.dtype || null,
         ].filter(Boolean).join(' ');
-        return `<tr><td>${escape(key)}</td><td dir="ltr">${escape(info?.file || '—')}</td><td dir="ltr">${shapeDtype ? escape(shapeDtype) : '—'}</td><td>${escape(formatBytes(info?.size_bytes))}</td><td>${hashSpan(info?.sha256)}</td></tr>`;
+        return `<tr><td>${escape(key)}</td><td dir="ltr">${escape(info?.file || '—')}</td><td dir="ltr">${shapeDtype ? escape(shapeDtype) : '—'}</td><td>${escape(formatBytes(info?.size_bytes))}</td></tr>`;
       })
       .join('');
-    sections += `<div class="table-wrap" tabindex="0" role="region" aria-label="Artifacts"><table><caption>Artifacts</caption><thead><tr><th scope="col">Artifact</th><th scope="col">File</th><th scope="col">Shape / dtype</th><th scope="col">Size</th><th scope="col">SHA-256</th></tr></thead><tbody>${artifactRows}</tbody></table></div>`;
+    sections += `<div class="table-wrap" tabindex="0" role="region" aria-label="Artifacts"><table><caption>Artifacts</caption><thead><tr><th scope="col">Artifact</th><th scope="col">File</th><th scope="col">Shape / dtype</th><th scope="col">Size</th></tr></thead><tbody>${artifactRows}</tbody></table></div>`;
   }
 
-  sections += `<details class="json-disclosure"><summary>View raw JSON</summary><pre tabindex="0" lang="en">${escape(JSON.stringify(manifest, null, 2))}</pre></details>`;
   return sections;
 }
 
@@ -501,9 +500,7 @@ async function datasetsPage(name = 'ember2018', force = false) {
   const interactiveCharts = name === 'ember2018'
     ? buildEmberTimelinePanel(data.eda) + buildEmberGroupStatsPanel(data.eda)
     : buildCicidsImbalancePanel(data.eda, cicidsScale);
-  const figureSlot = name === 'cicids2017'
-    ? '<details class="compact-disclosure"><summary>Static EDA figure (PNG)</summary><div id="eda-figure-primary" class="loading">Loading figure…</div></details>'
-    : '';
+  const figureSlot = '';
   const domainNote = name === 'cicids2017'
     ? '<div class="callout">CIC-IDS-2017 is inactive secondary domain. Current adversarial evaluations target EMBER2018 only.</div>'
     : '';
@@ -598,7 +595,7 @@ async function demoPage() {
         <p class="point-detail" data-viz-detail role="status" aria-live="polite">Focus or hover an epsilon marker to inspect exact FGSM and PGD accuracy on MNIST.</p>
       </div>`
     : '';
-  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded MNIST tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Recorded MNIST attack_success_rate values are overall error rates, not conditional ASR.</p>${renderDemoAttacks(data.attacks)}`) + panel('Recorded accuracy under attack', `<p>MNIST accuracy across listed attack strengths; exact values follow.</p>${curveChart}<div id="demo-samples" class="loading">Loading figure…</div>${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
+  return `<div class="callout">MNIST environment check only. These results do not measure EMBER malware robustness.</div><div class="stats">${stat('CLEAN MNIST ACCURACY', pct(data.clean_accuracy), 'Recorded MNIST tooling run')}${stat('SEED', data.seed, 'Reproducible run configuration')}${stat('TRAINING EPOCHS', data.epochs, 'MNIST demonstration')}${stat('DOMAIN', 'MNIST', 'Separate from malware detection')}</div>` + panel('Attack tooling results', `<p>Recorded MNIST attack_success_rate values are overall error rates, not conditional ASR.</p>${renderDemoAttacks(data.attacks)}`) + panel('Recorded accuracy under attack', `<p>MNIST accuracy across listed attack strengths; exact values follow.</p>${curveChart}${rows ? `<p class="scroll-hint">Scroll the table horizontally to view all columns.</p><div class="table-wrap" tabindex="0" role="region" aria-label="MNIST accuracy by attack strength"><table><caption>MNIST accuracy by attack strength</caption><thead><tr><th scope="col">Epsilon</th><th scope="col">FGSM accuracy</th><th scope="col">PGD accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p>No recorded MNIST curve data is available.</p>'}`);
 }
 
 async function loadFigure(containerId, figureId, altText, token) {
@@ -778,11 +775,7 @@ async function render(options = {}) {
     view.innerHTML = html;
     wireViewControls();
     wireVizPanels(view);
-    if (page === 'demo') {
-      await loadFigure('demo-samples', 'art_samples', 'Recorded MNIST adversarial sample grid', token);
-    } else if (page === 'datasets' && selectedDataset === 'cicids2017') {
-      await loadFigure('eda-figure-primary', 'data_cicids_inf_nan', 'CIC-IDS-2017 missing and nonfinite values', token);
-    } else if (page === 'methodology') {
+    if (page === 'methodology') {
       hydrateMethodologyDocument();
     }
     if (token !== generation) return;

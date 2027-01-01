@@ -26,13 +26,13 @@ const journey=require('./dashboard/web/journey.js');
 const locale=require('./dashboard/web/locale.js');
 const html=ui.renderReport(data.report);
 assert.ok(html.includes('Surrogate white-box') && html.includes('Black-box transfer'));
-assert.ok(html.includes(data.report.identity.transfer_source.model_sha256));
+assert.ok(html.includes('Surrogate-to-target transfer path'));
 assert.ok(html.includes('tabindex="0"'));
 const legacyHtml=ui.renderReport(data.legacy);
 assert.ok(legacyHtml.includes('Transfer results pending'));
 assert.ok(!legacyHtml.includes('<img'));
 const hostile=structuredClone(data.report);
-hostile.identity.transfer_source.model_sha256='<img src=x onerror=alert(1)>';
+hostile.identity.transfer_source.model_version='<img src=x onerror=alert(1)>';
 assert.ok(!ui.renderReport(hostile).includes('<img'));
 const mapped=ui.renderMappings(data.context,'ar');
 assert.ok(mapped.includes(data.context.mappings[1].rationale_ar));
@@ -44,9 +44,9 @@ assert.equal(ui.ratio({numerator:0,denominator:0,rate:null}),'0/0 · Pending / u
 const rows=journey.journeyRows(data.report);
 const row=rows.find(r=>r.evidence_mode==='transfer');
 const story=journey.renderCase(data.report,row,row.examples[0]);
-assert.ok(story.includes('Source and target decisions'));
+assert.ok(story.includes('Black-box transfer'));
 assert.ok(story.includes('Feature-space only'));
-assert.ok(story.includes('not established'));
+assert.ok(story.includes('Recorded classification case'));
 assert.equal(journey.cases(data.report).length,
  data.report.results.reduce((n,r)=>n+r.examples.length+r.transfer.examples.length,0));
 """,
@@ -91,7 +91,7 @@ const data=JSON.parse(fs.readFileSync(0,'utf8'));
    assert.ok(!elements['transfer-content'].innerHTML.includes('<img'));
   } else {
    assert.ok(elements['transfer-content'].innerHTML.includes('Transfer results pending'));
-   assert.ok(elements['transfer-state'].textContent.includes('not all reports'));
+   assert.equal(elements['transfer-state'].hidden,true);
   }
   if(mode==='context-offline')assert.ok(elements['transfer-mappings'].innerHTML.includes('unavailable'));
   assert.equal(typeof elements['transfer-refresh'].onclick,'function');
