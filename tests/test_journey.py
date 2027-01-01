@@ -412,7 +412,7 @@ for(const {row,example} of ui.cases(report)) {
   assert.ok(arabic.includes('قرار'));
 }
 const release=require(process.argv[4]);
-assert.equal(release.version,'0.8.0'); assert.equal(release.sprint,'08');
+assert.equal(release.version,'1.0.0'); assert.equal(release.sprint,'16');
 """
     run_node(
         script,

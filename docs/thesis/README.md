@@ -3,7 +3,7 @@
 **Institution:** Pharos University in Alexandria · **Academic Year:** 2026–2027
 **Team:** 9 members — AI Engineer (AI, 1), Data Scientist / Second ML Engineer (DS, 1), Computer Science (CS, 2), Security (SS, 5: SS-A Malware 2, SS-B Network 2, SS-C Threat Analysis & Documentation Lead 1)
 **Milestone:** M6 — Sprint 15 Thesis Draft (`candidate_exploratory`, post-M5 Feature Freeze at `c54ceb4`)
-**Active Release Context:** Codebase includes Sprint 14 Feature Freeze (`fee4ecc`), post-Sprint-14 integrity/provenance hardening (`7f26982`), and dead-code/legacy-Streamlit isolation (`c54ceb4`). Note: `dashboard/web/release.js` remains at `v0.8.0` · Sprint 08 pending Sprint 16 release tagging.
+**Active Release Context:** Final release identifier **`v1.0.0 · Sprint 16`** (`dashboard/web/release.js`), built on Sprint 14 Feature Freeze (`fee4ecc`), post-Sprint-14 integrity/provenance hardening (`7f26982`), dead-code/legacy-Streamlit isolation (`c54ceb4`), and Sprint 15 thesis/demo integration (`88a82c0`). See [`sprint16_handover.md`](../sprint16_handover.md) and [`model_cards/`](../model_cards/baseline_candidate.md).
 
 > **Research Integrity & Gate Notice (Applies to All Chapters)**
 >

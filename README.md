@@ -19,7 +19,7 @@ make dashboard
 ```
 
 Use `PY=python3.12` if that is your installed version. Open
-<http://localhost:8501/dashboard/> and look for **v0.8.0 · Sprint 08**.
+<http://localhost:8501/dashboard/> and look for **v1.0.0 · Sprint 16**.
 Recorded results are included in the checkout and require no datasets,
 model weights, or token. For Windows, Docker, and platform requirements,
 see the [development guide](docs/development.md).

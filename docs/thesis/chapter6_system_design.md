@@ -52,7 +52,7 @@ Post-Sprint-14 commit `7f26982` addressed three subtle operational correctness r
 `dashboard/web/` serves an accessible, framework-free UI in **English and Egyptian Arabic (RTL)** (`locale.js`), covering the Phase 1 journey (`index.html`), educational training demo (`training-demo.html`), attack explorer (`attacks.html`), transfer & realism view (`transfer.html`), defense pipeline/ablation/latency view (`defenses.html`), and research/upload/history/detect view (`research.html`).
 - **Strict CSP:** `script-src 'self'`, zero inline scripts/styles, `frame-ancestors 'none'`, HTML escaping (`esc()`), DOM-only Markdown rendering restricting links to `https://github.com`, and `?v=<hash>` cache-busting on local static assets.
 - **Legacy isolation (commit `c54ceb4`):** The archived Streamlit reference (`dashboard/app.py`) was separated out of runtime `requirements.txt` into `requirements-legacy.txt` (`streamlit==1.66.1`), alongside dead CSS/code cleanup and shared test fixtures (`tests/data_fixtures.py`, `tests/ui_fixtures.py`).
-- **UI release note:** `dashboard/web/release.js` remains pinned at `v0.8.0 · Sprint 08` pending Sprint 16 final release tagging.
+- **UI release note:** `dashboard/web/release.js` publishes **`v1.0.0 · Sprint 16`** (`Final Release`) across every dashboard page.
 
 ![Dashboard overview in Arabic RTL](../figures/dashboard/overview-arabic-rtl.png)
 

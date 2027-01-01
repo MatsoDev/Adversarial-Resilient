@@ -35,6 +35,7 @@
 | 13 · Backend & export polish | [Report](sprint13_report.md) · [Latency JSON](results/sprint13_inference_latency.json) |
 | 14 · M5 Feature freeze | [Report](sprint14_report.md) · [Final threat analysis](security/final_threat_analysis.md) |
 | 15 · M6 Thesis, slides & demo | [Report](sprint15_report.md) · [8-chapter thesis](thesis/README.md) · [Slides outline (~20)](presentation/slides_outline.md) · [10-min demo script](presentation/demo_script_10min.md) · [Operator guide](operator_guide.md) |
+| 16 · M7 Final release & handover | [Handover checklist](sprint16_handover.md) · [Baseline model card](model_cards/baseline_candidate.md) · [Hardened pipeline model card](model_cards/hardened_pipeline_v1.md) · [How to reproduce](how_to_reproduce.md) · [Defense rehearsal & Q&A guide](presentation/defense_qa_guide.md) |
 
 Use the [threat model v1.0](threat_model_v1.0.md) (superseding the historical
 [Sprint 1 draft v0.1](threat_model_v0.1.md)),
