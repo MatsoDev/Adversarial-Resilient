@@ -110,12 +110,62 @@
 </div>
 <div class="button-row">
 <button id="prediction-submit" type="button" class="primary-action" disabled>Predict features</button>
+<button id="detect-submit" type="button">Check adversarial detector</button>
 </div>
 <pre id="prediction-result" data-ui-copy role="status">Load a verified frozen baseline first.</pre>
 <div id="prediction-summary" hidden></div>
+<div class="detect-controls">
+<h3>Standalone adversarial detector (/detect)</h3>
+<p class="field-help">Runs independently of the frozen baseline gate. Unavailable detector bundles always report unavailable and null (never clean). An adversarial alert does not prove malware.</p>
+<div class="history-filters">
+<div class="field">
+<label for="detect-preprocessing-id">Preprocessing SHA-256</label>
+<input id="detect-preprocessing-id" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="64-character lowercase hex">
+</div>
+<div class="field">
+<label for="detect-schema-id">Feature schema SHA-256</label>
+<input id="detect-schema-id" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="64-character lowercase hex">
+</div>
+</div>
+<pre id="detect-result" data-ui-copy role="status"></pre>
+<div id="detect-summary" hidden></div>
+</div>
+<div class="history-controls">
+<h3>Saved batch history and exports</h3>
+<div class="history-filters">
+<div class="field">
+<label for="history-filter-model">Filter by model version</label>
+<input id="history-filter-model" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="All models">
+</div>
+<div class="field">
+<label for="history-filter-detector">Filter by detector flag</label>
+<select id="history-filter-detector">
+<option value="">All detector states</option>
+<option value="true">Flagged (alert)</option>
+<option value="false">Not flagged</option>
+</select>
+</div>
+<div class="field">
+<label for="history-limit">Rows per page</label>
+<select id="history-limit">
+<option value="">Default (100)</option>
+<option value="10">10</option>
+<option value="25">25</option>
+<option value="50">50</option>
+<option value="100">100</option>
+</select>
+</div>
+</div>
 <div class="button-row history-actions">
 <button id="history-load" type="button">Load batch history</button>
 <button id="history-export" type="button">Export history CSV</button>
+<button id="history-export-pdf" type="button">Export history PDF</button>
+</div>
+<div class="button-row history-pager">
+<button id="history-prev" type="button" disabled>Previous page</button>
+<button id="history-next" type="button" disabled>Next page</button>
+<span id="history-page-info" class="kicker" role="status" aria-live="polite"></span>
+</div>
 </div>
 <pre id="history-result" data-ui-copy role="status"></pre>
 <div id="history-summary" hidden></div>

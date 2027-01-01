@@ -35,6 +35,7 @@ filesystem paths.
 | `GET` | `/v1/status` | Live artifact-driven research-maturity flags and summary strip text |
 | `GET` | `/v1/attacks` | Validated completed attack experiments; pending state without reports; never executes attacks |
 | `GET` | `/v1/defenses` | Validated Phase 2 defense reports (`docs/results/defense_sprint*.json`); pending state when empty |
+| `GET` | `/v1/latency` | Committed Sprint 13 TorchScript parity and CPU inference latency benchmark report (`candidate_exploratory`); 503 when missing/invalid |
 | `GET` | `/v1/transfers` | Same bounded envelope, filtered to validated transfer-bearing reports; pending without measurements |
 | `GET` | `/v1/threat-context` | Version-pinned SS-C reviewed mappings, four realism statuses and optional/domain/lab status; problem-space validity remains unestablished |
 | `GET` | `/v1/demo` | MNIST report, `dataset: "MNIST"`, `purpose: "tooling_demo"` |
@@ -45,8 +46,8 @@ filesystem paths.
 | `POST` | `/predict` | Token-protected bounded feature inference; contract below |
 | `POST` | `/detect` | Token-protected standalone sanitizer + adversarial detector check; returns `detector_status: "unavailable"` and `detector_alert: null` when bundles are absent/invalid (never `"clean"` or `false`) |
 | `POST` | `/upload` | Token-protected bounded feature inference that also persists batch results in local SQLite |
-| `GET` | `/history` | Token-protected listing of up to 100 saved prediction batches (newest first) |
-| `GET` | `/report` | Token-protected `text/csv` download of saved prediction history (one row per prediction) |
+| `GET` | `/history` | Token-protected listing of up to 100 saved prediction batches (newest first). With no query params returns exact `{"batches": [...]}`; with optional `limit` (1–100), `offset` (>=0), `model_version`, or `detector_flag` returns `{batches, total, limit, offset}` |
+| `GET` | `/report` | Token-protected download of saved prediction history; defaults to `?format=csv` (`text/csv`, `prediction-history.csv`). `?format=pdf` returns a pure-Python stdlib `%PDF-1.4` binary (`application/pdf`, `prediction_report.pdf`); invalid formats return 422 |
 
 Generated Swagger UI (`/docs`), ReDoc (`/redoc`) and `/openapi.json` are enabled
 unless `API_DOCS_ENABLED=false`. OpenAPI declares the `HTTPBearer` security
@@ -67,7 +68,7 @@ Allowlisted IDs are defined in
 - Datasets: `ember2018`, `cicids2017`.
 - Reports: `ember2018`, `cicids2017`, `eda`, `threat-model`, `feasibility`,
   `sprint1`, `sprint2`, `sprint4`, `sprint6`, `sprint6-mappings`, `phase1`,
-  `phase2-protocol`, `sprint9`, `sprint10`, `sprint11`, `ember-literature`, `cicids-literature`.
+  `phase2-protocol`, `sprint9`, `sprint10`, `sprint11`, `sprint12`, `sprint13`, `comparison-v1`, `ember-literature`, `cicids-literature`.
 - Figures: `art_accuracy_vs_eps`, `art_samples`, `data_ember_appeared_by_label`,
   `data_ember_feature_groups`, `data_ember_label_counts`, `data_cicids_class_counts`,
   `data_cicids_feature_histograms`, `data_cicids_inf_nan`, `data_cicids_per_file`,

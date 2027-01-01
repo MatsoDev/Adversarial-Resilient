@@ -687,9 +687,67 @@
     return banner + kpis + protocolPanel + pipelinePanel + ablationPanel + cleanPanel + sanitizerDetectorPanel + ensemblePanel + distillationPanel + attackPanel + stressPanel + figurePanel + trainingPanel;
   }
 
+  function renderLatencyReport(data) {
+    if (!data || typeof data !== 'object' || !data.models || typeof data.models !== 'object') {
+      return '';
+    }
+    const env = data.environment || {};
+    const onnx = data.onnx_export || {};
+    const proto = data.protocol || {};
+    const batchSizes = Array.isArray(proto.batch_sizes) ? proto.batch_sizes : [1, 8, 32];
+    const rows = [];
+    for (const [name, info] of Object.entries(data.models)) {
+      if (!info || info.status !== 'benchmarked') {
+        rows.push(`<tr><td dir="ltr">${esc(name)}</td><td colspan="6">Unavailable (${esc(info?.reason || 'missing bundle')})</td></tr>`);
+        continue;
+      }
+      const eager = info.latency_ms?.eager_pytorch || {};
+      const ts = info.latency_ms?.torchscript || {};
+      for (const bs of batchSizes) {
+        const key = String(bs);
+        const e = eager[key] || {};
+        const t = ts[key] || {};
+        rows.push(`<tr>
+          <td><strong dir="ltr">${esc(name)}</strong><br><span class="meta">${esc(info.model_version)} · ${esc(info.evidence_stage)}</span></td>
+          <td dir="ltr">${esc(bs)}</td>
+          <td dir="ltr">${esc(num(e.p50_ms, 3))} / ${esc(num(e.p95_ms, 3))} / ${esc(num(e.p99_ms, 3))}</td>
+          <td dir="ltr">${esc(num(t.p50_ms, 3))} / ${esc(num(t.p95_ms, 3))} / ${esc(num(t.p99_ms, 3))}</td>
+          <td dir="ltr">${esc(num(t.throughput_rows_per_sec, 1))}</td>
+          <td dir="ltr">${esc(info.max_abs_logit_diff ?? '—')} / ${esc(info.max_abs_prob_diff ?? '—')}</td>
+          <td>${info.parity_passed ? 'Passed' : 'Failed'}</td>
+        </tr>`);
+      }
+    }
+    const onnxLabel = onnx.status === 'skipped_missing_dependency'
+      ? 'Skipped (onnx not installed)'
+      : esc(onnx.status || 'unavailable');
+    return `<section class="panel" id="defense-latency-section">
+      <h2>Measured CPU inference latency and TorchScript export</h2>
+      <p class="kicker">${esc(data.m1_status || 'Candidate / exploratory benchmarks only.')} Environment: <span dir="ltr">${esc(env.device || 'cpu')} · PyTorch ${esc(env.torch_version || '—')} · ${esc(env.torch_num_threads ?? '—')} threads · warmup=${esc(proto.warmup ?? '—')} · iterations=${esc(proto.iterations ?? '—')}</span>. ONNX export: <strong>${onnxLabel}</strong>.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="CPU inference latency benchmark table">
+        <table>
+          <caption>Eager PyTorch vs TorchScript forward-pass latency (p50 / p95 / p99 ms) and numerical parity</caption>
+          <thead>
+            <tr>
+              <th scope="col">Model bundle</th>
+              <th scope="col">Batch</th>
+              <th scope="col">Eager p50/p95/p99 (ms)</th>
+              <th scope="col">TorchScript p50/p95/p99 (ms)</th>
+              <th scope="col">TS throughput (rows/s)</th>
+              <th scope="col">Max |Δ logit| / |Δ prob|</th>
+              <th scope="col">Parity</th>
+            </tr>
+          </thead>
+          <tbody>${rows.join('') || '<tr><td colspan="7">No latency measurements available.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>`;
+  }
+
   if (typeof module !== 'undefined') {
     module.exports = {
       renderDefenseReport,
+      renderLatencyReport,
       renderPipelineSection,
       renderAblationSection,
       renderEnsembleSection,
@@ -805,7 +863,19 @@
     }
   }
 
-  get('defense-refresh').onclick = load;
+  async function loadLatency() {
+    const target = get('defense-latency-panel');
+    if (!target) return;
+    try {
+      const payload = await shared.fetchJson('/v1/latency', {timeoutMs: 8000});
+      target.innerHTML = renderLatencyReport(payload);
+    } catch (_) {
+      target.innerHTML = '<section class="panel"><h2>Measured CPU inference latency and TorchScript export</h2><p class="kicker">Latency benchmark artifact is unavailable.</p></section>';
+    }
+  }
+
+  get('defense-refresh').onclick = () => { load(); loadLatency(); };
   get('defense-snapshot').onchange = render;
   load();
+  loadLatency();
 })();

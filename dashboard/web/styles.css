@@ -602,7 +602,11 @@ footer {
 /* Feature prediction */
 .prediction-panel { padding: var(--space-5); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-surface); }
 .prediction-panel .field > label { color: var(--text-primary); }
+.detect-controls, .history-controls { margin-block-start: var(--space-4); padding-block-start: var(--space-3); border-block-start: 1px solid var(--border-subtle); }
+.history-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-3); }
+.history-filters .field { margin-block: var(--space-1); }
 .history-actions { margin-block-start: var(--space-2); }
+.history-pager { margin-block: var(--space-1) var(--space-2); }
 
 /* Responsive layout and motion preferences */
 @media (max-width: 1000px) {

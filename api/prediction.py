@@ -18,12 +18,17 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request, Security
+from fastapi import APIRouter, HTTPException, Query, Request, Security
 from fastapi.responses import Response
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, ConfigDict, FailFast, Field, StrictFloat, StrictInt
 from src.config import FROZEN_BASELINE_DIR, PREDICTION_HISTORY_PATH, SPRINT11_MODELS_DIR
-from src.evaluation.prediction_history import PredictionHistory
+from src.evaluation.pdf_report import (
+    CSV_HEADERS,
+    build_prediction_report_pdf,
+    history_report_rows,
+)
+from src.evaluation.prediction_history import HISTORY_LIMIT, PredictionHistory
 from starlette.concurrency import run_in_threadpool
 
 logger = logging.getLogger(__name__)
@@ -129,6 +134,12 @@ class BaselineMetadataResponse(BaseModel):
 
 class HistoryListResponse(BaseModel):
     batches: list[UploadBatchResponse]
+
+
+class HistoryPageResponse(HistoryListResponse):
+    total: int
+    limit: int
+    offset: int
 
 
 def _parse_prediction_body(raw: bytes) -> PredictionInput:
@@ -465,46 +476,50 @@ def prediction_router(
 
     @router.get(
         "/history",
-        response_model=HistoryListResponse,
+        response_model=HistoryListResponse | HistoryPageResponse,
         dependencies=[Security(_bearer_scheme)],
     )
-    def list_history(request: Request):
+    def list_history(
+        request: Request,
+        limit: Annotated[int | None, Query(ge=1, le=HISTORY_LIMIT)] = None,
+        offset: Annotated[int | None, Query(ge=0)] = None,
+        model_version: Annotated[str | None, Query(min_length=1, max_length=64)] = None,
+        detector_flag: Annotated[bool | None, Query()] = None,
+    ):
         authorize(request)
-        return {"batches": history_call(history.list)}
-
-    @router.get("/report", dependencies=[Security(_bearer_scheme)])
-    def report(request: Request):
-        authorize(request)
-        output = io.StringIO(newline="")
-        writer = csv.writer(output)
-        fields = (
-            "batch_id",
-            "recorded_at",
-            "representation",
-            "model_version",
-            "preprocessing_id",
-            "feature_schema_sha256",
-            "threshold",
-        )
-        writer.writerow(
-            tuple(
-                _csv_safe(value) for value in (*fields, "row", "label", "score", "detector_status")
+        if limit is None and offset is None and model_version is None and detector_flag is None:
+            return HistoryListResponse(batches=history_call(history.list))
+        eff_limit = HISTORY_LIMIT if limit is None else limit
+        eff_offset = 0 if offset is None else offset
+        batches, total = history_call(
+            lambda: history.query(
+                limit=eff_limit,
+                offset=eff_offset,
+                model_version=model_version,
+                detector_flag=detector_flag,
             )
         )
-        for batch in history_call(history.list):
-            for index, prediction in enumerate(batch["predictions"], 1):
-                writer.writerow(
-                    tuple(
-                        _csv_safe(value)
-                        for value in (
-                            *(batch[field] for field in fields),
-                            index,
-                            prediction["label"],
-                            prediction["score"],
-                            "unavailable",
-                        )
-                    )
-                )
+        return HistoryPageResponse(batches=batches, total=total, limit=eff_limit, offset=eff_offset)
+
+    @router.get("/report", dependencies=[Security(_bearer_scheme)])
+    def report(
+        request: Request,
+        report_format: Annotated[Literal["csv", "pdf"], Query(alias="format")] = "csv",
+    ):
+        authorize(request)
+        batches = history_call(history.list)
+        if report_format == "pdf":
+            pdf_bytes = build_prediction_report_pdf(batches)
+            return Response(
+                pdf_bytes,
+                media_type="application/pdf",
+                headers={"Content-Disposition": 'attachment; filename="prediction_report.pdf"'},
+            )
+        output = io.StringIO(newline="")
+        writer = csv.writer(output)
+        writer.writerow(tuple(_csv_safe(value) for value in CSV_HEADERS))
+        for row in history_report_rows(batches):
+            writer.writerow(tuple(_csv_safe(value) for value in row))
         return Response(
             output.getvalue(),
             media_type="text/csv",
