@@ -37,7 +37,15 @@ from src.data.preprocessing import (
 from src.evaluation.binary import binary_metrics, threshold_at_tpr
 from src.models.frozen import BUNDLE_FILES, PREPROCESSING, FrozenBaseline, make_model
 from src.models.sampling import index_hash, validation_partitions
-from src.models.tuning import _iter_minibatches, fit_temperature, logits_for, probability_metrics
+from src.models.tuning import (
+    _iter_minibatches,
+    _iter_preloaded_minibatches,
+    _logits_for_tensor,
+    fit_temperature,
+    logits_for,
+    preload_scaled,
+    probability_metrics,
+)
 from src.utils.provenance import resolve_device, runtime_provenance
 from src.utils.seed import set_seed
 from torch import nn
@@ -69,6 +77,7 @@ def train_surrogate(
     grad_clip: float | None = 1.0,
     patience: int = 5,
     device: str = "cpu",
+    preload: str = "none",
     threads: int = 2,
     log_mlflow: bool = True,
     tracking_uri: str | None = None,
@@ -88,6 +97,10 @@ def train_surrogate(
     if grad_clip is not None and (not np.isfinite(grad_clip) or grad_clip <= 0):
         raise ValueError("grad_clip must be positive and finite")
     resolved_device = resolve_device(device)
+    if preload not in {"none", "ram", "cuda"}:
+        raise ValueError("preload must be none, ram, or cuda")
+    if preload == "cuda" and resolved_device != "cuda":
+        raise ValueError("preload='cuda' requires device='cuda'")
     if resolved_device == "cuda":
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
         torch.backends.cuda.matmul.allow_tf32 = False
@@ -160,7 +173,13 @@ def train_surrogate(
     )
     generator = torch.Generator().manual_seed(init_seed)
     drop_last = len(train_indices) % batch_size == 1
-    pin_memory = resolved_device == "cuda"
+    preloaded_train = preload_scaled(
+        train.X, train.y, train_indices, target.mean, target.scale, preload=preload
+    )
+    preloaded_selection = preload_scaled(
+        val.X, val.y, selection, target.mean, target.scale, preload=preload
+    )
+    pin_memory = resolved_device == "cuda" and preloaded_train is None
 
     output_dir.mkdir(parents=True, exist_ok=False)
     best_loss, best_state, best_epoch = float("inf"), None, None
@@ -169,17 +188,24 @@ def train_surrogate(
     for epoch in range(epochs):
         model.train()
         total_loss, total_count = 0.0, 0
-        for batch, labels_t in _iter_minibatches(
-            train.X,
-            train.y,
-            train_indices,
-            target.mean,
-            target.scale,
-            batch_size,
-            generator,
-            drop_last=drop_last,
-            pin_memory=pin_memory,
-        ):
+        batches = (
+            _iter_preloaded_minibatches(
+                preloaded_train[0], preloaded_train[1], batch_size, generator, drop_last=drop_last
+            )
+            if preloaded_train is not None
+            else _iter_minibatches(
+                train.X,
+                train.y,
+                train_indices,
+                target.mean,
+                target.scale,
+                batch_size,
+                generator,
+                drop_last=drop_last,
+                pin_memory=pin_memory,
+            )
+        )
+        for batch, labels_t in batches:
             batch, labels_t = batch.to(resolved_device), labels_t.to(resolved_device)
             optimizer.zero_grad()
             loss = nn.functional.binary_cross_entropy_with_logits(model(batch), labels_t)
@@ -193,7 +219,11 @@ def train_surrogate(
             total_count += len(labels_t)
         if scheduler is not None:
             scheduler.step()
-        val_logits = logits_for(model, val.X, selection, target.mean, target.scale)
+        val_logits = (
+            _logits_for_tensor(model, preloaded_selection[0])
+            if preloaded_selection is not None
+            else logits_for(model, val.X, selection, target.mean, target.scale)
+        )
         val_nll = float(
             np.mean(np.logaddexp(0, val_logits) - val_y_sel(val.y, selection) * val_logits)
         )
@@ -365,6 +395,12 @@ def main(argv=None) -> int:
     parser.add_argument("--grad-clip", type=float, default=1.0)
     parser.add_argument("--patience", type=int, default=5)
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument(
+        "--preload",
+        choices=["none", "ram", "cuda"],
+        default="none",
+        help="Scale train/selection once into CPU RAM or CUDA VRAM for faster multi-epoch runs",
+    )
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--no-mlflow", action="store_true")
     parser.add_argument("--tracking-uri")
@@ -388,6 +424,7 @@ def main(argv=None) -> int:
             grad_clip=args.grad_clip if args.grad_clip > 0 else None,
             patience=args.patience,
             device=args.device,
+            preload=args.preload,
             threads=args.threads,
             log_mlflow=not args.no_mlflow,
             tracking_uri=args.tracking_uri,

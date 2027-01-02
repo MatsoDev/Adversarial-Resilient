@@ -146,8 +146,68 @@ def logits_for(model, X, indices, mean, scale):
     return result
 
 
+def preload_scaled(X, y, indices, mean, scale, *, preload: str = "none"):
+    """Optionally scale ``X[indices]`` once into CPU RAM or CUDA float32 tensors."""
+    if preload not in {"none", "ram", "cuda"}:
+        raise ValueError("preload must be none, ram, or cuda")
+    if preload == "none":
+        return None
+    if preload == "cuda":
+        resolve_device("cuda")
+    target = torch.device("cuda" if preload == "cuda" else "cpu")
+    scaled = np.empty((len(indices), X.shape[1]), dtype=np.float32)
+    for start in range(0, len(indices), 1024):
+        stop = min(start + 1024, len(indices))
+        scaled[start:stop] = transform(X[indices[start:stop]], mean, scale)
+    labels = np.asarray(y[indices], dtype=np.float32)
+    return torch.from_numpy(scaled).to(target), torch.from_numpy(labels).to(target)
+
+
+def _iter_preloaded_minibatches(
+    X_tensor: torch.Tensor,
+    y_tensor: torch.Tensor,
+    batch_size: int,
+    generator: torch.Generator,
+    *,
+    drop_last: bool = False,
+):
+    order = torch.randperm(len(X_tensor), generator=generator).to(X_tensor.device)
+    limit = len(order) - (len(order) % batch_size if drop_last else 0)
+    for start in range(0, limit, batch_size):
+        idx = order[start : start + batch_size]
+        yield X_tensor[idx], y_tensor[idx]
+
+
+def _logits_for_tensor(model, X_tensor: torch.Tensor):
+    model.eval()
+    device = next(model.parameters()).device
+    values = []
+    with torch.inference_mode():
+        for start in range(0, len(X_tensor), 1024):
+            batch = X_tensor[start : start + 1024].to(device)
+            values.append(model(batch).cpu().numpy())
+    result = np.concatenate(values)
+    if not np.isfinite(result).all():
+        raise ValueError("Nonfinite logits")
+    return result
+
+
 def _fit(
-    X, y, train_indices, val_X, val_y, selection, mean, scale, trial, seed, threads=1, device="cpu"
+    X,
+    y,
+    train_indices,
+    val_X,
+    val_y,
+    selection,
+    mean,
+    scale,
+    trial,
+    seed,
+    threads=1,
+    device="cpu",
+    *,
+    preloaded_train=None,
+    preloaded_selection=None,
 ):
     set_seed(seed)
     # set_seed establishes a conservative one-thread default; honor the
@@ -165,23 +225,34 @@ def _fit(
     )
     generator = torch.Generator().manual_seed(seed)
     drop_last = len(train_indices) % trial.batch_size == 1
-    pin_memory = device == "cuda"
+    pin_memory = device == "cuda" and preloaded_train is None
     best_loss, best_state, best_epoch = float("inf"), None, None
     history = []
     for epoch in range(trial.epochs):
         model.train()
         total, count = 0.0, 0
-        for batch, labels in _iter_minibatches(
-            X,
-            y,
-            train_indices,
-            mean,
-            scale,
-            trial.batch_size,
-            generator,
-            drop_last=drop_last,
-            pin_memory=pin_memory,
-        ):
+        batches = (
+            _iter_preloaded_minibatches(
+                preloaded_train[0],
+                preloaded_train[1],
+                trial.batch_size,
+                generator,
+                drop_last=drop_last,
+            )
+            if preloaded_train is not None
+            else _iter_minibatches(
+                X,
+                y,
+                train_indices,
+                mean,
+                scale,
+                trial.batch_size,
+                generator,
+                drop_last=drop_last,
+                pin_memory=pin_memory,
+            )
+        )
+        for batch, labels in batches:
             batch, labels = batch.to(device), labels.to(device)
             optimizer.zero_grad()
             loss = nn.functional.binary_cross_entropy_with_logits(model(batch), labels)
@@ -195,9 +266,21 @@ def _fit(
             count += len(labels)
         if scheduler is not None:
             scheduler.step()
-        logits = logits_for(model, val_X, selection, mean, scale)
+        logits = (
+            _logits_for_tensor(model, preloaded_selection[0])
+            if preloaded_selection is not None
+            else logits_for(model, val_X, selection, mean, scale)
+        )
         val_loss = float(np.mean(np.logaddexp(0, logits) - val_y[selection] * logits))
-        history.append({"epoch": epoch + 1, "train_loss": total / count, "selection_nll": val_loss})
+        val_acc = float(np.mean((logits >= 0) == val_y[selection]))
+        history.append(
+            {
+                "epoch": epoch + 1,
+                "train_loss": total / count,
+                "selection_nll": val_loss,
+                "selection_accuracy": val_acc,
+            }
+        )
         logger.info("%s epoch %s selection NLL %.5f", trial.architecture, epoch + 1, val_loss)
         if val_loss < best_loss:
             best_loss, best_state, best_epoch = (
@@ -224,6 +307,7 @@ def tune_baseline(
     tracking_uri: str | None = None,
     device: str = "cpu",
     allow_test: bool = True,
+    preload: str = "none",
 ) -> dict:
     """Write a new immutable experiment directory. Test is never used for model choice.
 
@@ -231,12 +315,18 @@ def tune_baseline(
     93% on validation also stop before test. Setting ``allow_test=False`` keeps
     qualifying candidates locked at ``qualified_validation_pending_test`` so
     multiple model families can be compared on validation before a single-shot
-    official test evaluation. A final test miss blocks M1; do not retune on
-    that test result. No existing experiment can be overwritten.
+    official test evaluation. Setting ``preload`` to ``"ram"`` or ``"cuda"``
+    scales train/selection arrays once for high-RAM or GPU hosts. A final test
+    miss blocks M1; do not retune on that test result. No existing experiment
+    can be overwritten.
     """
     run_started = time.perf_counter()
     trials = default_trials() if trials is None else trials
     resolve_device(device)
+    if preload not in {"none", "ram", "cuda"}:
+        raise ValueError("preload must be none, ram, or cuda")
+    if preload == "cuda" and device != "cuda":
+        raise ValueError("preload='cuda' requires device='cuda'")
     if device == "cuda":
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
         torch.backends.cuda.matmul.allow_tf32 = False
@@ -293,6 +383,12 @@ def tune_baseline(
         scaler.partial_fit(np.sign(raw) * np.log1p(np.abs(raw)))
     output_dir.mkdir(parents=True, exist_ok=False)
     torch.set_num_threads(threads)
+    preloaded_train = preload_scaled(
+        train.X, train.y, train_indices, scaler.mean_, scaler.scale_, preload=preload
+    )
+    preloaded_selection = preload_scaled(
+        val.X, val.y, selection, scaler.mean_, scaler.scale_, preload=preload
+    )
     records, best_model, best_loss, selected = [], None, float("inf"), None
     selected_epoch, selected_trial = None, None
     for trial_index, trial in enumerate(trials):
@@ -310,8 +406,14 @@ def tune_baseline(
             seed,
             threads,
             device,
+            preloaded_train=preloaded_train,
+            preloaded_selection=preloaded_selection,
         )
-        logits = logits_for(model, val.X, selection, scaler.mean_, scaler.scale_)
+        logits = (
+            _logits_for_tensor(model, preloaded_selection[0])
+            if preloaded_selection is not None
+            else logits_for(model, val.X, selection, scaler.mean_, scaler.scale_)
+        )
         records.append(
             {
                 "config": asdict(trial),

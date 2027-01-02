@@ -35,6 +35,12 @@ def main(argv=None):
         "--trials-json", type=Path, help="Predeclared list of Trial configuration objects"
     )
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument(
+        "--preload",
+        choices=["none", "ram", "cuda"],
+        default="none",
+        help="Scale train/selection once into CPU RAM or CUDA VRAM for faster multi-epoch sweeps",
+    )
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--no-mlflow", action="store_true")
     parser.add_argument("--tracking-uri")
@@ -66,6 +72,7 @@ def main(argv=None):
             tracking_uri=args.tracking_uri,
             device=args.device,
             allow_test=not args.skip_test,
+            preload=args.preload,
         )
     except (OSError, ValueError, KeyError, TypeError) as error:
         logging.error("Sprint 4 run failed: %s", error)

@@ -274,3 +274,40 @@ def test_colab_setup_initializes_drive_dirs_and_writes_json(tmp_path):
     assert all(payload["drive"]["subdirs"].values())
     assert set(colab_setup.DRIVE_SUBDIRS) == set(payload["drive"]["subdirs"])
     assert "numpy_lt_2" in payload and "cuda_available" in payload
+
+
+def test_preload_ram_matches_streaming_and_validates_args(ember, tmp_path):
+    trial = (Trial(hidden=(8,), epochs=2, batch_size=16),)
+    stream = tune_baseline(
+        ember, tmp_path / "stream", trials=trial, log_mlflow=False, preload="none"
+    )
+    ram = tune_baseline(ember, tmp_path / "ram", trials=trial, log_mlflow=False, preload="ram")
+    assert stream["trials"][0]["history"] == ram["trials"][0]["history"]
+    assert "selection_accuracy" in ram["trials"][0]["history"][0]
+    assert stream["validation_metrics"] == ram["validation_metrics"]
+    with pytest.raises(ValueError, match="preload"):
+        tune_baseline(ember, tmp_path / "bad", trials=trial, log_mlflow=False, preload="disk")
+    with pytest.raises(ValueError, match="device='cuda'"):
+        tune_baseline(ember, tmp_path / "bad2", trials=trial, log_mlflow=False, preload="cuda")
+
+    surrogate_dir = tmp_path / "surrogate_ram"
+    rc = train_ember_surrogate.main(
+        [
+            "--data-dir",
+            str(ember),
+            "--target-bundle",
+            str(tmp_path / "stream"),
+            "--output-dir",
+            str(surrogate_dir),
+            "--architecture",
+            "cnn",
+            "--epochs",
+            "2",
+            "--batch-size",
+            "16",
+            "--preload",
+            "ram",
+            "--no-mlflow",
+        ]
+    )
+    assert rc == 0
