@@ -1,0 +1,111 @@
+{
+  "checkpoint_sha256": "db98b6af80ee2a223ba4bc254292e4d9289d5cb1a3845dcfcf4ce145c68c6d71",
+  "dataset": "ember2018",
+  "generated_at": "2027-01-02T02:32:51.620456+00:00",
+  "manifest_sha256": "53643be4950cab02d5230a227dfde4d809d0438c69c9a16811d0a30edc01d84f",
+  "model_family": "lightgbm",
+  "note": "Single-shot official 200,000-row test evaluation of the validation-locked LightGBM checkpoint (no retraining).",
+  "operating_threshold": 0.2510331025898802,
+  "runtime": {
+    "code_revision": "f30cf7444f22a08bf43c3e52ad1aa811dfe727e8",
+    "cuda_version": "13.0",
+    "device": "cpu",
+    "gpu_name": "CPU",
+    "numpy_version": "2.4.6",
+    "python_version": "3.13.18",
+    "sklearn_version": "1.6.1",
+    "threads": 4,
+    "torch_version": "2.14.1+cu130",
+    "wall_time_seconds": 14.562559732999944
+  },
+  "schema_version": 1,
+  "selected_config": {
+    "colsample_bytree": 0.7,
+    "learning_rate": 0.03,
+    "n_estimators": 1500,
+    "num_leaves": 255,
+    "subsample": 0.8
+  },
+  "source_validation_report": "ember_m1_gbdt_v1.json",
+  "status": "passed_test_gate",
+  "temperature": 1.3794754927560493,
+  "test_evaluated": true,
+  "test_inference_ms_per_row": 0.07281279866499972,
+  "test_metrics": {
+    "accuracy": 0.968565,
+    "brier_score": 0.026721277191322997,
+    "confusion_matrix": [
+      [
+        96999,
+        3001
+      ],
+      [
+        3286,
+        96714
+      ]
+    ],
+    "confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "f1": 0.9685201412012118,
+    "false_positive_rate": 0.03001,
+    "log_loss": 0.10326090254702298,
+    "n_samples": 200000,
+    "precision": 0.9699042270470842,
+    "recall": 0.96714,
+    "roc_auc": 0.99354682605,
+    "threshold": 0.5
+  },
+  "test_operating_point": {
+    "accuracy": 0.94798,
+    "confusion_matrix": [
+      [
+        91426,
+        8574
+      ],
+      [
+        1830,
+        98170
+      ]
+    ],
+    "confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "f1": 0.9496768950973185,
+    "false_positive_rate": 0.08574,
+    "n_samples": 200000,
+    "precision": 0.9196769841864648,
+    "recall": 0.9817,
+    "roc_auc": 0.99354682605,
+    "threshold": 0.2510331025898802
+  },
+  "test_rows": 200000,
+  "validation_metrics": {
+    "accuracy": 0.9467111111111111,
+    "brier_score": 0.04178832907391769,
+    "confusion_matrix": [
+      [
+        7855,
+        239
+      ],
+      [
+        960,
+        13446
+      ]
+    ],
+    "confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "f1": 0.9573172902353067,
+    "false_positive_rate": 0.029528045465777118,
+    "log_loss": 0.140275961373698,
+    "n_samples": 22500,
+    "precision": 0.9825356229448301,
+    "recall": 0.9333610995418575,
+    "roc_auc": 0.9891706898338525,
+    "threshold": 0.5
+  }
+}

@@ -1,0 +1,459 @@
+{
+  "code_revision": "6704d84a0a5100c0e2a66434ac1ee845ea96d347",
+  "dataset": "ember2018",
+  "feature_count": 2381,
+  "feature_schema_sha256": "2776432ba73c53078886c62beacd9453607a8b004fff5c80318e548919e591a1",
+  "generated_at": "2027-01-02T02:18:36.155301+00:00",
+  "lightgbm_version": "4.6.0",
+  "manifest_sha256": "53643be4950cab02d5230a227dfde4d809d0438c69c9a16811d0a30edc01d84f",
+  "model_pool": [
+    "hist_gbdt",
+    "lightgbm"
+  ],
+  "note": "Non-differentiable GBDT benchmark; FastAPI serving and white-box FGSM/PGD/CW-L2 attacks target PyTorch bundles (TabularMLP/TabularCNN).",
+  "partitions": {
+    "calibration": {
+      "indices_sha256": "378a5c9e5ca2264cd173254e11afcfbc8a37cfd2ead801432af5e937fd585b33",
+      "rows": 22500
+    },
+    "operating": {
+      "indices_sha256": "c921a0f7275e26798f7f6d7bdf5794e24bec1e6e517d4272d5398340ae336f58",
+      "rows": 22500
+    },
+    "selection": {
+      "indices_sha256": "6b655dc471395c5512720aaae00c8532ce2877d9e9bd9715842168eea94a2b02",
+      "rows": 45000
+    },
+    "train": {
+      "indices_sha256": "3490adb8bbb3c4171c97882ed1ee976c99d769beab03df88b2a170b73ea94f35",
+      "rows": 510000
+    }
+  },
+  "preprocessing": "signed-log1p-standardize-v1",
+  "preprocessing_sha256": "df1768cfaf2994529f4ff76a86d70d725e821c863a65e5c6754799061af03c8a",
+  "results": {
+    "hist_gbdt": {
+      "calibration": {
+        "after": {
+          "accuracy": 0.9379555555555555,
+          "brier_score": 0.048072762641065844,
+          "confusion_matrix": [
+            [
+              7775,
+              318
+            ],
+            [
+              1078,
+              13329
+            ]
+          ],
+          "confusion_matrix_labels": [
+            0,
+            1
+          ],
+          "f1": 0.9502388251229771,
+          "false_positive_rate": 0.039293216359817126,
+          "log_loss": 0.16610249365853266,
+          "n_samples": 22500,
+          "precision": 0.97669817542317,
+          "recall": 0.9251752620254043,
+          "roc_auc": 0.9840748878791579,
+          "threshold": 0.5
+        },
+        "before": {
+          "accuracy": 0.9379555555555555,
+          "brier_score": 0.04879688503214235,
+          "confusion_matrix": [
+            [
+              7775,
+              318
+            ],
+            [
+              1078,
+              13329
+            ]
+          ],
+          "confusion_matrix_labels": [
+            0,
+            1
+          ],
+          "f1": 0.9502388251229771,
+          "false_positive_rate": 0.039293216359817126,
+          "log_loss": 0.17357309543667607,
+          "n_samples": 22500,
+          "precision": 0.97669817542317,
+          "recall": 0.9251752620254043,
+          "roc_auc": 0.9840748878791579,
+          "threshold": 0.5
+        }
+      },
+      "checkpoint": {
+        "file": "hist_gbdt.joblib",
+        "sha256": "e73259801471071861ad014ce55b56785d09b15469d51989424f6a68b71bd0af",
+        "size_bytes": 7670878
+      },
+      "operating_threshold": 0.19522925760493576,
+      "selected_config": {
+        "learning_rate": 0.05,
+        "max_iter": 400,
+        "max_leaf_nodes": 127,
+        "min_samples_leaf": 50
+      },
+      "selection_nll": 0.17842785981374445,
+      "status": "completed",
+      "target_tpr": 0.95,
+      "temperature": 1.2910018545961799,
+      "test_evaluated": false,
+      "test_metrics": null,
+      "test_operating_point": null,
+      "trials": [
+        {
+          "config": {
+            "learning_rate": 0.05,
+            "max_iter": 300,
+            "max_leaf_nodes": 63,
+            "min_samples_leaf": 50
+          },
+          "selection_metrics": {
+            "accuracy": 0.9274,
+            "brier_score": 0.05926236886983457,
+            "confusion_matrix": [
+              [
+                15327,
+                860
+              ],
+              [
+                2407,
+                26406
+              ]
+            ],
+            "confusion_matrix_labels": [
+              0,
+              1
+            ],
+            "f1": 0.94174289841117,
+            "false_positive_rate": 0.05312905417927967,
+            "log_loss": 0.20636448100397473,
+            "n_samples": 45000,
+            "precision": 0.968458886525343,
+            "recall": 0.9164613195432617,
+            "roc_auc": 0.9771344344909317,
+            "threshold": 0.5
+          },
+          "selection_nll": 0.20636448100397478,
+          "training_seconds": 1006.3619129459998
+        },
+        {
+          "config": {
+            "learning_rate": 0.05,
+            "max_iter": 400,
+            "max_leaf_nodes": 127,
+            "min_samples_leaf": 50
+          },
+          "selection_metrics": {
+            "accuracy": 0.9356888888888889,
+            "brier_score": 0.05034853274778034,
+            "confusion_matrix": [
+              [
+                15583,
+                604
+              ],
+              [
+                2290,
+                26523
+              ]
+            ],
+            "confusion_matrix_labels": [
+              0,
+              1
+            ],
+            "f1": 0.9482659992849481,
+            "false_positive_rate": 0.03731389386544758,
+            "log_loss": 0.1784278598137444,
+            "n_samples": 45000,
+            "precision": 0.9777343606001401,
+            "recall": 0.9205219866032693,
+            "roc_auc": 0.9837554706806672,
+            "threshold": 0.5
+          },
+          "selection_nll": 0.17842785981374445,
+          "training_seconds": 1655.2270292829999
+        }
+      ],
+      "validation_metrics": {
+        "accuracy": 0.9352,
+        "brier_score": 0.050316871155891306,
+        "confusion_matrix": [
+          [
+            7773,
+            321
+          ],
+          [
+            1137,
+            13269
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9479211315902272,
+        "false_positive_rate": 0.0396590066716086,
+        "log_loss": 0.17298599847199947,
+        "n_samples": 22500,
+        "precision": 0.9763796909492274,
+        "recall": 0.9210745522698875,
+        "roc_auc": 0.9828908749926801,
+        "threshold": 0.5
+      },
+      "validation_operating_point": {
+        "accuracy": 0.9217333333333333,
+        "confusion_matrix": [
+          [
+            7053,
+            1041
+          ],
+          [
+            720,
+            13686
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9395530841313974,
+        "false_positive_rate": 0.1286137879911045,
+        "n_samples": 22500,
+        "precision": 0.9293135058056631,
+        "recall": 0.9500208246563931,
+        "roc_auc": 0.9828908749926801,
+        "threshold": 0.19522925760493576
+      }
+    },
+    "lightgbm": {
+      "calibration": {
+        "after": {
+          "accuracy": 0.9490666666666666,
+          "brier_score": 0.03974354484027903,
+          "confusion_matrix": [
+            [
+              7850,
+              243
+            ],
+            [
+              903,
+              13504
+            ]
+          ],
+          "confusion_matrix_labels": [
+            0,
+            1
+          ],
+          "f1": 0.9592953043972438,
+          "false_positive_rate": 0.030025948350426296,
+          "log_loss": 0.13504084494722737,
+          "n_samples": 22500,
+          "precision": 0.9823234160180403,
+          "recall": 0.9373221350732283,
+          "roc_auc": 0.9898697939088759,
+          "threshold": 0.5
+        },
+        "before": {
+          "accuracy": 0.9490666666666666,
+          "brier_score": 0.04115038148004054,
+          "confusion_matrix": [
+            [
+              7850,
+              243
+            ],
+            [
+              903,
+              13504
+            ]
+          ],
+          "confusion_matrix_labels": [
+            0,
+            1
+          ],
+          "f1": 0.9592953043972438,
+          "false_positive_rate": 0.030025948350426296,
+          "log_loss": 0.14511793017293612,
+          "n_samples": 22500,
+          "precision": 0.9823234160180403,
+          "recall": 0.9373221350732283,
+          "roc_auc": 0.9898697939088759,
+          "threshold": 0.5
+        }
+      },
+      "checkpoint": {
+        "file": "lightgbm.joblib",
+        "sha256": "db98b6af80ee2a223ba4bc254292e4d9289d5cb1a3845dcfcf4ce145c68c6d71",
+        "size_bytes": 21709764
+      },
+      "operating_threshold": 0.2510331025898802,
+      "selected_config": {
+        "colsample_bytree": 0.7,
+        "learning_rate": 0.03,
+        "n_estimators": 1500,
+        "num_leaves": 255,
+        "subsample": 0.8
+      },
+      "selection_nll": 0.15011916794452165,
+      "status": "completed",
+      "target_tpr": 0.95,
+      "temperature": 1.3794754927560493,
+      "test_evaluated": false,
+      "test_metrics": null,
+      "test_operating_point": null,
+      "trials": [
+        {
+          "config": {
+            "colsample_bytree": 0.8,
+            "learning_rate": 0.05,
+            "n_estimators": 1000,
+            "num_leaves": 128,
+            "subsample": 0.8
+          },
+          "selection_metrics": {
+            "accuracy": 0.9378444444444445,
+            "brier_score": 0.04954533784587831,
+            "confusion_matrix": [
+              [
+                15642,
+                545
+              ],
+              [
+                2252,
+                26561
+              ]
+            ],
+            "confusion_matrix_labels": [
+              0,
+              1
+            ],
+            "f1": 0.9499812228401795,
+            "false_positive_rate": 0.03366899363686909,
+            "log_loss": 0.17304749932478714,
+            "n_samples": 45000,
+            "precision": 0.9798937504611525,
+            "recall": 0.9218408357338701,
+            "roc_auc": 0.9853042242119766,
+            "threshold": 0.5
+          },
+          "selection_nll": 0.17304749932478714,
+          "training_seconds": 543.166137749
+        },
+        {
+          "config": {
+            "colsample_bytree": 0.7,
+            "learning_rate": 0.03,
+            "n_estimators": 1500,
+            "num_leaves": 255,
+            "subsample": 0.8
+          },
+          "selection_metrics": {
+            "accuracy": 0.9470888888888889,
+            "brier_score": 0.04287613746052314,
+            "confusion_matrix": [
+              [
+                15726,
+                461
+              ],
+              [
+                1920,
+                26893
+              ]
+            ],
+            "confusion_matrix_labels": [
+              0,
+              1
+            ],
+            "f1": 0.9576085601865865,
+            "false_positive_rate": 0.02847964415889294,
+            "log_loss": 0.15011916794452165,
+            "n_samples": 45000,
+            "precision": 0.9831468889376325,
+            "recall": 0.9333634123485927,
+            "roc_auc": 0.989637150235526,
+            "threshold": 0.5
+          },
+          "selection_nll": 0.15011916794452165,
+          "training_seconds": 1054.7278385159998
+        }
+      ],
+      "validation_metrics": {
+        "accuracy": 0.9467111111111111,
+        "brier_score": 0.04178832907391769,
+        "confusion_matrix": [
+          [
+            7855,
+            239
+          ],
+          [
+            960,
+            13446
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9573172902353067,
+        "false_positive_rate": 0.029528045465777118,
+        "log_loss": 0.140275961373698,
+        "n_samples": 22500,
+        "precision": 0.9825356229448301,
+        "recall": 0.9333610995418575,
+        "roc_auc": 0.9891706898338525,
+        "threshold": 0.5
+      },
+      "validation_operating_point": {
+        "accuracy": 0.9392444444444444,
+        "confusion_matrix": [
+          [
+            7447,
+            647
+          ],
+          [
+            720,
+            13686
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9524339747381607,
+        "false_positive_rate": 0.07993575488015814,
+        "n_samples": 22500,
+        "precision": 0.9548594153352403,
+        "recall": 0.9500208246563931,
+        "roc_auc": 0.9891706898338525,
+        "threshold": 0.2510331025898802
+      }
+    }
+  },
+  "runtime": {
+    "code_revision": "6704d84a0a5100c0e2a66434ac1ee845ea96d347",
+    "cuda_version": "13.0",
+    "device": "cpu",
+    "gpu_name": "CPU",
+    "numpy_version": "2.4.6",
+    "python_version": "3.13.18",
+    "sklearn_version": "1.6.1",
+    "threads": 1,
+    "torch_version": "2.14.1+cu130",
+    "wall_time_seconds": 4336.124847668
+  },
+  "schema_version": 1,
+  "seed": 42,
+  "selected_family": "lightgbm",
+  "selection_rule": "minimum selection NLL across completed GBDT families",
+  "status": "qualified_validation_pending_test",
+  "subset": false,
+  "test_evaluated": false,
+  "threads": 4,
+  "train_rows": 510000,
+  "val_rows": 90000
+}

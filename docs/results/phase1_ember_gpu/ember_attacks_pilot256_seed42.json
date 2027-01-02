@@ -1,0 +1,2319 @@
+{
+  "asr_definition": "Clean-correct rows made incorrect / clean-correct rows (all classes)",
+  "baseline_qualification": {
+    "status": "blocked_validation_accuracy",
+    "test_evaluated": false,
+    "test_metrics": null,
+    "validation_metrics": {
+      "accuracy": 0.9121777777777778,
+      "brier_score": 0.07034468071071877,
+      "confusion_matrix": [
+        [
+          7568,
+          526
+        ],
+        [
+          1450,
+          12956
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.9291451520367183,
+      "false_positive_rate": 0.0649864096861873,
+      "log_loss": 0.24527857323138633,
+      "n_samples": 22500,
+      "precision": 0.9609850170597835,
+      "recall": 0.8993474940996807,
+      "roc_auc": 0.9710524240356293,
+      "threshold": 0.5
+    }
+  },
+  "candidate_reason": "Phase 1 Colab Pro GPU evaluation; PyTorch neural target <93% while LightGBM passed M1",
+  "code_revision": "f30cf7444f22a08bf43c3e52ad1aa811dfe727e8",
+  "compatibility_id": "d1591bb61f1295eb53a10d344f4ac46f45d734b426fe8c204d0ff6f9fb2d7467",
+  "constraint": {
+    "policy": {
+      "feature_schema_sha256": "2776432ba73c53078886c62beacd9453607a8b004fff5c80318e548919e591a1",
+      "features": [
+        {
+          "index": 512,
+          "integer": true,
+          "max_increase": 256,
+          "maximum": 10000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed."
+        },
+        {
+          "index": 513,
+          "integer": false,
+          "max_increase": 64.0,
+          "maximum": 1000000.0,
+          "minimum": 0.0,
+          "nondecreasing": false,
+          "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed."
+        },
+        {
+          "index": 514,
+          "integer": true,
+          "max_increase": 16384,
+          "maximum": 100000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed."
+        },
+        {
+          "index": 611,
+          "integer": false,
+          "max_increase": 2.0,
+          "maximum": 8.0,
+          "minimum": 0.0,
+          "nondecreasing": false,
+          "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed."
+        },
+        {
+          "index": 612,
+          "integer": true,
+          "max_increase": 16,
+          "maximum": 1000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for strings.paths: appending benign path strings in non-executed payload increases path-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed."
+        },
+        {
+          "index": 613,
+          "integer": true,
+          "max_increase": 16,
+          "maximum": 1000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed."
+        },
+        {
+          "index": 614,
+          "integer": true,
+          "max_increase": 16,
+          "maximum": 1000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for strings.registry: appending benign registry-key strings in non-executed payload increases registry-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed."
+        },
+        {
+          "index": 615,
+          "integer": true,
+          "max_increase": 8,
+          "maximum": 1000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for strings.MZ: appending embedded MZ substrings in non-executed data increases MZ-token count monotonically by at most 8; coupled string and histogram coordinates are not recomputed."
+        },
+        {
+          "index": 616,
+          "integer": true,
+          "max_increase": 65536,
+          "maximum": 4294967296,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for general.size: overlay or padded section append increases raw PE file size monotonically by at most 64 KiB; coupled histogram, byteentropy, strings, and vsize coordinates are not recomputed."
+        },
+        {
+          "index": 617,
+          "integer": true,
+          "max_increase": 65536,
+          "maximum": 17179869184,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed."
+        },
+        {
+          "index": 619,
+          "integer": true,
+          "max_increase": 16,
+          "maximum": 1000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for general.exports: adding benign export symbols increases export count monotonically by at most 16; coupled exports hash, datadirectories, and size are not recomputed."
+        },
+        {
+          "index": 620,
+          "integer": true,
+          "max_increase": 32,
+          "maximum": 1000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for general.imports: adding benign imported APIs increases import count monotonically by at most 32; coupled imports hashes, datadirectories, and size are not recomputed."
+        },
+        {
+          "index": 625,
+          "integer": true,
+          "max_increase": 64,
+          "maximum": 1000000,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for general.symbols: appending COFF debug/symbol entries increases symbol count monotonically by at most 64; coupled header and size coordinates are not recomputed."
+        },
+        {
+          "index": 688,
+          "integer": true,
+          "max_increase": 2,
+          "maximum": 1024,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for section.num_sections (section[0]): appending up to 2 benign data sections increases section count monotonically by at most 2; coupled section hashes, size, and vsize are not recomputed."
+        },
+        {
+          "index": 689,
+          "integer": true,
+          "max_increase": 2,
+          "maximum": 1024,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for section.zero_size_sections (section[1]): appending up to 2 zero-raw-size sections increases zero-size section count monotonically by at most 2; coupled section count/hashes and vsize are not recomputed."
+        },
+        {
+          "index": 690,
+          "integer": true,
+          "max_increase": 2,
+          "maximum": 1024,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for section.empty_name_sections (section[2]): appending up to 2 unnamed sections increases empty-name section count monotonically by at most 2; coupled section count and hashes are not recomputed."
+        },
+        {
+          "index": 691,
+          "integer": true,
+          "max_increase": 2,
+          "maximum": 1024,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for section.rx_sections (section[3]): appending up to 2 MEM_READ|MEM_EXECUTE sections increases RX section count monotonically by at most 2; coupled section count and hashes are not recomputed."
+        },
+        {
+          "index": 692,
+          "integer": true,
+          "max_increase": 2,
+          "maximum": 1024,
+          "minimum": 0,
+          "nondecreasing": true,
+          "operation": "Scalar bounds for section.w_sections (section[4]): appending up to 2 MEM_WRITE sections increases writable section count monotonically by at most 2; coupled section count and hashes are not recomputed."
+        }
+      ],
+      "reviewer": "Technical Security review (SS-A / SS-C), 2026-12-31 \u2014 scalar feature-space bounds only; coupled/problem-space validity not established",
+      "schema_version": 1,
+      "security_review": "reviewed_scalar_feature_space",
+      "status": "reviewed_feature_space"
+    },
+    "problem_space_validated": false,
+    "reviewer": "Technical Security review (SS-A / SS-C), 2026-12-31 \u2014 scalar feature-space bounds only; coupled/problem-space validity not established",
+    "security_review": "reviewed_scalar_feature_space",
+    "status": "reviewed_feature_space"
+  },
+  "evidence_stage": "candidate_exploratory",
+  "experiment_stage": "development_candidate_not_frozen",
+  "generated_at": "2027-01-02T02:39:45.145510+00:00",
+  "identity": {
+    "available_cohort_rows": 22500,
+    "cohort": "operating_validation",
+    "constraint_sha256": "8809e9affad94170109f27ac18435ffeed1a3f42ecaba9ef45fde6f632e98c77",
+    "dataset": "ember2018",
+    "feature_schema_sha256": "2776432ba73c53078886c62beacd9453607a8b004fff5c80318e548919e591a1",
+    "indices_sha256": "44f3192eb8c7471def304686b4639634f7b2a6479f32c06e78e148a9edb5f955",
+    "manifest_sha256": "53643be4950cab02d5230a227dfde4d809d0438c69c9a16811d0a30edc01d84f",
+    "model_sha256": "2cfae9c0f10f391e3077cf2fe1f0a8ea66c636bc9bebab6278a26d46a7ac24ff",
+    "model_status": "blocked_validation_accuracy",
+    "model_version": "sprint4_candidate",
+    "norm_l0_tolerance": 1e-06,
+    "preprocessing_sha256": "df1768cfaf2994529f4ff76a86d70d725e821c863a65e5c6754799061af03c8a",
+    "representation": "signed-log1p-standardized",
+    "samples": 256,
+    "seed": 42,
+    "split": "val",
+    "targeted": false,
+    "threshold": 0.5
+  },
+  "norm_units": "Signed-log1p standardized model coordinates; L0 tolerance 1e-6",
+  "results": [
+    {
+      "attack": "FGSM",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 0.0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.849774956703186,
+          "attacked_prediction": 1,
+          "changes": [],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.35848596692085266,
+          "attacked_prediction": 0,
+          "changes": [],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 0.0,
+          "L2": 0.0,
+          "Linf": 0.0
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.0,
+        "random_start": false
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "FGSM",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.4140625,
+            "L2": 0.0950311219916523,
+            "Linf": 0.050000119850665214
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8477015495300293,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -1.0942655801773071,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 5.874488811845287,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": -0.009055603295564651,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.7066288799606575,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": -0.02001124434173107,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 348747,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.08660289117526883,
+            "Linf": 0.05000065453350544
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.3536721169948578,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": -0.00722542405128479,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 13.730185867256326,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.4196472465991974,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 45493,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.32466593384742737,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.964621260620129,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 5,
+            "L2": 0.10629052933590272,
+            "Linf": 0.050000011920928955
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.4140625,
+          "L2": 0.0950311219916523,
+          "Linf": 0.050000119850665214
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.05,
+        "random_start": false
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "FGSM",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.57421875,
+            "L2": 0.1807979262312682,
+            "Linf": 0.10000008362294466
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8455766439437866,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -1.0442655086517334,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 6.119734184277356,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": 0.04094439744949341,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.744665235555513,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": 0.029988573864102364,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 380685,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.17320536831890238,
+            "Linf": 0.10000047273933887
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.3447791635990143,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": 0.04277457669377327,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 14.255680171463027,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.46964702010154724,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 50247,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.37466591596603394,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 6.004120794085959,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 613,
+              "model_after": 1.8501147031784058,
+              "model_before": 1.7553492784500122,
+              "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed.",
+              "raw_after_approx": 51,
+              "raw_before": 44.0
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            },
+            {
+              "index": 620,
+              "model_after": 1.0808686017990112,
+              "model_before": 1.012643575668335,
+              "operation": "Scalar bounds for general.imports: adding benign imported APIs increases import count monotonically by at most 32; coupled imports hashes, datadirectories, and size are not recomputed.",
+              "raw_after_approx": 237,
+              "raw_before": 205.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 7,
+            "L2": 0.2177899727973194,
+            "Linf": 0.10000000149011612
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.57421875,
+          "L2": 0.1807979262312682,
+          "Linf": 0.10000008362294466
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.1,
+        "random_start": false
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "FGSM",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.004329004329004329,
+          "attacked_accuracy": 0.8984375,
+          "attacked_correct": 230,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.84765625,
+            "L2": 0.3474287036723883,
+            "Linf": 0.20000003150812518
+          },
+          "samples": 256,
+          "successful_attacks": 1
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.4971614480018616,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -0.6273691058158875,
+              "model_before": -0.8273690938949585,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 8.536630632224972,
+              "raw_before": 7.288989067077637
+            },
+            {
+              "index": 611,
+              "model_after": 0.6273645758628845,
+              "model_before": 0.4273645579814911,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 6.207203954951808,
+              "raw_before": 6.045994758605957
+            },
+            {
+              "index": 617,
+              "model_after": -0.14829988777637482,
+              "model_before": -0.3013732135295868,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 278528,
+              "raw_before": 212992.0
+            },
+            {
+              "index": 619,
+              "model_after": 2.0046932697296143,
+              "model_before": 1.812908411026001,
+              "operation": "Scalar bounds for general.exports: adding benign export symbols increases export count monotonically by at most 16; coupled exports hash, datadirectories, and size are not recomputed.",
+              "raw_after_approx": 14,
+              "raw_before": 11.0
+            }
+          ],
+          "clean_malicious_score": 0.5160221457481384,
+          "clean_prediction": 1,
+          "cohort_position": 65,
+          "norms": {
+            "L0": 4,
+            "L2": 0.3744501001058754,
+            "Linf": 0.20000001788139343
+          },
+          "outcome": "successful_attack",
+          "split_row_index": 24297,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.8414256572723389,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -0.9442655444145203,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 6.636783262063201,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": 0.14094439148902893,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.8213863290885195,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": 0.03645550459623337,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 385024,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.30221730831546695,
+            "Linf": 0.19999999552965164
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.33219394087791443,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": 0.1427745819091797,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 15.363578093836495,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.5381143093109131,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 57573,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.47466593980789185,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 6.083793238728735,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 613,
+              "model_after": 1.9547439813613892,
+              "model_before": 1.7553492784500122,
+              "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed.",
+              "raw_after_approx": 60,
+              "raw_before": 44.0
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            },
+            {
+              "index": 620,
+              "model_after": 1.0808686017990112,
+              "model_before": 1.012643575668335,
+              "operation": "Scalar bounds for general.imports: adding benign imported APIs increases import count monotonically by at most 32; coupled imports hashes, datadirectories, and size are not recomputed.",
+              "raw_after_approx": 237,
+              "raw_before": 205.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 7,
+            "L2": 0.395715851159378,
+            "Linf": 0.20000001788139343
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.004329004329004329,
+        "attacked_accuracy": 0.8984375,
+        "attacked_correct": 230,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.84765625,
+          "L2": 0.3474287036723883,
+          "Linf": 0.20000003150812518
+        },
+        "samples": 256,
+        "successful_attacks": 1
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 1,
+          "rate": 0.00684931506849315
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.2,
+        "random_start": false
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "PGD",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 0.0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.849774956703186,
+          "attacked_prediction": 1,
+          "changes": [],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.35848596692085266,
+          "attacked_prediction": 0,
+          "changes": [],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 0.0,
+          "L2": 0.0,
+          "Linf": 0.0
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.0,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "PGD",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 0.0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.849774956703186,
+          "attacked_prediction": 1,
+          "changes": [],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.35848596692085266,
+          "attacked_prediction": 0,
+          "changes": [],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 0.0,
+          "L2": 0.0,
+          "Linf": 0.0
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.0,
+        "iterations": 20,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "PGD",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.5078125,
+            "L2": 0.09548362062580075,
+            "Linf": 0.050000119850665214
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8477015495300293,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -1.0942655801773071,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 5.874488811845287,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": -0.009055603295564651,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.7066288799606575,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": -0.02001124434173107,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 348747,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.08660289117526883,
+            "Linf": 0.05000065453350544
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.3523160517215729,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": -0.00722542405128479,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 13.730185867256326,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.4196472465991974,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 45493,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.32466593384742737,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.964621260620129,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 613,
+              "model_after": 1.7838515043258667,
+              "model_before": 1.7553492784500122,
+              "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed.",
+              "raw_after_approx": 46,
+              "raw_before": 44.0
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 6,
+            "L2": 0.11004568826803086,
+            "Linf": 0.050000011920928955
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.5078125,
+          "L2": 0.09548362062580075,
+          "Linf": 0.050000119850665214
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.05,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "PGD",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.5,
+            "L2": 0.09457203726819716,
+            "Linf": 0.050000119850665214
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8477015495300293,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -1.0942655801773071,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 5.874488811845287,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": -0.009055603295564651,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.7066288799606575,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": -0.02001124434173107,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 348747,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.08660289117526883,
+            "Linf": 0.05000065453350544
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.3536721169948578,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": -0.00722542405128479,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 13.730185867256326,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.4196472465991974,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 45493,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.32466593384742737,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.964621260620129,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 5,
+            "L2": 0.10629052933590272,
+            "Linf": 0.050000011920928955
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.5,
+          "L2": 0.09457203726819716,
+          "Linf": 0.050000119850665214
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.05,
+        "iterations": 20,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "PGD",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.65234375,
+            "L2": 0.1832525767090313,
+            "Linf": 0.09999999799833859
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8455766439437866,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -1.044265627861023,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 6.11973358925987,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": 0.04094438999891281,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.744665229871613,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": 0.029988573864102364,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 380685,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.17320529519192293,
+            "Linf": 0.10000047273933887
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.3447791635990143,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": 0.04277457296848297,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 14.255680131620435,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.46964702010154724,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 50247,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.3746658265590668,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 6.004120723255352,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 613,
+              "model_after": 1.8501147031784058,
+              "model_before": 1.7553492784500122,
+              "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed.",
+              "raw_after_approx": 51,
+              "raw_before": 44.0
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            },
+            {
+              "index": 620,
+              "model_after": 1.0808686017990112,
+              "model_before": 1.012643575668335,
+              "operation": "Scalar bounds for general.imports: adding benign imported APIs increases import count monotonically by at most 32; coupled imports hashes, datadirectories, and size are not recomputed.",
+              "raw_after_approx": 237,
+              "raw_before": 205.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 7,
+            "L2": 0.2177899300349185,
+            "Linf": 0.09999999776482582
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.65234375,
+          "L2": 0.1832525767090313,
+          "Linf": 0.09999999799833859
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.1,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "PGD",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.65234375,
+            "L2": 0.18234459310957374,
+            "Linf": 0.10000008362294466
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8455766439437866,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -1.0442655086517334,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 6.119734184277356,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": 0.04094439744949341,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.744665235555513,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": 0.029988573864102364,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 380685,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.17320536831890238,
+            "Linf": 0.10000047273933887
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.3447791635990143,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": 0.04277457669377327,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 14.255680171463027,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.46964702010154724,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 50247,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.37466591596603394,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 6.004120794085959,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 613,
+              "model_after": 1.8501147031784058,
+              "model_before": 1.7553492784500122,
+              "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed.",
+              "raw_after_approx": 51,
+              "raw_before": 44.0
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            },
+            {
+              "index": 620,
+              "model_after": 1.0808686017990112,
+              "model_before": 1.012643575668335,
+              "operation": "Scalar bounds for general.imports: adding benign imported APIs increases import count monotonically by at most 32; coupled imports hashes, datadirectories, and size are not recomputed.",
+              "raw_after_approx": 237,
+              "raw_before": 205.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 7,
+            "L2": 0.2177899727973194,
+            "Linf": 0.10000000149011612
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.65234375,
+          "L2": 0.18234459310957374,
+          "Linf": 0.10000008362294466
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.1,
+        "iterations": 20,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "PGD",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.921875,
+            "L2": 0.1916543153057258,
+            "Linf": 0.10154822628646798
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8455766439437866,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -1.044265627861023,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 6.11973358925987,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": 0.04094438999891281,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.744665229871613,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": 0.029988573864102364,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 380685,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.17320529519192293,
+            "Linf": 0.10000047273933887
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.3430280089378357,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": 0.04277457296848297,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 14.255680131620435,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.4696570336818695,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 50248,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.3746658265590668,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 6.004120723255352,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 613,
+              "model_after": 1.886878490447998,
+              "model_before": 1.7553492784500122,
+              "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed.",
+              "raw_after_approx": 54,
+              "raw_before": 44.0
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            },
+            {
+              "index": 620,
+              "model_after": 1.0808686017990112,
+              "model_before": 1.012643575668335,
+              "operation": "Scalar bounds for general.imports: adding benign imported APIs increases import count monotonically by at most 32; coupled imports hashes, datadirectories, and size are not recomputed.",
+              "raw_after_approx": 237,
+              "raw_before": 205.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 7,
+            "L2": 0.23612264665174804,
+            "Linf": 0.13152921199798584
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.921875,
+          "L2": 0.1916543153057258,
+          "Linf": 0.10154822628646798
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.2,
+        "iterations": 10,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "PGD",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.0,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.67578125,
+            "L2": 0.34098283198835744,
+            "Linf": 0.19999990421524672
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8414256572723389,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -0.9442657232284546,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 6.636782304719986,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": 0.14094437658786774,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.821386317591408,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": 0.03645550459623337,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 385024,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.3022171801196027,
+            "Linf": 0.19999998062849045
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.33217519521713257,
+          "attacked_prediction": 0,
+          "changes": [
+            {
+              "index": 512,
+              "model_after": 0.4181362986564636,
+              "model_before": 0.37866851687431335,
+              "operation": "Scalar bounds for strings.numstrings: appending printable ASCII strings in an overlay or new non-executed section increases string count monotonically by at most 256 strings; coupled printables, avlength, printabledist, entropy, size, and byte histograms are not recomputed.",
+              "raw_after_approx": 3371,
+              "raw_before": 3115.0
+            },
+            {
+              "index": 513,
+              "model_after": 0.1427745670080185,
+              "model_before": -0.05722542479634285,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 15.363577922892349,
+              "raw_before": 13.222792625427246
+            },
+            {
+              "index": 514,
+              "model_after": 0.5381143093109131,
+              "model_before": 0.3696502149105072,
+              "operation": "Scalar bounds for strings.printables: appending printable bytes increases printable character count monotonically by at most 16,384 bytes; coupled string, size, and histogram coordinates are not recomputed.",
+              "raw_after_approx": 57573,
+              "raw_before": 41189.0
+            },
+            {
+              "index": 611,
+              "model_after": 0.47466573119163513,
+              "model_before": 0.2746659219264984,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 6.083793071577346,
+              "raw_before": 5.925344467163086
+            },
+            {
+              "index": 613,
+              "model_after": 1.9547439813613892,
+              "model_before": 1.7553492784500122,
+              "operation": "Scalar bounds for strings.urls: appending benign URL strings in non-executed payload increases URL-token count monotonically by at most 16; coupled string and histogram coordinates are not recomputed.",
+              "raw_after_approx": 60,
+              "raw_before": 44.0
+            },
+            {
+              "index": 616,
+              "model_after": 0.45474526286125183,
+              "model_before": 0.4119419455528259,
+              "operation": "Scalar bounds for general.size: overlay or padded section append increases raw PE file size monotonically by at most 64 KiB; coupled histogram, byteentropy, strings, and vsize coordinates are not recomputed.",
+              "raw_after_approx": 809048,
+              "raw_before": 743512.0
+            },
+            {
+              "index": 617,
+              "model_after": 0.47012364864349365,
+              "model_before": 0.4227921962738037,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 823296,
+              "raw_before": 757760.0
+            },
+            {
+              "index": 620,
+              "model_after": 1.0808686017990112,
+              "model_before": 1.012643575668335,
+              "operation": "Scalar bounds for general.imports: adding benign imported APIs increases import count monotonically by at most 32; coupled imports hashes, datadirectories, and size are not recomputed.",
+              "raw_after_approx": 237,
+              "raw_before": 205.0
+            }
+          ],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 8,
+            "L2": 0.3980239558424414,
+            "Linf": 0.19999999180436134
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 4.67578125,
+          "L2": 0.34098283198835744,
+          "Linf": 0.19999990421524672
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "Linf",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "epsilon": 0.2,
+        "iterations": 20,
+        "random_start": false,
+        "step_size": 0.01
+      },
+      "projection": "each_step"
+    },
+    {
+      "attack": "CW-L2",
+      "cross_check": {
+        "interpretation": "Independent implementations; agreement is not equivalence",
+        "library": "CleverHans",
+        "mean_candidate_l2_difference": 0.13666243568585512,
+        "metrics": {
+          "asr_denominator": 231,
+          "attack_success_rate": 0.0,
+          "attacked_accuracy": 0.90234375,
+          "attacked_correct": 231,
+          "clean_accuracy": 0.90234375,
+          "clean_correct": 231,
+          "mean_norms": {
+            "L0": 4.984375,
+            "L2": 0.13636103587298865,
+            "Linf": 0.07482921773043927
+          },
+          "samples": 256,
+          "successful_attacks": 0
+        },
+        "prediction_agreement": 1.0,
+        "status": "completed",
+        "version": "4.0.0"
+      },
+      "examples": [
+        {
+          "attacked_malicious_score": 0.8487520813941956,
+          "attacked_prediction": 1,
+          "changes": [
+            {
+              "index": 513,
+              "model_after": -1.11956787109375,
+              "model_before": -1.1442655324935913,
+              "operation": "Scalar bounds for strings.avlength: appending short or long printable strings can decrease or increase mean string length within finite scalar bounds; coupled numstrings, printables, and printabledist are not recomputed.",
+              "raw_after_approx": 5.753621194971231,
+              "raw_before": 5.637691497802734
+            },
+            {
+              "index": 611,
+              "model_after": -0.031635284423828125,
+              "model_before": -0.05905560404062271,
+              "operation": "Scalar bounds for strings.entropy: appending printable bytes shifts printable-character Shannon entropy up or down within [0.0, 8.0] (EMBER 96-bin printable ceiling <= log2(96)); coupled printabledist and printables are not recomputed.",
+              "raw_after_approx": 5.689522284515232,
+              "raw_before": 5.668807029724121
+            },
+            {
+              "index": 617,
+              "model_after": -0.06674927473068237,
+              "model_before": -0.07001189887523651,
+              "operation": "Scalar bounds for general.vsize: section addition or virtual padding increases image virtual size monotonically by at most 64 KiB; coupled section hashes, size, and header fields are not recomputed.",
+              "raw_after_approx": 321320,
+              "raw_before": 319488.0
+            }
+          ],
+          "clean_malicious_score": 0.849774956703186,
+          "clean_prediction": 1,
+          "cohort_position": 0,
+          "norms": {
+            "L0": 3,
+            "L2": 0.03704717428923573,
+            "Linf": 0.027420319616794586
+          },
+          "outcome": "remained_correct",
+          "split_row_index": 525,
+          "true_label": 1
+        },
+        {
+          "attacked_malicious_score": 0.35848596692085266,
+          "attacked_prediction": 0,
+          "changes": [],
+          "clean_malicious_score": 0.35848596692085266,
+          "clean_prediction": 0,
+          "cohort_position": 13,
+          "norms": {
+            "L0": 0,
+            "L2": 0.0,
+            "Linf": 0.0
+          },
+          "outcome": "preexisting_error",
+          "split_row_index": 7335,
+          "true_label": 1
+        }
+      ],
+      "library": "ART",
+      "library_version": "1.20.1",
+      "metrics": {
+        "asr_denominator": 231,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.90234375,
+        "attacked_correct": 231,
+        "clean_accuracy": 0.90234375,
+        "clean_correct": 231,
+        "mean_norms": {
+          "L0": 0.97265625,
+          "L2": 0.011236236611306027,
+          "Linf": 0.008061465887294617
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "norm": "L2",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 85,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 146,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 25
+      },
+      "parameters": {
+        "binary_search_steps": 5,
+        "confidence": 0.0,
+        "initial_const": 0.01,
+        "iterations": 100,
+        "learning_rate": 0.01
+      },
+      "projection": "after_generation"
+    }
+  ],
+  "runtime": {
+    "art_version": "1.20.1",
+    "code_revision": "f30cf7444f22a08bf43c3e52ad1aa811dfe727e8",
+    "cuda_version": "13.0",
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "numpy_version": "2.4.6",
+    "python_version": "3.13.18",
+    "sklearn_version": "1.6.1",
+    "threads": 4,
+    "torch_version": "2.14.1+cu130",
+    "wall_time_seconds": 196.65287460699983
+  },
+  "schema_version": 1,
+  "source_sha256": {
+    "scripts/run_attacks.py": "d12d2ebb563028a2615887c192ba82a68cdd8176446f47015224320b8edae8a8",
+    "src/attacks/__init__.py": "ca5768e37fc0fc88d084ae31e78b38ccc8e50311f652ca6e1c4df71876763381",
+    "src/attacks/constraints.py": "009ba65e633d3d6d3a9478c134f40ffcf7e251fef8bc22836ac453836432245d",
+    "src/attacks/dataset.py": "524635ee5cfd74751e8e800a9f4d49a20e7761c4700093f9ae065a2447dcdede",
+    "src/attacks/examples.py": "f1f029a9791f36fa1d4d20e5148b4826f3f61ddb4ea51e9cd4c59cd5ebf27d41",
+    "src/attacks/experiment.py": "61d9a3d423e15c465bbea17570524be720c62d3444d28ee23d1de88bda33ba31",
+    "src/attacks/runner.py": "bac48cf4040848b63b5eb68c2dd19d11c476ba10b6ac89bbf1d58df85f7f71c3",
+    "src/attacks/transfer.py": "0389045e9f137d3d8dd1d7de632a2df08e2265b50c5f707e71b2812cf82be580",
+    "src/evaluation/attack_results.py": "27ce0fb924f5fa0c165416f17c57c2bdd9ea568c2928e07969fbaf3b7696e052",
+    "src/evaluation/attacks.py": "f8fa2a71a21c56b6061cc412fc17418018d6153a19ec10a2616b799ae00e1732",
+    "src/evaluation/transfer_results.py": "bf32cc1a87a1cbbbfda9db3135a17c0a7a6b1764e1e98e52999a4b9d147cc118",
+    "src/models/frozen.py": "9f82fff4d1f2ca09df67eab11bc8952f76f877a5ac07bca89fdbf39f63e2f2d2",
+    "src/models/sampling.py": "8b445baa4bc4c13fc0f34a969899f42cbaf4bc4dc7c7cb96b022bbbb46570893",
+    "src/utils/provenance.py": "956f7c95cf4f8fe30b98e0aff65b573b655187feb2604220332c895f39b9bceb"
+  },
+  "status": "completed",
+  "transfer_authorization": null
+}
