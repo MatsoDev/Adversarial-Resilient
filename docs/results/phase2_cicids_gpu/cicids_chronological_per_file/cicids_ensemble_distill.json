@@ -1,0 +1,658 @@
+{
+  "advisory": "Alert != Malware/Attack; unavailable != clean. Numeric feature-space perturbations do not establish valid PCAP traffic.",
+  "cohort_indices_sha256": "daa4ce700785550cff08cb741ab86411d750311b1f4db6f702c9af5bcfb87961",
+  "cohort_size": 1000,
+  "coupled_rate_features_enforced": false,
+  "dataset": "cicids2017",
+  "distillation": {
+    "mean_grad_norm_student_T1": 2.5000388632179238e-05,
+    "mean_grad_norm_student_T20": 0.00020008411956951022,
+    "student_cw_l2_logit": {
+      "classification": {
+        "accuracy": 0.287,
+        "confusion_matrix": [
+          [
+            287,
+            661
+          ],
+          [
+            52,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.6972573839662447,
+        "n_samples": 1000,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.15137130801687765,
+        "threshold": 0.5
+      },
+      "metrics": {
+        "asr_denominator": 999,
+        "attack_success_rate": 0.7127127127127127,
+        "attacked_accuracy": 0.287,
+        "attacked_correct": 287,
+        "clean_accuracy": 0.999,
+        "clean_correct": 999,
+        "mean_norms": {
+          "L0": 54.822,
+          "L2": 0.6365083739285919,
+          "Linf": 0.2878460474032909
+        },
+        "samples": 1000,
+        "successful_attacks": 712
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 948,
+          "numerator": 661,
+          "rate": 0.6972573839662447
+        },
+        "malware_evasion": {
+          "denominator": 51,
+          "numerator": 51,
+          "rate": 1.0
+        },
+        "preexisting_errors": 1
+      }
+    },
+    "student_history": [
+      {
+        "epoch": 1,
+        "selection_accuracy": 0.9977308221098015,
+        "selection_nll": 0.00968647624392849,
+        "train_loss": 0.6504144954264756
+      },
+      {
+        "epoch": 2,
+        "selection_accuracy": 0.9984222539610502,
+        "selection_nll": 0.006354482403129366,
+        "train_loss": 0.644836603538409
+      },
+      {
+        "epoch": 3,
+        "selection_accuracy": 0.9984008969926719,
+        "selection_nll": 0.0073829552483029295,
+        "train_loss": 0.6447369836511071
+      },
+      {
+        "epoch": 4,
+        "selection_accuracy": 0.998630484402739,
+        "selection_nll": 0.005584500194805257,
+        "train_loss": 0.6447110419086445
+      },
+      {
+        "epoch": 5,
+        "selection_accuracy": 0.9988200274970968,
+        "selection_nll": 0.005127013324868004,
+        "train_loss": 0.6446951615703868
+      },
+      {
+        "epoch": 6,
+        "selection_accuracy": 0.9984783160030434,
+        "selection_nll": 0.005814727093030052,
+        "train_loss": 0.6446816746078045
+      },
+      {
+        "epoch": 7,
+        "selection_accuracy": 0.9986678590974011,
+        "selection_nll": 0.005256041139538448,
+        "train_loss": 0.6446749375916543
+      },
+      {
+        "epoch": 8,
+        "selection_accuracy": 0.998675867960543,
+        "selection_nll": 0.004880095340565116,
+        "train_loss": 0.6446680240953884
+      },
+      {
+        "epoch": 9,
+        "selection_accuracy": 0.9987079034131106,
+        "selection_nll": 0.005008837099030151,
+        "train_loss": 0.6446649157169431
+      },
+      {
+        "epoch": 10,
+        "selection_accuracy": 0.9986171362975026,
+        "selection_nll": 0.005255132204446484,
+        "train_loss": 0.6446622105618589
+      }
+    ],
+    "student_pgd10_T1_unscaled": {
+      "classification": {
+        "accuracy": 0.538,
+        "confusion_matrix": [
+          [
+            538,
+            410
+          ],
+          [
+            52,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.43248945147679324,
+        "n_samples": 1000,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.2837552742616034,
+        "threshold": 0.5
+      },
+      "metrics": {
+        "asr_denominator": 999,
+        "attack_success_rate": 0.46146146146146144,
+        "attacked_accuracy": 0.538,
+        "attacked_correct": 538,
+        "clean_accuracy": 0.999,
+        "clean_correct": 999,
+        "mean_norms": {
+          "L0": 70.857,
+          "L2": 1.4073998138367723,
+          "Linf": 0.2000000473856926
+        },
+        "samples": 1000,
+        "successful_attacks": 461
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 948,
+          "numerator": 410,
+          "rate": 0.43248945147679324
+        },
+        "malware_evasion": {
+          "denominator": 51,
+          "numerator": 51,
+          "rate": 1.0
+        },
+        "preexisting_errors": 1
+      }
+    },
+    "student_pgd10_T20_rescaled": {
+      "classification": {
+        "accuracy": 0.538,
+        "confusion_matrix": [
+          [
+            538,
+            410
+          ],
+          [
+            52,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.43248945147679324,
+        "n_samples": 1000,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.2837552742616034,
+        "threshold": 0.5
+      },
+      "metrics": {
+        "asr_denominator": 999,
+        "attack_success_rate": 0.46146146146146144,
+        "attacked_accuracy": 0.538,
+        "attacked_correct": 538,
+        "clean_accuracy": 0.999,
+        "clean_correct": 999,
+        "mean_norms": {
+          "L0": 70.859,
+          "L2": 1.407400928070492,
+          "Linf": 0.2000000473856926
+        },
+        "samples": 1000,
+        "successful_attacks": 461
+      },
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 948,
+          "numerator": 410,
+          "rate": 0.43248945147679324
+        },
+        "malware_evasion": {
+          "denominator": 51,
+          "numerator": 51,
+          "rate": 1.0
+        },
+        "preexisting_errors": 1
+      }
+    },
+    "teacher_history": [
+      {
+        "epoch": 1,
+        "selection_accuracy": 0.9940947982433893,
+        "selection_nll": 0.015492489420797223,
+        "train_loss": 0.04754389253962858
+      },
+      {
+        "epoch": 2,
+        "selection_accuracy": 0.9959928988080142,
+        "selection_nll": 0.012829607482661421,
+        "train_loss": 0.009915065556634472
+      },
+      {
+        "epoch": 3,
+        "selection_accuracy": 0.9952373960516304,
+        "selection_nll": 0.011854025512526655,
+        "train_loss": 0.008531928404567533
+      },
+      {
+        "epoch": 4,
+        "selection_accuracy": 0.9956965708717648,
+        "selection_nll": 0.009512748675523304,
+        "train_loss": 0.00769790356151033
+      },
+      {
+        "epoch": 5,
+        "selection_accuracy": 0.9989695262757452,
+        "selection_nll": 0.005305948240499832,
+        "train_loss": 0.007276655470249071
+      },
+      {
+        "epoch": 6,
+        "selection_accuracy": 0.9988547325707116,
+        "selection_nll": 0.005219889252745243,
+        "train_loss": 0.007010199931065752
+      },
+      {
+        "epoch": 7,
+        "selection_accuracy": 0.999041606044022,
+        "selection_nll": 0.004195900645144665,
+        "train_loss": 0.006751032386513
+      },
+      {
+        "epoch": 8,
+        "selection_accuracy": 0.9985530653923675,
+        "selection_nll": 0.005206161768447425,
+        "train_loss": 0.006539935001614538
+      },
+      {
+        "epoch": 9,
+        "selection_accuracy": 0.9989828743809817,
+        "selection_nll": 0.004307430717714552,
+        "train_loss": 0.006298194286081944
+      },
+      {
+        "epoch": 10,
+        "selection_accuracy": 0.9988574021917589,
+        "selection_nll": 0.004978026346779527,
+        "train_loss": 0.006223264263993111
+      }
+    ],
+    "temperature": 20.0
+  },
+  "ensemble_clean_agreement": {
+    "disagreement_rate": 0.003,
+    "split_1_of_3": 3,
+    "split_2_of_3": 0,
+    "unanimous_0": 947,
+    "unanimous_3": 50
+  },
+  "ensemble_clean_metrics": {
+    "ensemble_3_hard": {
+      "accuracy": 0.998,
+      "confusion_matrix": [
+        [
+          948,
+          0
+        ],
+        [
+          2,
+          50
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.9803921568627451,
+      "false_positive_rate": 0.0,
+      "n_samples": 1000,
+      "precision": 1.0,
+      "recall": 0.9615384615384616,
+      "roc_auc": 0.9807692307692308,
+      "threshold": 0.5
+    },
+    "ensemble_3_soft": {
+      "accuracy": 0.999,
+      "confusion_matrix": [
+        [
+          948,
+          0
+        ],
+        [
+          1,
+          51
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.9902912621359223,
+      "false_positive_rate": 0.0,
+      "n_samples": 1000,
+      "precision": 1.0,
+      "recall": 0.9807692307692307,
+      "roc_auc": 0.9999594287568971,
+      "threshold": 0.5
+    }
+  },
+  "generated_at": "2027-01-02T05:10:36.037745+00:00",
+  "manifest_sha256": "9646299bc9673c43a132254df7c4760a66a4a9930df3427f3899d0f1224d8a9b",
+  "phase": 2,
+  "policy": {
+    "feature_count": 26,
+    "note": "Arithmetic rate and summary relations (Flow Bytes/s [14], Flow Packets/s [15], Fwd Packets/s [36], mean/std/variance summaries, and Subflow * mirrors) are NOT coupled in this scalar box/integer projector. Numeric feature-space perturbations do not prove valid PCAP traffic.",
+    "policy_file_sha256": "e1d08485e0523ef43b2d4e89a5e0fd84ab272be9a2812eb16a5b1d3f1344c5f0",
+    "policy_sha256": "bf968e889f59dccd4389e7c197e15e7701f3548b1764e670fbda3e95b0a8694b",
+    "problem_space_validated": false,
+    "status": "reviewed_feature_space"
+  },
+  "preprocessing": "signed-log1p-standardize-v1",
+  "problem_space_validated": false,
+  "protocol_id": "phase2-cicids2017-v1",
+  "runtime": {
+    "code_revision": "030a5564734aba5b3e74b5f85816a0f895e37966",
+    "cuda_version": "13.0",
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "numpy_version": "2.4.6",
+    "python_version": "3.13.18",
+    "sklearn_version": "1.6.1",
+    "threads": 1,
+    "torch_version": "2.14.1+cu130",
+    "wall_time_seconds": 138.28353462199993
+  },
+  "schema_version": 1,
+  "seed": 42,
+  "split_strategy": {
+    "class_weights": null,
+    "day_holdout_files": null,
+    "deduplicated_before_split": true,
+    "fractions": {
+      "test": 0.15,
+      "train": 0.7,
+      "val": 0.15
+    },
+    "resampling": null,
+    "seed": 42,
+    "type": "chronological_per_file"
+  },
+  "stage": "ensemble_distillation",
+  "title": "CIC-IDS-2017 3-Family Ensemble, Transfer & Defensive Distillation",
+  "transfer_matrices": {
+    "policy_pgd10_eps0p2": {
+      "matrix": [
+        [
+          {
+            "asr_denominator": 998,
+            "attack_success_rate": 0.002004008016032064,
+            "attacked_accuracy": 0.996,
+            "attacked_correct": 996,
+            "clean_accuracy": 0.998,
+            "clean_correct": 998,
+            "mean_norms": {
+              "L0": 13.418,
+              "L2": 0.6604612717514512,
+              "Linf": 0.1999800514425151
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 2,
+            "target": "hardened_mlp"
+          },
+          {
+            "asr_denominator": 996,
+            "attack_success_rate": 0.0,
+            "attacked_accuracy": 0.996,
+            "attacked_correct": 996,
+            "clean_accuracy": 0.996,
+            "clean_correct": 996,
+            "mean_norms": {
+              "L0": 13.418,
+              "L2": 0.6604612717514512,
+              "Linf": 0.1999800514425151
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 0,
+            "target": "tabular_cnn"
+          },
+          {
+            "asr_denominator": 999,
+            "attack_success_rate": 0.007007007007007007,
+            "attacked_accuracy": 0.992,
+            "attacked_correct": 992,
+            "clean_accuracy": 0.999,
+            "clean_correct": 999,
+            "mean_norms": {
+              "L0": 13.418,
+              "L2": 0.6604612717514512,
+              "Linf": 0.1999800514425151
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 7,
+            "target": "hist_gbdt"
+          }
+        ],
+        [
+          {
+            "asr_denominator": 998,
+            "attack_success_rate": 0.0,
+            "attacked_accuracy": 0.998,
+            "attacked_correct": 998,
+            "clean_accuracy": 0.998,
+            "clean_correct": 998,
+            "mean_norms": {
+              "L0": 13.762,
+              "L2": 0.6716812745797142,
+              "Linf": 0.20000005877076182
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 0,
+            "target": "hardened_mlp"
+          },
+          {
+            "asr_denominator": 996,
+            "attack_success_rate": 0.013052208835341365,
+            "attacked_accuracy": 0.983,
+            "attacked_correct": 983,
+            "clean_accuracy": 0.996,
+            "clean_correct": 996,
+            "mean_norms": {
+              "L0": 13.762,
+              "L2": 0.6716812745797142,
+              "Linf": 0.20000005877076182
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 13,
+            "target": "tabular_cnn"
+          },
+          {
+            "asr_denominator": 999,
+            "attack_success_rate": 0.003003003003003003,
+            "attacked_accuracy": 0.996,
+            "attacked_correct": 996,
+            "clean_accuracy": 0.999,
+            "clean_correct": 999,
+            "mean_norms": {
+              "L0": 13.762,
+              "L2": 0.6716812745797142,
+              "Linf": 0.20000005877076182
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 3,
+            "target": "hist_gbdt"
+          }
+        ],
+        [
+          {
+            "status": "n/a_non_differentiable",
+            "target": "hardened_mlp"
+          },
+          {
+            "status": "n/a_non_differentiable",
+            "target": "tabular_cnn"
+          },
+          {
+            "status": "n/a_non_differentiable",
+            "target": "hist_gbdt"
+          }
+        ]
+      ],
+      "sources": [
+        "hardened_mlp",
+        "tabular_cnn",
+        "hist_gbdt"
+      ]
+    },
+    "unconstrained_pgd10_eps0p2": {
+      "matrix": [
+        [
+          {
+            "asr_denominator": 998,
+            "attack_success_rate": 0.13026052104208416,
+            "attacked_accuracy": 0.868,
+            "attacked_correct": 868,
+            "clean_accuracy": 0.998,
+            "clean_correct": 998,
+            "mean_norms": {
+              "L0": 72.671,
+              "L2": 1.5134026907909237,
+              "Linf": 0.20000004768371582
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 130,
+            "target": "hardened_mlp"
+          },
+          {
+            "asr_denominator": 996,
+            "attack_success_rate": 0.05622489959839357,
+            "attacked_accuracy": 0.94,
+            "attacked_correct": 940,
+            "clean_accuracy": 0.996,
+            "clean_correct": 996,
+            "mean_norms": {
+              "L0": 72.671,
+              "L2": 1.5134026907909237,
+              "Linf": 0.20000004768371582
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 56,
+            "target": "tabular_cnn"
+          },
+          {
+            "asr_denominator": 999,
+            "attack_success_rate": 0.05105105105105105,
+            "attacked_accuracy": 0.948,
+            "attacked_correct": 948,
+            "clean_accuracy": 0.999,
+            "clean_correct": 999,
+            "mean_norms": {
+              "L0": 72.671,
+              "L2": 1.5134026907909237,
+              "Linf": 0.20000004768371582
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 51,
+            "target": "hist_gbdt"
+          }
+        ],
+        [
+          {
+            "asr_denominator": 998,
+            "attack_success_rate": 0.03807615230460922,
+            "attacked_accuracy": 0.96,
+            "attacked_correct": 960,
+            "clean_accuracy": 0.998,
+            "clean_correct": 998,
+            "mean_norms": {
+              "L0": 73.614,
+              "L2": 1.573955291777525,
+              "Linf": 0.20000004768371582
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 38,
+            "target": "hardened_mlp"
+          },
+          {
+            "asr_denominator": 996,
+            "attack_success_rate": 0.9307228915662651,
+            "attacked_accuracy": 0.069,
+            "attacked_correct": 69,
+            "clean_accuracy": 0.996,
+            "clean_correct": 996,
+            "mean_norms": {
+              "L0": 73.614,
+              "L2": 1.573955291777525,
+              "Linf": 0.20000004768371582
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 927,
+            "target": "tabular_cnn"
+          },
+          {
+            "asr_denominator": 999,
+            "attack_success_rate": 0.05205205205205205,
+            "attacked_accuracy": 0.947,
+            "attacked_correct": 947,
+            "clean_accuracy": 0.999,
+            "clean_correct": 999,
+            "mean_norms": {
+              "L0": 73.614,
+              "L2": 1.573955291777525,
+              "Linf": 0.20000004768371582
+            },
+            "samples": 1000,
+            "status": "completed",
+            "successful_attacks": 52,
+            "target": "hist_gbdt"
+          }
+        ],
+        [
+          {
+            "status": "n/a_non_differentiable",
+            "target": "hardened_mlp"
+          },
+          {
+            "status": "n/a_non_differentiable",
+            "target": "tabular_cnn"
+          },
+          {
+            "status": "n/a_non_differentiable",
+            "target": "hist_gbdt"
+          }
+        ]
+      ],
+      "sources": [
+        "hardened_mlp",
+        "tabular_cnn",
+        "hist_gbdt"
+      ]
+    }
+  }
+}

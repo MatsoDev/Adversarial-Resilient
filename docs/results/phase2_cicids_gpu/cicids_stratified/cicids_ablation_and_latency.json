@@ -1,0 +1,990 @@
+{
+  "ablation": [
+    {
+      "adaptive_bpda_pgd10": null,
+      "adaptive_cw_l2_logit": {
+        "accuracy": 0.137,
+        "benign_fpr": 0.8530120481927711,
+        "label_counts": {
+          "Benign": 277,
+          "Malware": 723,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0027754089999234566,
+        "status": "ok"
+      },
+      "adaptive_fgsm_eps0p2": {
+        "accuracy": 0.777,
+        "benign_fpr": 0.08795180722891566,
+        "label_counts": {
+          "Benign": 907,
+          "Malware": 93,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0025930730000709445,
+        "status": "ok"
+      },
+      "adaptive_linf_pgd10": {
+        "accuracy": 0.592,
+        "benign_fpr": 0.3,
+        "label_counts": {
+          "Benign": 740,
+          "Malware": 260,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.002830689999882452,
+        "status": "ok"
+      },
+      "adaptive_policy_pgd10": {
+        "accuracy": 0.997,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 833,
+          "Malware": 167,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0035877489999620593,
+        "status": "ok"
+      },
+      "clean": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0072733019999304815,
+        "status": "ok"
+      },
+      "cnn_transfer_pgd10": {
+        "accuracy": 0.957,
+        "benign_fpr": 0.020481927710843374,
+        "label_counts": {
+          "Benign": 839,
+          "Malware": 161,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.002793016999930842,
+        "status": "ok"
+      },
+      "id": "baseline_raw",
+      "replay_linf_pgd10": {
+        "accuracy": 0.592,
+        "benign_fpr": 0.3,
+        "label_counts": {
+          "Benign": 740,
+          "Malware": 260,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.002915276000067024,
+        "status": "ok"
+      },
+      "replay_policy_pgd10": {
+        "accuracy": 0.997,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 833,
+          "Malware": 167,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.003665421000050628,
+        "status": "ok"
+      }
+    },
+    {
+      "adaptive_bpda_pgd10": null,
+      "adaptive_cw_l2_logit": {
+        "accuracy": 0.168,
+        "benign_fpr": 0.7975903614457831,
+        "label_counts": {
+          "Benign": 338,
+          "Malware": 662,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0028786779998881684,
+        "status": "ok"
+      },
+      "adaptive_fgsm_eps0p2": {
+        "accuracy": 0.797,
+        "benign_fpr": 0.0891566265060241,
+        "label_counts": {
+          "Benign": 885,
+          "Malware": 115,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.002557306999960929,
+        "status": "ok"
+      },
+      "adaptive_linf_pgd10": {
+        "accuracy": 0.669,
+        "benign_fpr": 0.21807228915662652,
+        "label_counts": {
+          "Benign": 799,
+          "Malware": 201,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0027061690000209637,
+        "status": "ok"
+      },
+      "adaptive_policy_pgd10": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0025683119999939663,
+        "status": "ok"
+      },
+      "clean": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0026757919999909063,
+        "status": "ok"
+      },
+      "cnn_transfer_pgd10": {
+        "accuracy": 0.961,
+        "benign_fpr": 0.010843373493975903,
+        "label_counts": {
+          "Benign": 851,
+          "Malware": 149,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.00263255200002277,
+        "status": "ok"
+      },
+      "id": "hardened_only",
+      "replay_linf_pgd10": {
+        "accuracy": 0.827,
+        "benign_fpr": 0.07590361445783132,
+        "label_counts": {
+          "Benign": 877,
+          "Malware": 123,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0027533310001217615,
+        "status": "ok"
+      },
+      "replay_policy_pgd10": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0026379309999811085,
+        "status": "ok"
+      }
+    },
+    {
+      "adaptive_bpda_pgd10": null,
+      "adaptive_cw_l2_logit": {
+        "accuracy": 0.945,
+        "benign_fpr": 0.05301204819277108,
+        "label_counts": {
+          "Benign": 797,
+          "Malware": 203,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004016667000087182,
+        "status": "ok"
+      },
+      "adaptive_fgsm_eps0p2": {
+        "accuracy": 0.826,
+        "benign_fpr": 0.06867469879518072,
+        "label_counts": {
+          "Benign": 890,
+          "Malware": 110,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004144821999943815,
+        "status": "ok"
+      },
+      "adaptive_linf_pgd10": {
+        "accuracy": 0.72,
+        "benign_fpr": 0.172289156626506,
+        "label_counts": {
+          "Benign": 824,
+          "Malware": 176,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004399591000037617,
+        "status": "ok"
+      },
+      "adaptive_policy_pgd10": {
+        "accuracy": 0.996,
+        "benign_fpr": 0.0012048192771084338,
+        "label_counts": {
+          "Benign": 832,
+          "Malware": 168,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004046614000117188,
+        "status": "ok"
+      },
+      "clean": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004845111000122415,
+        "status": "ok"
+      },
+      "cnn_transfer_pgd10": {
+        "accuracy": 0.967,
+        "benign_fpr": 0.020481927710843374,
+        "label_counts": {
+          "Benign": 829,
+          "Malware": 171,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004348876999983986,
+        "status": "ok"
+      },
+      "id": "sanitizer_only_nodae",
+      "replay_linf_pgd10": {
+        "accuracy": 0.72,
+        "benign_fpr": 0.172289156626506,
+        "label_counts": {
+          "Benign": 824,
+          "Malware": 176,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004969552999909865,
+        "status": "ok"
+      },
+      "replay_policy_pgd10": {
+        "accuracy": 0.996,
+        "benign_fpr": 0.0012048192771084338,
+        "label_counts": {
+          "Benign": 832,
+          "Malware": 168,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004411131999859208,
+        "status": "ok"
+      }
+    },
+    {
+      "adaptive_bpda_pgd10": null,
+      "adaptive_cw_l2_logit": {
+        "accuracy": 0.986,
+        "benign_fpr": 0.0024096385542168677,
+        "label_counts": {
+          "Benign": 840,
+          "Malware": 160,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.006652829999893584,
+        "status": "ok"
+      },
+      "adaptive_fgsm_eps0p2": {
+        "accuracy": 0.964,
+        "benign_fpr": 0.006024096385542169,
+        "label_counts": {
+          "Benign": 856,
+          "Malware": 144,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.007360146999872086,
+        "status": "ok"
+      },
+      "adaptive_linf_pgd10": {
+        "accuracy": 0.968,
+        "benign_fpr": 0.007228915662650603,
+        "label_counts": {
+          "Benign": 850,
+          "Malware": 150,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.007634107000058066,
+        "status": "ok"
+      },
+      "adaptive_policy_pgd10": {
+        "accuracy": 0.997,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 833,
+          "Malware": 167,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.00602446199991391,
+        "status": "ok"
+      },
+      "clean": {
+        "accuracy": 0.999,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 831,
+          "Malware": 169,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.005189592999840897,
+        "status": "ok"
+      },
+      "cnn_transfer_pgd10": {
+        "accuracy": 0.981,
+        "benign_fpr": 0.0036144578313253013,
+        "label_counts": {
+          "Benign": 843,
+          "Malware": 157,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0075274430000717985,
+        "status": "ok"
+      },
+      "id": "sanitizer_only_dae",
+      "replay_linf_pgd10": {
+        "accuracy": 0.968,
+        "benign_fpr": 0.007228915662650603,
+        "label_counts": {
+          "Benign": 850,
+          "Malware": 150,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.005775997999990068,
+        "status": "ok"
+      },
+      "replay_policy_pgd10": {
+        "accuracy": 0.997,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 833,
+          "Malware": 167,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.005584959000088929,
+        "status": "ok"
+      }
+    },
+    {
+      "adaptive_bpda_pgd10": {
+        "accuracy": 0.774,
+        "benign_fpr": 0.14096385542168674,
+        "label_counts": {
+          "Benign": 822,
+          "Malware": 178,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0043010040001263405,
+        "status": "ok"
+      },
+      "adaptive_cw_l2_logit": {
+        "accuracy": 0.973,
+        "benign_fpr": 0.03132530120481928,
+        "label_counts": {
+          "Benign": 805,
+          "Malware": 195,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004403443999990486,
+        "status": "ok"
+      },
+      "adaptive_fgsm_eps0p2": {
+        "accuracy": 0.861,
+        "benign_fpr": 0.06265060240963856,
+        "label_counts": {
+          "Benign": 865,
+          "Malware": 135,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004255733000036344,
+        "status": "ok"
+      },
+      "adaptive_linf_pgd10": {
+        "accuracy": 0.775,
+        "benign_fpr": 0.13975903614457832,
+        "label_counts": {
+          "Benign": 823,
+          "Malware": 177,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.00433998999983487,
+        "status": "ok"
+      },
+      "adaptive_policy_pgd10": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004322579000017868,
+        "status": "ok"
+      },
+      "clean": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.005539650999935475,
+        "status": "ok"
+      },
+      "cnn_transfer_pgd10": {
+        "accuracy": 0.977,
+        "benign_fpr": 0.014457831325301205,
+        "label_counts": {
+          "Benign": 829,
+          "Malware": 171,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004387321000194788,
+        "status": "ok"
+      },
+      "id": "hardened_plus_san_nodae",
+      "replay_linf_pgd10": {
+        "accuracy": 0.867,
+        "benign_fpr": 0.060240963855421686,
+        "label_counts": {
+          "Benign": 863,
+          "Malware": 137,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.004080058999988978,
+        "status": "ok"
+      },
+      "replay_policy_pgd10": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.005050280999967072,
+        "status": "ok"
+      }
+    },
+    {
+      "adaptive_bpda_pgd10": null,
+      "adaptive_cw_l2_logit": {
+        "accuracy": 0.839,
+        "benign_fpr": 0.0012048192771084338,
+        "label_counts": {
+          "Benign": 989,
+          "Malware": 11,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.028146955000011076,
+        "status": "ok"
+      },
+      "adaptive_fgsm_eps0p2": {
+        "accuracy": 0.85,
+        "benign_fpr": 0.02530120481927711,
+        "label_counts": {
+          "Benign": 938,
+          "Malware": 62,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.027648864999946454,
+        "status": "ok"
+      },
+      "adaptive_linf_pgd10": {
+        "accuracy": 0.842,
+        "benign_fpr": 0.00963855421686747,
+        "label_counts": {
+          "Benign": 972,
+          "Malware": 28,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.02856963299996096,
+        "status": "ok"
+      },
+      "adaptive_policy_pgd10": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0280450700001893,
+        "status": "ok"
+      },
+      "clean": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.036242333000018334,
+        "status": "ok"
+      },
+      "cnn_transfer_pgd10": {
+        "accuracy": 0.836,
+        "benign_fpr": 0.010843373493975903,
+        "label_counts": {
+          "Benign": 976,
+          "Malware": 24,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.028282295000053637,
+        "status": "ok"
+      },
+      "id": "hardened_plus_ensemble",
+      "replay_linf_pgd10": {
+        "accuracy": 0.88,
+        "benign_fpr": 0.010843373493975903,
+        "label_counts": {
+          "Benign": 932,
+          "Malware": 68,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.028613397000071927,
+        "status": "ok"
+      },
+      "replay_policy_pgd10": {
+        "accuracy": 1.0,
+        "benign_fpr": 0.0,
+        "label_counts": {
+          "Benign": 830,
+          "Malware": 170,
+          "Suspicious": 0,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.029306033000011666,
+        "status": "ok"
+      }
+    },
+    {
+      "adaptive_bpda_pgd10": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 66,
+          "Suspicious": 934,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.05421238799999628,
+        "status": "ok"
+      },
+      "adaptive_cw_l2_logit": {
+        "accuracy": 0.336,
+        "benign_fpr": 0.8,
+        "label_counts": {
+          "Benign": 166,
+          "Malware": 163,
+          "Suspicious": 671,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0542562650000491,
+        "status": "ok"
+      },
+      "adaptive_fgsm_eps0p2": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 97,
+          "Suspicious": 903,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.05369949300006738,
+        "status": "ok"
+      },
+      "adaptive_linf_pgd10": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 67,
+          "Suspicious": 933,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.05712175600001501,
+        "status": "ok"
+      },
+      "adaptive_policy_pgd10": {
+        "accuracy": 0.974,
+        "benign_fpr": 0.03132530120481928,
+        "label_counts": {
+          "Benign": 804,
+          "Malware": 170,
+          "Suspicious": 26,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.061704664999979286,
+        "status": "ok"
+      },
+      "clean": {
+        "accuracy": 0.994,
+        "benign_fpr": 0.007228915662650603,
+        "label_counts": {
+          "Benign": 824,
+          "Malware": 170,
+          "Suspicious": 6,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0653255080001145,
+        "status": "ok"
+      },
+      "cnn_transfer_pgd10": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 27,
+          "Suspicious": 973,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.05427839399999357,
+        "status": "ok"
+      },
+      "id": "full_stacked_nodae",
+      "replay_linf_pgd10": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 95,
+          "Suspicious": 905,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.06197326999995312,
+        "status": "ok"
+      },
+      "replay_policy_pgd10": {
+        "accuracy": 0.944,
+        "benign_fpr": 0.06746987951807229,
+        "label_counts": {
+          "Benign": 774,
+          "Malware": 170,
+          "Suspicious": 56,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0664351320001515,
+        "status": "ok"
+      }
+    },
+    {
+      "adaptive_bpda_pgd10": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 145,
+          "Suspicious": 855,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.05489943499992478,
+        "status": "ok"
+      },
+      "adaptive_cw_l2_logit": {
+        "accuracy": 0.336,
+        "benign_fpr": 0.8,
+        "label_counts": {
+          "Benign": 166,
+          "Malware": 151,
+          "Suspicious": 683,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0563982369999394,
+        "status": "ok"
+      },
+      "adaptive_fgsm_eps0p2": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 148,
+          "Suspicious": 852,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.05486618800000542,
+        "status": "ok"
+      },
+      "adaptive_linf_pgd10": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 148,
+          "Suspicious": 852,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0533059530000628,
+        "status": "ok"
+      },
+      "adaptive_policy_pgd10": {
+        "accuracy": 0.972,
+        "benign_fpr": 0.03132530120481928,
+        "label_counts": {
+          "Benign": 806,
+          "Malware": 167,
+          "Suspicious": 27,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.05935024899986274,
+        "status": "ok"
+      },
+      "clean": {
+        "accuracy": 0.992,
+        "benign_fpr": 0.007228915662650603,
+        "label_counts": {
+          "Benign": 826,
+          "Malware": 168,
+          "Suspicious": 6,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.058211182000150075,
+        "status": "ok"
+      },
+      "cnn_transfer_pgd10": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 136,
+          "Suspicious": 864,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.05501164399993286,
+        "status": "ok"
+      },
+      "id": "full_stacked_dae",
+      "replay_linf_pgd10": {
+        "accuracy": 0.17,
+        "benign_fpr": 1.0,
+        "label_counts": {
+          "Benign": 0,
+          "Malware": 149,
+          "Suspicious": 851,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.057927750999851924,
+        "status": "ok"
+      },
+      "replay_policy_pgd10": {
+        "accuracy": 0.941,
+        "benign_fpr": 0.06746987951807229,
+        "label_counts": {
+          "Benign": 777,
+          "Malware": 166,
+          "Suspicious": 57,
+          "Unavailable": 0
+        },
+        "ms_per_sample": 0.0570906880000166,
+        "status": "ok"
+      }
+    }
+  ],
+  "advisory": "Alert != Malware/Attack; unavailable != clean. Numeric feature-space perturbations do not establish valid PCAP traffic.",
+  "cohort_indices_sha256": "1a6c88180c6dc15e6c4aa94dc8d5e5b839ce10d2babd64f017d2ab253fd8bab7",
+  "cohort_size": 1000,
+  "coupled_rate_features_enforced": false,
+  "dataset": "cicids2017",
+  "fail_closed_missing_detector_passed": true,
+  "generated_at": "2027-01-02T04:55:27.121631+00:00",
+  "latency_benchmark": {
+    "hardened_mlp": {
+      "latency_ms": {
+        "eager_pytorch": {
+          "1": {
+            "p50_ms": 0.18299549992661923,
+            "p95_ms": 0.21501624985376103,
+            "p99_ms": 0.2990519700665572,
+            "throughput_rows_per_sec": 5464.615252293076
+          },
+          "32": {
+            "p50_ms": 0.2581100001179948,
+            "p95_ms": 0.3454836500736746,
+            "p99_ms": 0.3775082399533858,
+            "throughput_rows_per_sec": 123978.14879458844
+          },
+          "8": {
+            "p50_ms": 0.23972549990958214,
+            "p95_ms": 0.2799733000415472,
+            "p99_ms": 0.3079210801388399,
+            "throughput_rows_per_sec": 33371.50200131976
+          }
+        },
+        "torchscript": {
+          "1": {
+            "p50_ms": 0.1185815000326329,
+            "p95_ms": 0.20817890004991568,
+            "p99_ms": 0.2223117998937596,
+            "throughput_rows_per_sec": 8433.018638866992
+          },
+          "32": {
+            "p50_ms": 0.24760999997397448,
+            "p95_ms": 0.3208679500744438,
+            "p99_ms": 0.33218620994830417,
+            "throughput_rows_per_sec": 129235.49131038092
+          },
+          "8": {
+            "p50_ms": 0.20518149995041313,
+            "p95_ms": 0.2698215000691562,
+            "p99_ms": 0.2968236899391741,
+            "throughput_rows_per_sec": 38989.86995383787
+          }
+        }
+      },
+      "max_abs_logit_diff": 0.0,
+      "onnx": {
+        "package": "onnx",
+        "reason": "onnx is not installed in the pinned serving environment; no unpinned dependency was added.",
+        "status": "skipped_missing_dependency"
+      },
+      "parity_passed": true
+    },
+    "mlp_clean": {
+      "latency_ms": {
+        "eager_pytorch": {
+          "1": {
+            "p50_ms": 0.18106350000834937,
+            "p95_ms": 0.21303515013642027,
+            "p99_ms": 0.21343041013324182,
+            "throughput_rows_per_sec": 5522.924277692009
+          },
+          "32": {
+            "p50_ms": 0.26414750004732923,
+            "p95_ms": 0.28650004991277456,
+            "p99_ms": 0.30261999989761534,
+            "throughput_rows_per_sec": 121144.43632541034
+          },
+          "8": {
+            "p50_ms": 0.23581699997521355,
+            "p95_ms": 0.25529435007456414,
+            "p99_ms": 0.27063823001753917,
+            "throughput_rows_per_sec": 33924.6110366974
+          }
+        },
+        "torchscript": {
+          "1": {
+            "p50_ms": 0.09632900002998213,
+            "p95_ms": 0.11982489986621658,
+            "p99_ms": 0.12160374991481149,
+            "throughput_rows_per_sec": 10381.089803576835
+          },
+          "32": {
+            "p50_ms": 0.18874500005949812,
+            "p95_ms": 0.22164910001265523,
+            "p99_ms": 0.26935352993177725,
+            "throughput_rows_per_sec": 169540.91493768117
+          },
+          "8": {
+            "p50_ms": 0.15279949991509056,
+            "p95_ms": 0.17287664987861717,
+            "p99_ms": 0.18927178002513756,
+            "throughput_rows_per_sec": 52356.192294120956
+          }
+        }
+      },
+      "max_abs_logit_diff": 0.0,
+      "onnx": {
+        "package": "onnx",
+        "reason": "onnx is not installed in the pinned serving environment; no unpinned dependency was added.",
+        "status": "skipped_missing_dependency"
+      },
+      "parity_passed": true
+    }
+  },
+  "manifest_sha256": "35cd4f759044d6f4f2a0216a9ca4259a36b0ccbb8e7578794e02d658830f7ec5",
+  "phase": 2,
+  "policy": {
+    "feature_count": 26,
+    "note": "Arithmetic rate and summary relations (Flow Bytes/s [14], Flow Packets/s [15], Fwd Packets/s [36], mean/std/variance summaries, and Subflow * mirrors) are NOT coupled in this scalar box/integer projector. Numeric feature-space perturbations do not prove valid PCAP traffic.",
+    "policy_file_sha256": "e1d08485e0523ef43b2d4e89a5e0fd84ab272be9a2812eb16a5b1d3f1344c5f0",
+    "policy_sha256": "bf968e889f59dccd4389e7c197e15e7701f3548b1764e670fbda3e95b0a8694b",
+    "problem_space_validated": false,
+    "status": "reviewed_feature_space"
+  },
+  "preprocessing": "signed-log1p-standardize-v1",
+  "problem_space_validated": false,
+  "protocol_id": "phase2-cicids2017-v1",
+  "runtime": {
+    "code_revision": "030a5564734aba5b3e74b5f85816a0f895e37966",
+    "cuda_version": "13.0",
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "numpy_version": "2.4.6",
+    "python_version": "3.13.18",
+    "sklearn_version": "1.6.1",
+    "threads": 4,
+    "torch_version": "2.14.1+cu130",
+    "wall_time_seconds": 7.262403490999986
+  },
+  "schema_version": 1,
+  "seed": 42,
+  "split_strategy": {
+    "class_weights": null,
+    "day_holdout_files": null,
+    "deduplicated_before_split": true,
+    "fractions": {
+      "test": 0.15,
+      "train": 0.7,
+      "val": 0.15
+    },
+    "resampling": null,
+    "seed": 42,
+    "type": "stratified_on_binary_target"
+  },
+  "stage": "ablation_and_latency",
+  "title": "CIC-IDS-2017 8-Config Fail-Closed Pipeline Ablation & Latency Benchmark"
+}

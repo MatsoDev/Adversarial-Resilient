@@ -24,15 +24,15 @@ Feature-group summary on the deterministic sample (n=5,000):
 
 | Group | Dim | Non-zero fraction | Mean variance |
 |---|---|---|---|
-| histogram | 256 | 0.9851 | 0.000156325 |
 | byteentropy | 256 | 0.6653 | 0.000213196 |
-| strings | 104 | 0.9365 | 5.75067e+09 |
+| datadirectories | 30 | 0.3232 | 2.96964e+14 |
+| exports | 128 | 0.0266 | 0.217769 |
 | general | 10 | 0.5247 | 7.37363e+12 |
 | header | 62 | 0.2381 | 3.7211e+15 |
-| section | 255 | 0.0807 | 2.15143e+11 |
+| histogram | 256 | 0.9851 | 0.000156325 |
 | imports | 1280 | 0.0696 | 0.0810918 |
-| exports | 128 | 0.0266 | 0.217769 |
-| datadirectories | 30 | 0.3232 | 2.96964e+14 |
+| section | 255 | 0.0807 | 2.15143e+11 |
+| strings | 104 | 0.9365 | 5.75067e+09 |
 
 - Histogram sums close to 1: **True** (range 0.9999997615814209 to 1.000000238418579).
 - Byte-entropy sums close to 1: **True** (range 0.9999998211860657 to 1.000000238418579).
@@ -53,14 +53,14 @@ Source rows: **2,830,743**. Feature dimension after removing the duplicate colum
 
 | File | Rows | BENIGN | ATTACK | Duplicates dropped |
 |---|---|---|---|---|
-| Monday-WorkingHours.pcap_ISCX.csv | 529,918 | 529,918 | 0 | 26,908 |
-| Tuesday-WorkingHours.pcap_ISCX.csv | 445,909 | 432,074 | 13,835 | 31,511 |
-| Wednesday-workingHours.pcap_ISCX.csv | 692,703 | 440,031 | 252,672 | 97,310 |
-| Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv | 170,366 | 168,186 | 2,180 | 16,134 |
-| Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv | 288,602 | 288,566 | 36 | 48,347 |
-| Friday-WorkingHours-Morning.pcap_ISCX.csv | 191,033 | 189,067 | 1,966 | 19,560 |
 | Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv | 225,745 | 97,718 | 128,027 | 8,214 |
 | Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv | 286,467 | 127,537 | 158,930 | 82,630 |
+| Friday-WorkingHours-Morning.pcap_ISCX.csv | 191,033 | 189,067 | 1,966 | 19,560 |
+| Monday-WorkingHours.pcap_ISCX.csv | 529,918 | 529,918 | 0 | 26,908 |
+| Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv | 288,602 | 288,566 | 36 | 48,347 |
+| Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv | 170,366 | 168,186 | 2,180 | 16,134 |
+| Tuesday-WorkingHours.pcap_ISCX.csv | 445,909 | 432,074 | 13,835 | 31,511 |
+| Wednesday-workingHours.pcap_ISCX.csv | 692,703 | 440,031 | 252,672 | 97,310 |
 
 Binary balance: **2,273,097 BENIGN** (80.3004%) and **557,646 ATTACK**.
 

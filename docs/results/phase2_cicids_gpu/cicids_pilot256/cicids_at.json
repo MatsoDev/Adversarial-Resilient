@@ -1,0 +1,3008 @@
+{
+  "advisory": "Alert != Malware/Attack; unavailable != clean. Numeric feature-space perturbations do not establish valid PCAP traffic.",
+  "at_epochs": 3,
+  "at_history": [
+    {
+      "epoch": 1,
+      "epsilon": 0.05,
+      "train_loss": 0.3900349118995666,
+      "val_acc": 0.9667,
+      "val_fpr": 0.022113762352374066
+    },
+    {
+      "epoch": 2,
+      "epsilon": 0.125,
+      "train_loss": 0.2124151694917679,
+      "val_acc": 0.97875,
+      "val_fpr": 0.007290913473126054
+    },
+    {
+      "epoch": 3,
+      "epsilon": 0.2,
+      "train_loss": 0.1755270331478119,
+      "val_acc": 0.98055,
+      "val_fpr": 0.005121716076162931
+    }
+  ],
+  "at_pgd_steps": 5,
+  "at_train_rows": 50000,
+  "coupled_rate_features_enforced": false,
+  "dataset": "cicids2017",
+  "evaluations": [
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.01,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 13.24609375,
+          "L2": 0.03603230901425508,
+          "Linf": 0.010000048918300308
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.01,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 13.33984375,
+          "L2": 0.03585010631218169,
+          "Linf": 0.010000047957873903
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-20",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.01,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 13.2734375,
+          "L2": 0.035807900759950814,
+          "Linf": 0.010000047957873903
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 13.50390625,
+          "L2": 0.18140594930672077,
+          "Linf": 0.050000055925920606
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 13.80859375,
+          "L2": 0.17894704809553102,
+          "Linf": 0.0500000516185537
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-20",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 13.484375,
+          "L2": 0.17785562460888185,
+          "Linf": 0.0500000516185537
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 15.234375,
+          "L2": 0.3845003725013726,
+          "Linf": 0.10000006185146049
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 14.015625,
+          "L2": 0.3569064600347351,
+          "Linf": 0.10000006305926945
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-20",
+      "classification": {
+        "accuracy": 0.98828125,
+        "confusion_matrix": [
+          [
+            211,
+            1
+          ],
+          [
+            2,
+            42
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9655172413793104,
+        "false_positive_rate": 0.0047169811320754715,
+        "n_samples": 256,
+        "precision": 0.9767441860465116,
+        "recall": 0.9545454545454546,
+        "roc_auc": 0.9749142367066895,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.0,
+        "attacked_accuracy": 0.98828125,
+        "attacked_correct": 253,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 13.87890625,
+          "L2": 0.3554084527657854,
+          "Linf": 0.10000006489281077
+        },
+        "samples": 256,
+        "successful_attacks": 0
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.97265625,
+        "confusion_matrix": [
+          [
+            210,
+            2
+          ],
+          [
+            5,
+            39
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9176470588235294,
+        "false_positive_rate": 0.009433962264150943,
+        "n_samples": 256,
+        "precision": 0.9512195121951219,
+        "recall": 0.8863636363636364,
+        "roc_auc": 0.9384648370497426,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.015810276679841896,
+        "attacked_accuracy": 0.97265625,
+        "attacked_correct": 249,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 15.44921875,
+          "L2": 0.7709162090340094,
+          "Linf": 0.20000007015187293
+        },
+        "samples": 256,
+        "successful_attacks": 4
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 1,
+          "rate": 0.004739336492890996
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 3,
+          "rate": 0.07142857142857142
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.97265625,
+        "confusion_matrix": [
+          [
+            210,
+            2
+          ],
+          [
+            5,
+            39
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9176470588235294,
+        "false_positive_rate": 0.009433962264150943,
+        "n_samples": 256,
+        "precision": 0.9512195121951219,
+        "recall": 0.8863636363636364,
+        "roc_auc": 0.9384648370497426,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.015810276679841896,
+        "attacked_accuracy": 0.97265625,
+        "attacked_correct": 249,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 14.07421875,
+          "L2": 0.7051151021195259,
+          "Linf": 0.2000000711523171
+        },
+        "samples": 256,
+        "successful_attacks": 4
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 1,
+          "rate": 0.004739336492890996
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 3,
+          "rate": 0.07142857142857142
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-20",
+      "classification": {
+        "accuracy": 0.97265625,
+        "confusion_matrix": [
+          [
+            210,
+            2
+          ],
+          [
+            5,
+            39
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9176470588235294,
+        "false_positive_rate": 0.009433962264150943,
+        "n_samples": 256,
+        "precision": 0.9512195121951219,
+        "recall": 0.8863636363636364,
+        "roc_auc": 0.9384648370497426,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.015810276679841896,
+        "attacked_accuracy": 0.97265625,
+        "attacked_correct": 249,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 14.046875,
+          "L2": 0.7044097608122464,
+          "Linf": 0.20000007150156307
+        },
+        "samples": 256,
+        "successful_attacks": 4
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 1,
+          "rate": 0.004739336492890996
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 3,
+          "rate": 0.07142857142857142
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.96875,
+        "confusion_matrix": [
+          [
+            210,
+            2
+          ],
+          [
+            6,
+            38
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9047619047619048,
+        "false_positive_rate": 0.009433962264150943,
+        "n_samples": 256,
+        "precision": 0.95,
+        "recall": 0.8636363636363636,
+        "roc_auc": 0.9271012006861064,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.019762845849802372,
+        "attacked_accuracy": 0.96875,
+        "attacked_correct": 248,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 0.43874817626276297,
+          "Linf": 0.05000003450550139
+        },
+        "samples": 256,
+        "successful_attacks": 5
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 1,
+          "rate": 0.004739336492890996
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 4,
+          "rate": 0.09523809523809523
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.96875,
+        "confusion_matrix": [
+          [
+            210,
+            2
+          ],
+          [
+            6,
+            38
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9047619047619048,
+        "false_positive_rate": 0.009433962264150943,
+        "n_samples": 256,
+        "precision": 0.95,
+        "recall": 0.8636363636363636,
+        "roc_auc": 0.9271012006861064,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.019762845849802372,
+        "attacked_accuracy": 0.96875,
+        "attacked_correct": 248,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 75.6953125,
+          "L2": 0.42206194935572305,
+          "Linf": 0.05000003310851753
+        },
+        "samples": 256,
+        "successful_attacks": 5
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 1,
+          "rate": 0.004739336492890996
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 4,
+          "rate": 0.09523809523809523
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.94140625,
+        "confusion_matrix": [
+          [
+            205,
+            7
+          ],
+          [
+            8,
+            36
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8275862068965517,
+        "false_positive_rate": 0.0330188679245283,
+        "n_samples": 256,
+        "precision": 0.8372093023255814,
+        "recall": 0.8181818181818182,
+        "roc_auc": 0.892581475128645,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.04743083003952569,
+        "attacked_accuracy": 0.94140625,
+        "attacked_correct": 241,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 0.8774965238827385,
+          "Linf": 0.10000002384185791
+        },
+        "samples": 256,
+        "successful_attacks": 12
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 6,
+          "rate": 0.02843601895734597
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 6,
+          "rate": 0.14285714285714285
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.9375,
+        "confusion_matrix": [
+          [
+            204,
+            8
+          ],
+          [
+            8,
+            36
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8181818181818182,
+        "false_positive_rate": 0.03773584905660377,
+        "n_samples": 256,
+        "precision": 0.8181818181818182,
+        "recall": 0.8181818181818182,
+        "roc_auc": 0.8902229845626073,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.05138339920948617,
+        "attacked_accuracy": 0.9375,
+        "attacked_correct": 240,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 75.12109375,
+          "L2": 0.8274040183978643,
+          "Linf": 0.10000002384185791
+        },
+        "samples": 256,
+        "successful_attacks": 13
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 7,
+          "rate": 0.03317535545023697
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 6,
+          "rate": 0.14285714285714285
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.796875,
+        "confusion_matrix": [
+          [
+            181,
+            31
+          ],
+          [
+            21,
+            23
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.46938775510204084,
+        "false_positive_rate": 0.14622641509433962,
+        "n_samples": 256,
+        "precision": 0.42592592592592593,
+        "recall": 0.5227272727272727,
+        "roc_auc": 0.6882504288164666,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.19367588932806323,
+        "attacked_accuracy": 0.796875,
+        "attacked_correct": 204,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 1.7549929375175946,
+          "Linf": 0.2000000475673005
+        },
+        "samples": 256,
+        "successful_attacks": 49
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 30,
+          "rate": 0.14218009478672985
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 19,
+          "rate": 0.4523809523809524
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.6875,
+        "confusion_matrix": [
+          [
+            156,
+            56
+          ],
+          [
+            24,
+            20
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.3333333333333333,
+        "false_positive_rate": 0.2641509433962264,
+        "n_samples": 256,
+        "precision": 0.2631578947368421,
+        "recall": 0.45454545454545453,
+        "roc_auc": 0.5951972555746141,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.30434782608695654,
+        "attacked_accuracy": 0.6875,
+        "attacked_correct": 176,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 74.20703125,
+          "L2": 1.6027383791489087,
+          "Linf": 0.20000004745088518
+        },
+        "samples": 256,
+        "successful_attacks": 77
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 55,
+          "rate": 0.26066350710900477
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 22,
+          "rate": 0.5238095238095238
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.46875,
+        "confusion_matrix": [
+          [
+            118,
+            94
+          ],
+          [
+            42,
+            2
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.02857142857142857,
+        "false_positive_rate": 0.44339622641509435,
+        "n_samples": 256,
+        "precision": 0.020833333333333332,
+        "recall": 0.045454545454545456,
+        "roc_auc": 0.30102915951972553,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.3,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.525691699604743,
+        "attacked_accuracy": 0.46875,
+        "attacked_correct": 120,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 2.632489417136329,
+          "Linf": 0.3000000848551281
+        },
+        "samples": 256,
+        "successful_attacks": 133
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 93,
+          "rate": 0.44075829383886256
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 40,
+          "rate": 0.9523809523809523
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.18359375,
+        "confusion_matrix": [
+          [
+            45,
+            167
+          ],
+          [
+            42,
+            2
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.018779342723004695,
+        "false_positive_rate": 0.7877358490566038,
+        "n_samples": 256,
+        "precision": 0.011834319526627219,
+        "recall": 0.045454545454545456,
+        "roc_auc": 0.12885934819897082,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.3,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.8142292490118577,
+        "attacked_accuracy": 0.18359375,
+        "attacked_correct": 47,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 73.51953125,
+          "L2": 2.3497855337876175,
+          "Linf": 0.30000008101342246
+        },
+        "samples": 256,
+        "successful_attacks": 206
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 166,
+          "rate": 0.7867298578199052
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 40,
+          "rate": 0.9523809523809523
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.16015625,
+        "confusion_matrix": [
+          [
+            41,
+            171
+          ],
+          [
+            44,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.8066037735849056,
+        "n_samples": 256,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.09669811320754718,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.5,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.8379446640316206,
+        "attacked_accuracy": 0.16015625,
+        "attacked_correct": 41,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 4.387482212880907,
+          "Linf": 0.5000000803265721
+        },
+        "samples": 256,
+        "successful_attacks": 212
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 170,
+          "rate": 0.8056872037914692
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 42,
+          "rate": 1.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.01953125,
+        "confusion_matrix": [
+          [
+            5,
+            207
+          ],
+          [
+            44,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.9764150943396226,
+        "n_samples": 256,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.011792452830188704,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.5,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.9802371541501976,
+        "attacked_accuracy": 0.01953125,
+        "attacked_correct": 5,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 73.15234375,
+          "L2": 3.810797346427088,
+          "Linf": 0.5000000724685378
+        },
+        "samples": 256,
+        "successful_attacks": 248
+      },
+      "mode": "linf_unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 206,
+          "rate": 0.976303317535545
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 42,
+          "rate": 1.0
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "CW-L2-logit",
+      "classification": {
+        "accuracy": 0.97265625,
+        "confusion_matrix": [
+          [
+            210,
+            2
+          ],
+          [
+            5,
+            39
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.9176470588235294,
+        "false_positive_rate": 0.009433962264150943,
+        "n_samples": 256,
+        "precision": 0.9512195121951219,
+        "recall": 0.8863636363636364,
+        "roc_auc": 0.9384648370497426,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": null,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.015810276679841896,
+        "attacked_accuracy": 0.97265625,
+        "attacked_correct": 249,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 0.9921875,
+          "L2": 0.05349417691845425,
+          "Linf": 0.024080627888906747
+        },
+        "samples": 256,
+        "successful_attacks": 4
+      },
+      "mode": "policy_scalar",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 1,
+          "rate": 0.004739336492890996
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 3,
+          "rate": 0.07142857142857142
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "CW-L2-logit",
+      "classification": {
+        "accuracy": 0.26171875,
+        "confusion_matrix": [
+          [
+            62,
+            150
+          ],
+          [
+            39,
+            5
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.05025125628140704,
+        "false_positive_rate": 0.7075471698113207,
+        "n_samples": 256,
+        "precision": 0.03225806451612903,
+        "recall": 0.11363636363636363,
+        "roc_auc": 0.20304459691252144,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": null,
+      "metrics": {
+        "asr_denominator": 253,
+        "attack_success_rate": 0.7351778656126482,
+        "attacked_accuracy": 0.26171875,
+        "attacked_correct": 67,
+        "clean_accuracy": 0.98828125,
+        "clean_correct": 253,
+        "mean_norms": {
+          "L0": 55.9453125,
+          "L2": 0.8722410903701813,
+          "Linf": 0.338552767643705
+        },
+        "samples": 256,
+        "successful_attacks": 186
+      },
+      "mode": "unconstrained",
+      "model": "mlp_clean",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 149,
+          "rate": 0.7061611374407583
+        },
+        "malware_evasion": {
+          "denominator": 42,
+          "numerator": 37,
+          "rate": 0.8809523809523809
+        },
+        "preexisting_errors": 3
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.01,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 14.1875,
+          "L2": 0.03745952662262598,
+          "Linf": 0.010000051726819947
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.01,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 14.3828125,
+          "L2": 0.03734976730980697,
+          "Linf": 0.010000051763199735
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-20",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.01,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 14.23828125,
+          "L2": 0.03728095060212902,
+          "Linf": 0.010000051763199735
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 14.61328125,
+          "L2": 0.18966713458348144,
+          "Linf": 0.05000006267800927
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 14.875,
+          "L2": 0.18682573871768632,
+          "Linf": 0.05000006267800927
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-20",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 14.50390625,
+          "L2": 0.18531348406166864,
+          "Linf": 0.05000006267800927
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 16.2578125,
+          "L2": 0.39937471477220154,
+          "Linf": 0.10000005911570042
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 15.2421875,
+          "L2": 0.3736647882174888,
+          "Linf": 0.10000005655456334
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-20",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 15.0234375,
+          "L2": 0.3718162975232111,
+          "Linf": 0.10000005649635568
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 16.6015625,
+          "L2": 0.8035876798063235,
+          "Linf": 0.20000006747432053
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 15.48046875,
+          "L2": 0.7448295453793359,
+          "Linf": 0.20000006309783203
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-20",
+      "classification": {
+        "accuracy": 0.9609375,
+        "confusion_matrix": [
+          [
+            209,
+            3
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8809523809523809,
+        "false_positive_rate": 0.014150943396226415,
+        "n_samples": 256,
+        "precision": 0.925,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9133790737564322,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.008064516129032258,
+        "attacked_accuracy": 0.9609375,
+        "attacked_correct": 246,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 15.33203125,
+          "L2": 0.7435123598209481,
+          "Linf": 0.20000006208647392
+        },
+        "samples": 256,
+        "successful_attacks": 2
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 2,
+          "rate": 0.009478672985781991
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.95703125,
+        "confusion_matrix": [
+          [
+            208,
+            4
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8705882352941177,
+        "false_positive_rate": 0.018867924528301886,
+        "n_samples": 256,
+        "precision": 0.9024390243902439,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9110205831903945,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.012096774193548387,
+        "attacked_accuracy": 0.95703125,
+        "attacked_correct": 245,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 0.43874817475108113,
+          "Linf": 0.05000003380700946
+        },
+        "samples": 256,
+        "successful_attacks": 3
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 3,
+          "rate": 0.014218009478672985
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.95703125,
+        "confusion_matrix": [
+          [
+            208,
+            4
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.8705882352941177,
+        "false_positive_rate": 0.018867924528301886,
+        "n_samples": 256,
+        "precision": 0.9024390243902439,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.9110205831903945,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.05,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.012096774193548387,
+        "attacked_accuracy": 0.95703125,
+        "attacked_correct": 245,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 75.89453125,
+          "L2": 0.42348101447123315,
+          "Linf": 0.05000003217719495
+        },
+        "samples": 256,
+        "successful_attacks": 3
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 3,
+          "rate": 0.014218009478672985
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.92578125,
+        "confusion_matrix": [
+          [
+            203,
+            9
+          ],
+          [
+            10,
+            34
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.7816091954022989,
+        "false_positive_rate": 0.04245283018867924,
+        "n_samples": 256,
+        "precision": 0.7906976744186046,
+        "recall": 0.7727272727272727,
+        "roc_auc": 0.8651372212692967,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.04435483870967742,
+        "attacked_accuracy": 0.92578125,
+        "attacked_correct": 237,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 0.8774965236819782,
+          "Linf": 0.10000002384185791
+        },
+        "samples": 256,
+        "successful_attacks": 11
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 8,
+          "rate": 0.037914691943127965
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 3,
+          "rate": 0.08108108108108109
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.91796875,
+        "confusion_matrix": [
+          [
+            201,
+            11
+          ],
+          [
+            10,
+            34
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.7640449438202247,
+        "false_positive_rate": 0.05188679245283019,
+        "n_samples": 256,
+        "precision": 0.7555555555555555,
+        "recall": 0.7727272727272727,
+        "roc_auc": 0.8604202401372212,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.1,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.05241935483870968,
+        "attacked_accuracy": 0.91796875,
+        "attacked_correct": 235,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 75.203125,
+          "L2": 0.8281704892752633,
+          "Linf": 0.10000002384185791
+        },
+        "samples": 256,
+        "successful_attacks": 13
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 10,
+          "rate": 0.04739336492890995
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 3,
+          "rate": 0.08108108108108109
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.83203125,
+        "confusion_matrix": [
+          [
+            187,
+            25
+          ],
+          [
+            18,
+            26
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.5473684210526316,
+        "false_positive_rate": 0.1179245283018868,
+        "n_samples": 256,
+        "precision": 0.5098039215686274,
+        "recall": 0.5909090909090909,
+        "roc_auc": 0.736492281303602,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.14112903225806453,
+        "attacked_accuracy": 0.83203125,
+        "attacked_correct": 213,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 1.7549929337348096,
+          "Linf": 0.20000004721805453
+        },
+        "samples": 256,
+        "successful_attacks": 35
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 24,
+          "rate": 0.11374407582938388
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 11,
+          "rate": 0.2972972972972973
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.8125,
+        "confusion_matrix": [
+          [
+            182,
+            30
+          ],
+          [
+            18,
+            26
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.52,
+        "false_positive_rate": 0.14150943396226415,
+        "n_samples": 256,
+        "precision": 0.4642857142857143,
+        "recall": 0.5909090909090909,
+        "roc_auc": 0.7246998284734134,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.2,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.16129032258064516,
+        "attacked_accuracy": 0.8125,
+        "attacked_correct": 208,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 74.07421875,
+          "L2": 1.6011567098055597,
+          "Linf": 0.2000000469852239
+        },
+        "samples": 256,
+        "successful_attacks": 40
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 29,
+          "rate": 0.13744075829383887
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 11,
+          "rate": 0.2972972972972973
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.7109375,
+        "confusion_matrix": [
+          [
+            173,
+            39
+          ],
+          [
+            35,
+            9
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.1956521739130435,
+        "false_positive_rate": 0.18396226415094338,
+        "n_samples": 256,
+        "precision": 0.1875,
+        "recall": 0.20454545454545456,
+        "roc_auc": 0.5102915951972556,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.3,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.2661290322580645,
+        "attacked_accuracy": 0.7109375,
+        "attacked_correct": 182,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 2.632489416438065,
+          "Linf": 0.3000000854372047
+        },
+        "samples": 256,
+        "successful_attacks": 66
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 38,
+          "rate": 0.18009478672985782
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 28,
+          "rate": 0.7567567567567568
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.35546875,
+        "confusion_matrix": [
+          [
+            83,
+            129
+          ],
+          [
+            36,
+            8
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.08839779005524862,
+        "false_positive_rate": 0.6084905660377359,
+        "n_samples": 256,
+        "precision": 0.058394160583941604,
+        "recall": 0.18181818181818182,
+        "roc_auc": 0.286663807890223,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.3,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.6330645161290323,
+        "attacked_accuracy": 0.35546875,
+        "attacked_correct": 91,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 73.49609375,
+          "L2": 2.347642368996062,
+          "Linf": 0.30000007919443306
+        },
+        "samples": 256,
+        "successful_attacks": 157
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 128,
+          "rate": 0.6066350710900474
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 29,
+          "rate": 0.7837837837837838
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "FGSM",
+      "classification": {
+        "accuracy": 0.3984375,
+        "confusion_matrix": [
+          [
+            102,
+            110
+          ],
+          [
+            44,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.5188679245283019,
+        "n_samples": 256,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.24056603773584906,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.5,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.5887096774193549,
+        "attacked_accuracy": 0.3984375,
+        "attacked_correct": 102,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 77.0,
+          "L2": 4.3874822106304325,
+          "Linf": 0.5000000791624188
+        },
+        "samples": 256,
+        "successful_attacks": 146
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 109,
+          "rate": 0.5165876777251185
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 37,
+          "rate": 1.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "PGD-10",
+      "classification": {
+        "accuracy": 0.078125,
+        "confusion_matrix": [
+          [
+            20,
+            192
+          ],
+          [
+            44,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.9056603773584906,
+        "n_samples": 256,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.047169811320754707,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": 0.5,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.9193548387096774,
+        "attacked_accuracy": 0.078125,
+        "attacked_correct": 20,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 72.8828125,
+          "L2": 3.8012646186584877,
+          "Linf": 0.5000000736981747
+        },
+        "samples": 256,
+        "successful_attacks": 228
+      },
+      "mode": "linf_unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 191,
+          "rate": 0.9052132701421801
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 37,
+          "rate": 1.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "CW-L2-logit",
+      "classification": {
+        "accuracy": 0.96484375,
+        "confusion_matrix": [
+          [
+            210,
+            2
+          ],
+          [
+            7,
+            37
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.891566265060241,
+        "false_positive_rate": 0.009433962264150943,
+        "n_samples": 256,
+        "precision": 0.9487179487179487,
+        "recall": 0.8409090909090909,
+        "roc_auc": 0.91573756432247,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": null,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.004032258064516129,
+        "attacked_accuracy": 0.96484375,
+        "attacked_correct": 247,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 0.12109375,
+          "L2": 0.0022564056377969996,
+          "Linf": 0.001124438364058733
+        },
+        "samples": 256,
+        "successful_attacks": 1
+      },
+      "mode": "policy_scalar",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 1,
+          "rate": 0.004739336492890996
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 0,
+          "rate": 0.0
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    },
+    {
+      "attack": "CW-L2-logit",
+      "classification": {
+        "accuracy": 0.81640625,
+        "confusion_matrix": [
+          [
+            186,
+            26
+          ],
+          [
+            21,
+            23
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.4946236559139785,
+        "false_positive_rate": 0.12264150943396226,
+        "n_samples": 256,
+        "precision": 0.46938775510204084,
+        "recall": 0.5227272727272727,
+        "roc_auc": 0.7000428816466553,
+        "threshold": 0.5
+      },
+      "cohort_indices_sha256": "6d6bccc8b64afaedf8c0ce19c68d1c6df08d83a81ed996a1ac921cfb4508f5f4",
+      "cohort_size": 256,
+      "epsilon": null,
+      "metrics": {
+        "asr_denominator": 248,
+        "attack_success_rate": 0.15725806451612903,
+        "attacked_accuracy": 0.81640625,
+        "attacked_correct": 209,
+        "clean_accuracy": 0.96875,
+        "clean_correct": 248,
+        "mean_norms": {
+          "L0": 11.73046875,
+          "L2": 0.1268090192129248,
+          "Linf": 0.045607601929077646
+        },
+        "samples": 256,
+        "successful_attacks": 39
+      },
+      "mode": "unconstrained",
+      "model": "hardened_mlp",
+      "outcomes": {
+        "false_positive_induction": {
+          "denominator": 211,
+          "numerator": 25,
+          "rate": 0.11848341232227488
+        },
+        "malware_evasion": {
+          "denominator": 37,
+          "numerator": 14,
+          "rate": 0.3783783783783784
+        },
+        "preexisting_errors": 8
+      },
+      "seed": 42
+    }
+  ],
+  "generated_at": "2027-01-02T04:37:45.227131+00:00",
+  "hardened_checkpoint_sha256": "95395f25d4fecb56bb95db67fa8e378cfa9ca9894dd1d86c9b2343c745fcee26",
+  "manifest_sha256": "35cd4f759044d6f4f2a0216a9ca4259a36b0ccbb8e7578794e02d658830f7ec5",
+  "phase": 2,
+  "policy": {
+    "feature_count": 26,
+    "note": "Arithmetic rate and summary relations (Flow Bytes/s [14], Flow Packets/s [15], Fwd Packets/s [36], mean/std/variance summaries, and Subflow * mirrors) are NOT coupled in this scalar box/integer projector. Numeric feature-space perturbations do not prove valid PCAP traffic.",
+    "policy_file_sha256": "e1d08485e0523ef43b2d4e89a5e0fd84ab272be9a2812eb16a5b1d3f1344c5f0",
+    "policy_sha256": "bf968e889f59dccd4389e7c197e15e7701f3548b1764e670fbda3e95b0a8694b",
+    "problem_space_validated": false,
+    "status": "reviewed_feature_space"
+  },
+  "preprocessing": "signed-log1p-standardize-v1",
+  "problem_space_validated": false,
+  "protocol_id": "phase2-cicids2017-v1",
+  "runtime": {
+    "code_revision": "030a5564734aba5b3e74b5f85816a0f895e37966",
+    "cuda_version": "13.0",
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "numpy_version": "2.4.6",
+    "python_version": "3.13.18",
+    "sklearn_version": "1.6.1",
+    "threads": 1,
+    "torch_version": "2.14.1+cu130",
+    "wall_time_seconds": 11.400022428000057
+  },
+  "schema_version": 1,
+  "seed": 42,
+  "seeds": [
+    42
+  ],
+  "split_strategy": {
+    "class_weights": null,
+    "day_holdout_files": null,
+    "deduplicated_before_split": true,
+    "fractions": {
+      "test": 0.15,
+      "train": 0.7,
+      "val": 0.15
+    },
+    "resampling": null,
+    "seed": 42,
+    "type": "stratified_on_binary_target"
+  },
+  "stage": "adversarial_training",
+  "title": "CIC-IDS-2017 Madry Adversarial Training & Stress Evaluation"
+}

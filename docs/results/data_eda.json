@@ -609,7 +609,7 @@
             "Web Attack - XSS": 652
           }
         },
-        "manifest": "data/processed/cicids2017/manifest.json",
+        "manifest": "manifest.json",
         "splits": {
           "class_counts": {
             "binary": {

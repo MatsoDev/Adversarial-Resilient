@@ -1,0 +1,312 @@
+{
+  "advisory": "Alert != Malware/Attack; unavailable != clean. Numeric feature-space perturbations do not establish valid PCAP traffic.",
+  "clean_metrics": {
+    "hardened_full": {
+      "accuracy": 0.993,
+      "confusion_matrix": [
+        [
+          945,
+          3
+        ],
+        [
+          4,
+          48
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.9320388349514563,
+      "false_positive_rate": 0.0031645569620253164,
+      "n_samples": 1000,
+      "precision": 0.9411764705882353,
+      "recall": 0.9230769230769231,
+      "roc_auc": 0.9599561830574489,
+      "threshold": 0.5
+    },
+    "hardened_nodae": {
+      "accuracy": 0.997,
+      "confusion_matrix": [
+        [
+          947,
+          1
+        ],
+        [
+          2,
+          50
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.970873786407767,
+      "false_positive_rate": 0.0010548523206751054,
+      "n_samples": 1000,
+      "precision": 0.9803921568627451,
+      "recall": 0.9615384615384616,
+      "roc_auc": 0.9802418046088932,
+      "threshold": 0.5
+    },
+    "hardened_raw": {
+      "accuracy": 0.998,
+      "confusion_matrix": [
+        [
+          948,
+          0
+        ],
+        [
+          2,
+          50
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.9803921568627451,
+      "false_positive_rate": 0.0,
+      "n_samples": 1000,
+      "precision": 1.0,
+      "recall": 0.9615384615384616,
+      "roc_auc": 0.9807692307692308,
+      "threshold": 0.5
+    },
+    "mlp_clean_full": {
+      "accuracy": 0.997,
+      "confusion_matrix": [
+        [
+          947,
+          1
+        ],
+        [
+          2,
+          50
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.970873786407767,
+      "false_positive_rate": 0.0010548523206751054,
+      "n_samples": 1000,
+      "precision": 0.9803921568627451,
+      "recall": 0.9615384615384616,
+      "roc_auc": 0.9802418046088932,
+      "threshold": 0.5
+    },
+    "mlp_clean_nodae": {
+      "accuracy": 0.999,
+      "confusion_matrix": [
+        [
+          948,
+          0
+        ],
+        [
+          1,
+          51
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.9902912621359223,
+      "false_positive_rate": 0.0,
+      "n_samples": 1000,
+      "precision": 1.0,
+      "recall": 0.9807692307692307,
+      "roc_auc": 0.9903846153846154,
+      "threshold": 0.5
+    },
+    "mlp_clean_raw": {
+      "accuracy": 0.999,
+      "confusion_matrix": [
+        [
+          948,
+          0
+        ],
+        [
+          1,
+          51
+        ]
+      ],
+      "confusion_matrix_labels": [
+        0,
+        1
+      ],
+      "f1": 0.9902912621359223,
+      "false_positive_rate": 0.0,
+      "n_samples": 1000,
+      "precision": 1.0,
+      "recall": 0.9807692307692307,
+      "roc_auc": 0.9903846153846154,
+      "threshold": 0.5
+    }
+  },
+  "cohort_indices_sha256": "daa4ce700785550cff08cb741ab86411d750311b1f4db6f702c9af5bcfb87961",
+  "cohort_size": 1000,
+  "coupled_rate_features_enforced": false,
+  "dataset": "cicids2017",
+  "detector_evaluations": [
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 1.0,
+      "detector_full_tpr": 1.0,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 1.0,
+      "detector_nodae_tpr": 1.0,
+      "hardened_san_full_acc": 0.988,
+      "hardened_san_nodae_acc": 0.982,
+      "id": "dense_fgsm_eps0p1"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 1.0,
+      "detector_full_tpr": 1.0,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 1.0,
+      "detector_nodae_tpr": 1.0,
+      "hardened_san_full_acc": 0.972,
+      "hardened_san_nodae_acc": 0.941,
+      "id": "dense_fgsm_eps0p2"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 1.0,
+      "detector_full_tpr": 1.0,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 1.0,
+      "detector_nodae_tpr": 1.0,
+      "hardened_san_full_acc": 0.971,
+      "hardened_san_nodae_acc": 0.901,
+      "id": "dense_pgd10_eps0p2"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 0.6475085,
+      "detector_full_tpr": 0.365,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 0.5099335,
+      "detector_nodae_tpr": 0.043,
+      "hardened_san_full_acc": 0.99,
+      "hardened_san_nodae_acc": 0.997,
+      "id": "policy_fgsm_eps0p2"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 0.637189,
+      "detector_full_tpr": 0.33,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 0.48291950000000006,
+      "detector_nodae_tpr": 0.034,
+      "hardened_san_full_acc": 0.99,
+      "hardened_san_nodae_acc": 0.997,
+      "id": "policy_pgd10_eps0p2"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 0.5001819999999999,
+      "detector_full_tpr": 0.037,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 0.49846749999999995,
+      "detector_nodae_tpr": 0.04,
+      "hardened_san_full_acc": 0.99,
+      "hardened_san_nodae_acc": 0.997,
+      "id": "policy_cw_l2"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 0.8625179999999999,
+      "detector_full_tpr": 0.711,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 0.8659160000000001,
+      "detector_nodae_tpr": 0.723,
+      "hardened_san_full_acc": 0.982,
+      "hardened_san_nodae_acc": 0.95,
+      "id": "unseen_cw_l2_logit"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 1.0,
+      "detector_full_tpr": 1.0,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 1.0,
+      "detector_nodae_tpr": 1.0,
+      "hardened_san_full_acc": 0.979,
+      "hardened_san_nodae_acc": 0.967,
+      "id": "unseen_cnn_transfer_pgd10"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 1.0,
+      "detector_full_tpr": 1.0,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 1.0,
+      "detector_nodae_tpr": 1.0,
+      "hardened_san_full_acc": 0.97,
+      "hardened_san_nodae_acc": 0.922,
+      "id": "adaptive_bpda_pgd10_full"
+    },
+    {
+      "detector_full_fpr": 0.036,
+      "detector_full_roc_auc": 1.0,
+      "detector_full_tpr": 1.0,
+      "detector_nodae_fpr": 0.04,
+      "detector_nodae_roc_auc": 1.0,
+      "detector_nodae_tpr": 1.0,
+      "hardened_san_full_acc": 0.97,
+      "hardened_san_nodae_acc": 0.9,
+      "id": "adaptive_bpda_pgd10_nodae"
+    }
+  ],
+  "detector_threshold_full": 6.760966448382532e-06,
+  "detector_threshold_nodae": 1.0656810582077015e-05,
+  "detector_train_rows": 15000,
+  "generated_at": "2027-01-02T05:11:33.838523+00:00",
+  "manifest_sha256": "9646299bc9673c43a132254df7c4760a66a4a9930df3427f3899d0f1224d8a9b",
+  "phase": 2,
+  "policy": {
+    "feature_count": 26,
+    "note": "Arithmetic rate and summary relations (Flow Bytes/s [14], Flow Packets/s [15], Fwd Packets/s [36], mean/std/variance summaries, and Subflow * mirrors) are NOT coupled in this scalar box/integer projector. Numeric feature-space perturbations do not prove valid PCAP traffic.",
+    "policy_file_sha256": "e1d08485e0523ef43b2d4e89a5e0fd84ab272be9a2812eb16a5b1d3f1344c5f0",
+    "policy_sha256": "bf968e889f59dccd4389e7c197e15e7701f3548b1764e670fbda3e95b0a8694b",
+    "problem_space_validated": false,
+    "status": "reviewed_feature_space"
+  },
+  "preprocessing": "signed-log1p-standardize-v1",
+  "problem_space_validated": false,
+  "protocol_id": "phase2-cicids2017-v1",
+  "runtime": {
+    "code_revision": "030a5564734aba5b3e74b5f85816a0f895e37966",
+    "cuda_version": "13.0",
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "numpy_version": "2.4.6",
+    "python_version": "3.13.18",
+    "sklearn_version": "1.6.1",
+    "threads": 1,
+    "torch_version": "2.14.1+cu130",
+    "wall_time_seconds": 53.786013294999975
+  },
+  "sanitizer_fit_rows": 150000,
+  "schema_version": 1,
+  "seed": 42,
+  "split_strategy": {
+    "class_weights": null,
+    "day_holdout_files": null,
+    "deduplicated_before_split": true,
+    "fractions": {
+      "test": 0.15,
+      "train": 0.7,
+      "val": 0.15
+    },
+    "resampling": null,
+    "seed": 42,
+    "type": "chronological_per_file"
+  },
+  "stage": "sanitizer_detector",
+  "title": "CIC-IDS-2017 Input Sanitizer, Standalone Detector & BPDA"
+}

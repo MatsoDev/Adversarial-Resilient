@@ -1,0 +1,540 @@
+{
+  "advisory": "Alert != Malware/Attack; unavailable != clean. Numeric feature-space perturbations do not establish valid PCAP traffic.",
+  "coupled_rate_features_enforced": false,
+  "dataset": "cicids2017",
+  "generated_at": "2027-01-02T05:18:31.318532+00:00",
+  "manifest_sha256": "482ea3c64299458d7de382e0708e0fc68e5cc74d6f78f3ae0e8adb508163b20b",
+  "models": {
+    "hist_gbdt": {
+      "checkpoint_sha256": "ad228834472454cf57721e8a6e0edbf492fbe16ef6197de967cc994f44105fcc",
+      "operating_threshold": 0.004408033898862493,
+      "status": "completed",
+      "temperature": 2.5490299234611453,
+      "test_metrics": {
+        "accuracy": 0.6747956471233814,
+        "brier_score": 0.3169083309537125,
+        "confusion_matrix": [
+          [
+            202802,
+            20
+          ],
+          [
+            136879,
+            81262
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.5427906339860331,
+        "false_positive_rate": 9.860863219966275e-05,
+        "log_loss": 1.4857807768533926,
+        "n_samples": 420963,
+        "precision": 0.9997539430624246,
+        "recall": 0.3725205257150192,
+        "roc_auc": 0.7574332830436842,
+        "threshold": 0.5
+      },
+      "test_operating_point": {
+        "accuracy": 0.5181951858001772,
+        "confusion_matrix": [
+          [
+            0,
+            202822
+          ],
+          [
+            0,
+            218141
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.6826463298618065,
+        "false_positive_rate": 1.0,
+        "n_samples": 420963,
+        "precision": 0.5181951858001772,
+        "recall": 1.0,
+        "roc_auc": 0.7574332830436842,
+        "threshold": 0.004408033898862493
+      },
+      "training_seconds": 223.16770630499968,
+      "val_metrics": {
+        "accuracy": 0.9949927078269324,
+        "brier_score": 0.004946900680396801,
+        "confusion_matrix": [
+          [
+            102335,
+            19
+          ],
+          [
+            496,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.0001856302635949743,
+        "log_loss": 0.03145362831255704,
+        "n_samples": 102850,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.5867647847886557,
+        "threshold": 0.5
+      }
+    },
+    "lightgbm": {
+      "checkpoint_sha256": "64155f3859700503a17f075094d7aac3dca53f37c4143f2c763e68146066b12e",
+      "operating_threshold": 0.004750563114508311,
+      "status": "completed",
+      "temperature": 0.9903016799654233,
+      "test_metrics": {
+        "accuracy": 0.4827003798433592,
+        "brier_score": 0.4978016228807119,
+        "confusion_matrix": [
+          [
+            202792,
+            30
+          ],
+          [
+            217734,
+            407
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0037240710410013818,
+        "false_positive_rate": 0.00014791294829949415,
+        "log_loss": 2.3878583140146348,
+        "n_samples": 420963,
+        "precision": 0.931350114416476,
+        "recall": 0.0018657657203368463,
+        "roc_auc": 0.6277680360893387,
+        "threshold": 0.5
+      },
+      "test_operating_point": {
+        "accuracy": 0.5259298323130537,
+        "confusion_matrix": [
+          [
+            3313,
+            199509
+          ],
+          [
+            57,
+            218084
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.6860856899269191,
+        "false_positive_rate": 0.9836654800761259,
+        "n_samples": 420963,
+        "precision": 0.5222405547985718,
+        "recall": 0.9997387011153337,
+        "roc_auc": 0.6277680360893387,
+        "threshold": 0.004750563114508311
+      },
+      "training_seconds": 19.82061580000027,
+      "val_metrics": {
+        "accuracy": 0.9949538162372387,
+        "brier_score": 0.00500924529977688,
+        "confusion_matrix": [
+          [
+            102331,
+            23
+          ],
+          [
+            496,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.0002247103190886531,
+        "log_loss": 0.03131706391789569,
+        "n_samples": 102850,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.25339766020774196,
+        "threshold": 0.5
+      }
+    },
+    "tabular_cnn": {
+      "best_epoch": 1,
+      "checkpoint_sha256": "0fcf3efe1d1700063ceabb36e4362daf2f1ff31645706dd7163d2c9650117c6f",
+      "history": [
+        {
+          "epoch": 1,
+          "selection_accuracy": 0.9938988522063792,
+          "selection_nll": 0.08955805189266958,
+          "train_loss": 0.055820645503281356
+        },
+        {
+          "epoch": 2,
+          "selection_accuracy": 0.9936168868103393,
+          "selection_nll": 0.12423662211013768,
+          "train_loss": 0.010197587002963105
+        },
+        {
+          "epoch": 3,
+          "selection_accuracy": 0.9941078955172363,
+          "selection_nll": 0.1462750381986897,
+          "train_loss": 0.0062721789962276965
+        },
+        {
+          "epoch": 4,
+          "selection_accuracy": 0.9947690557562263,
+          "selection_nll": 0.16603285903060064,
+          "train_loss": 0.004916499120472101
+        },
+        {
+          "epoch": 5,
+          "selection_accuracy": 0.9945891812794423,
+          "selection_nll": 0.1813769128673459,
+          "train_loss": 0.004129735011338567
+        },
+        {
+          "epoch": 6,
+          "selection_accuracy": 0.9945891812794423,
+          "selection_nll": 0.18946889581594806,
+          "train_loss": 0.0037880447136378176
+        },
+        {
+          "epoch": 7,
+          "selection_accuracy": 0.9940738652108178,
+          "selection_nll": 0.19589369060761508,
+          "train_loss": 0.00344921088963059
+        },
+        {
+          "epoch": 8,
+          "selection_accuracy": 0.9947544713391898,
+          "selection_nll": 0.2071457543749639,
+          "train_loss": 0.003245660779155606
+        },
+        {
+          "epoch": 9,
+          "selection_accuracy": 0.9947690557562263,
+          "selection_nll": 0.20917072866294323,
+          "train_loss": 0.003068212478716593
+        },
+        {
+          "epoch": 10,
+          "selection_accuracy": 0.9942926314663659,
+          "selection_nll": 0.2149730058969994,
+          "train_loss": 0.0029214384300767734
+        },
+        {
+          "epoch": 11,
+          "selection_accuracy": 0.9946572418922794,
+          "selection_nll": 0.21390530518504264,
+          "train_loss": 0.0029024228955431028
+        },
+        {
+          "epoch": 12,
+          "selection_accuracy": 0.9945697353900602,
+          "selection_nll": 0.21353197201550414,
+          "train_loss": 0.002817725735651689
+        }
+      ],
+      "operating_threshold": 1.845045517256949e-05,
+      "status": "completed",
+      "temperature": 2.0151307333327733,
+      "test_metrics": {
+        "accuracy": 0.675845620636493,
+        "brier_score": 0.29889470323971,
+        "confusion_matrix": [
+          [
+            202505,
+            317
+          ],
+          [
+            136140,
+            82001
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.5458382008859778,
+        "false_positive_rate": 0.0015629468203646546,
+        "log_loss": 1.4389527359348877,
+        "n_samples": 420963,
+        "precision": 0.9961490803955393,
+        "recall": 0.3759082428337635,
+        "roc_auc": 0.8260351949010396,
+        "threshold": 0.5
+      },
+      "test_operating_point": {
+        "accuracy": 0.5256471471364467,
+        "confusion_matrix": [
+          [
+            3137,
+            199685
+          ],
+          [
+            0,
+            218141
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.6860135824657568,
+        "false_positive_rate": 0.984533236039483,
+        "n_samples": 420963,
+        "precision": 0.522085748613059,
+        "recall": 1.0,
+        "roc_auc": 0.8260351949236416,
+        "threshold": 1.845045517256949e-05
+      },
+      "training_seconds": 70.882689648,
+      "val_metrics": {
+        "accuracy": 0.993835683033544,
+        "brier_score": 0.007594299590362838,
+        "confusion_matrix": [
+          [
+            102216,
+            138
+          ],
+          [
+            496,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.0013482619145319186,
+        "log_loss": 0.06022236067602666,
+        "n_samples": 102850,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.17700478911897793,
+        "threshold": 0.5
+      }
+    },
+    "tabular_mlp": {
+      "best_epoch": 1,
+      "checkpoint_sha256": "eb1b056eb88d6f820a6b043cb48ec2e442178c620f324b3a8a2292b31ca00cb6",
+      "history": [
+        {
+          "epoch": 1,
+          "selection_accuracy": 0.9940398349043992,
+          "selection_nll": 0.04527017225741939,
+          "train_loss": 0.02094839876713327
+        },
+        {
+          "epoch": 2,
+          "selection_accuracy": 0.9947836401732629,
+          "selection_nll": 0.05540014331440246,
+          "train_loss": 0.004093474491281316
+        },
+        {
+          "epoch": 3,
+          "selection_accuracy": 0.9946961336710436,
+          "selection_nll": 0.06560319060908837,
+          "train_loss": 0.003280840824201593
+        },
+        {
+          "epoch": 4,
+          "selection_accuracy": 0.9945405665559871,
+          "selection_nll": 0.06926847446959908,
+          "train_loss": 0.0029355305045982074
+        },
+        {
+          "epoch": 5,
+          "selection_accuracy": 0.9944093068026583,
+          "selection_nll": 0.0755839115544305,
+          "train_loss": 0.0026423541010227158
+        },
+        {
+          "epoch": 6,
+          "selection_accuracy": 0.9949489302330103,
+          "selection_nll": 0.08447629603696617,
+          "train_loss": 0.002379658266829697
+        },
+        {
+          "epoch": 7,
+          "selection_accuracy": 0.9947836401732629,
+          "selection_nll": 0.08742730596424836,
+          "train_loss": 0.002235761796337105
+        },
+        {
+          "epoch": 8,
+          "selection_accuracy": 0.9947885016456084,
+          "selection_nll": 0.09501737996583311,
+          "train_loss": 0.002058639097913493
+        },
+        {
+          "epoch": 9,
+          "selection_accuracy": 0.9948662852031366,
+          "selection_nll": 0.09138527639324186,
+          "train_loss": 0.0019552949454378736
+        },
+        {
+          "epoch": 10,
+          "selection_accuracy": 0.9949100384542463,
+          "selection_nll": 0.0952082264787889,
+          "train_loss": 0.0018455899052193924
+        },
+        {
+          "epoch": 11,
+          "selection_accuracy": 0.9948711466754822,
+          "selection_nll": 0.09638986581742624,
+          "train_loss": 0.0017410798439442723
+        },
+        {
+          "epoch": 12,
+          "selection_accuracy": 0.9948954540372097,
+          "selection_nll": 0.09655908200925935,
+          "train_loss": 0.0016740502663486118
+        }
+      ],
+      "operating_threshold": 0.002865854185074568,
+      "status": "completed",
+      "temperature": 1.5896922253962582,
+      "test_metrics": {
+        "accuracy": 0.6759145103013804,
+        "brier_score": 0.3083094796332069,
+        "confusion_matrix": [
+          [
+            202578,
+            244
+          ],
+          [
+            136184,
+            81957
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.5457578360668838,
+        "false_positive_rate": 0.0012030253128358856,
+        "log_loss": 1.3568269509246527,
+        "n_samples": 420963,
+        "precision": 0.9970316662814321,
+        "recall": 0.37570653843156493,
+        "roc_auc": 0.9692236517958636,
+        "threshold": 0.5
+      },
+      "test_operating_point": {
+        "accuracy": 0.6105714754028264,
+        "confusion_matrix": [
+          [
+            38897,
+            163925
+          ],
+          [
+            10,
+            218131
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.7268646794302537,
+        "false_positive_rate": 0.8082210016664859,
+        "n_samples": 420963,
+        "precision": 0.5709398622191512,
+        "recall": 0.9999541580904094,
+        "roc_auc": 0.9692236517054554,
+        "threshold": 0.002865854185074568
+      },
+      "training_seconds": 76.23000883299983,
+      "val_metrics": {
+        "accuracy": 0.9941079241614001,
+        "brier_score": 0.005611927346890848,
+        "confusion_matrix": [
+          [
+            102244,
+            110
+          ],
+          [
+            496,
+            0
+          ]
+        ],
+        "confusion_matrix_labels": [
+          0,
+          1
+        ],
+        "f1": 0.0,
+        "false_positive_rate": 0.001074701526076167,
+        "log_loss": 0.03462844587581005,
+        "n_samples": 102850,
+        "precision": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.3631948292043994,
+        "threshold": 0.5
+      }
+    }
+  },
+  "phase": 2,
+  "policy": null,
+  "preprocessing": "signed-log1p-standardize-v1",
+  "problem_space_validated": false,
+  "protocol_id": "phase2-cicids2017-v1",
+  "runtime": {
+    "code_revision": "030a5564734aba5b3e74b5f85816a0f895e37966",
+    "cuda_version": "13.0",
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "numpy_version": "2.4.6",
+    "python_version": "3.13.18",
+    "sklearn_version": "1.6.1",
+    "threads": 1,
+    "torch_version": "2.14.1+cu130",
+    "wall_time_seconds": 401.82183242300016
+  },
+  "schema_version": 1,
+  "seed": 42,
+  "split_strategy": {
+    "class_weights": null,
+    "day_holdout_files": {
+      "test": [
+        "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+        "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv"
+      ],
+      "train": [
+        "Monday-WorkingHours.pcap_ISCX.csv",
+        "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+        "Tuesday-WorkingHours.pcap_ISCX.csv",
+        "Wednesday-workingHours.pcap_ISCX.csv"
+      ],
+      "val": [
+        "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+        "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv"
+      ]
+    },
+    "deduplicated_before_split": true,
+    "fractions": null,
+    "resampling": null,
+    "seed": 42,
+    "type": "day_holdout"
+  },
+  "stage": "baselines",
+  "tag": "day_holdout",
+  "test_rows": 420963,
+  "title": "CIC-IDS-2017 Phase 2 Baselines (day_holdout)",
+  "train_rows": 1664900,
+  "val_rows": 411399
+}
