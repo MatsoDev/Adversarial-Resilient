@@ -746,12 +746,16 @@ def test_detect_unavailable_and_api_artifact_routes_and_limits(
         assert client.post("/predict", content=oversized, headers=json_headers).status_code == 413
         assert client.post("/detect", content=det_body).status_code == 401
 
-    # Live repo artifact store exposes defenses, latency, and final threat analysis.
+    # Live repo artifact store exposes Phase 2 report, latency, and final threat analysis.
+    # Legacy schema-v1 defense_sprint*.json reports are retired to archive/ember-only-v1.
     with TestClient(create_app(history_path=tmp_path / "live.sqlite3")) as client:
         defenses = client.get("/v1/defenses")
         assert defenses.status_code == 200
-        assert defenses.json()["status"] == "completed"
-        assert len(defenses.json()["defenses"]) >= 4
+        assert defenses.json()["status"] == "pending"
+
+        phase2 = client.get("/v1/reports/phase2-cicids")
+        assert phase2.status_code == 200
+        assert phase2.json()["id"] == "phase2-cicids"
 
         latency = client.get("/v1/latency")
         assert latency.status_code == 200
@@ -760,5 +764,5 @@ def test_detect_unavailable_and_api_artifact_routes_and_limits(
         threat = client.get("/v1/reports/final-threat-analysis")
         assert threat.status_code == 200
         assert threat.json()["id"] == "final-threat-analysis"
-        assert "92.5778%" in threat.json()["content"]
-        assert "11.4" in threat.json()["content"]
+        assert "96.8565%" in threat.json()["content"]
+        assert "day_holdout" in threat.json()["content"]

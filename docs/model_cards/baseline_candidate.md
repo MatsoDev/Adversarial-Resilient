@@ -4,7 +4,9 @@
 **Primary domain:** Static Windows PE malware classification (EMBER2018 v2, `2,381` numeric features)
 **Evidence sources:** [`docs/results/sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json) · [`docs/data/manifests/ember2018.json`](../data/manifests/ember2018.json) · [`docs/results/sprint13_inference_latency.json`](../results/sprint13_inference_latency.json)
 
-> **M1 Freeze Gate Status — BLOCKED (`blocked_validation_accuracy`)**
+> **Two-Domain Reset Update (Colab Pro GPU, `feat/colab-two-domain-reset`):** In the subsequent Phase 1 GPU evaluation ([`sprint8_phase1_report.md`](../sprint8_phase1_report.md)), **`LightGBM` passed M1** (**`94.6711%`** op-val → **`96.8565%`** single-shot official `200,000`-row test, `ROC-AUC 0.99355`, `FPR 3.00%`; [`ember_m1_gbdt_test_once.json`](../results/phase1_ember_gpu/ember_m1_gbdt_test_once.json)), while `HistGBDT` hit `93.5200%` op-val and PyTorch neural candidates stayed `< 93%` (`91.2178%` GPU / `90.0533%` regularized). Because `src/models/frozen.py` enforces `FrozenBaseline(..., require_frozen=True)` for differentiable PyTorch `baseline_v1` bundles, `POST /predict`, `POST /upload`, and `GET /v1/baseline` intentionally remain **HTTP `503`**. The historical CPU/owner-GPU cards below are preserved verbatim for auditability.
+>
+> **Historical M1 PyTorch Freeze Gate Status — BLOCKED (`blocked_validation_accuracy`)**
 >
 > Neither full-data baseline candidate cleared the predeclared **93.0000%** operating-validation accuracy freeze gate:
 > - **Best historical GPU candidate (`owner-baseline-run-01`):** **`92.5778%`** (`0.97093` ROC-AUC, `−0.4222 pp` vs. `93%`)
@@ -125,5 +127,5 @@ Measured on `Linux-7.0.0-48-generic-x86_64-with-glibc2.43`, Python `3.11.16`, Py
   1. **Temporal staleness:** Trained solely on EMBER2018 PE metadata (`2006–2018`); modern packers, compilers, and malware families are out of distribution.
   2. **Extreme vulnerability to dense white-box perturbations:** Accuracy drops from `91.41%` to `5.47%` under unconstrained `L∞` `PGD-10` (`ε=0.10`).
   3. **Feature-space only:** No Windows PE binary execution, rewrite, or coupled structural verification (`problem_space_validated: false`).
-  4. **No multi-domain coverage:** CIC-IDS-2017 is inactive (`secondary_domain: "inactive_no_trained_ids_evidence"`); no network IDS model exists.
+  4. **Multi-domain coverage:** `CIC-IDS-2017` is active as the Phase 2 defense domain (`docs/phase2_cicids_report.md`, `77` deduplicated flow features across `stratified`, `chronological_per_file`, and `day_holdout`).
   5. **Legacy export caveat:** TorchScript tracing emits a PyTorch `2.14.1+cpu` `FutureWarning` favoring `torch.export`/`torch.compile` in future releases.

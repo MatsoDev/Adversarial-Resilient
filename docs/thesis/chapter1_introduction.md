@@ -43,7 +43,7 @@ We therefore formulate the core engineering and research problem as follows:
 - **Product & verification layer:** FastAPI service, plain HTML/CSS/JS bilingual (EN/AR) dashboard with strict CSP, SQLite batch audit history (`schema_migrations`, POSIX `0o600`), stdlib `%PDF-1.4` and formula-safe CSV export, TorchScript CPU latency benchmarks, loopback-first API/database hardening, GitHub Actions CI, and headless Chromium E2E tests.
 
 ### Explicitly Out of Scope
-- **Secondary network domain (`CIC-IDS-2017`):** Preprocessed and manifested in Sprint 2 for archival provenance only (`secondary_domain: "inactive_no_trained_ids_evidence"`). No IDS classifier, attack run, or PCAP ingestion endpoint was built; following the M4 checkpoint recommendation ([`comparison_report_v1.md`](../comparison_report_v1.md)), Phase 2 remained focused strictly on single-domain EMBER2018 hardening.
+- **Network intrusion domain (`CIC-IDS-2017`):** Active Phase 2 defense domain (`77` cleaned, deduplicated `float32` flow features across `stratified`, `chronological_per_file`, and `day_holdout` splits), documented in [`phase2_cicids_report.md`](../phase2_cicids_report.md). Prior single-domain EMBER-only Phase 2 reports are archived at Git tag `archive/ember-only-v1`.
 - **Optional supplementary datasets:** `CIC-MalMem` and `NSL-KDD` were skipped in Sprint 2.
 - **Query-only black-box optimization (`AML.T0043.001`):** `HopSkipJump` and `ZOO` are **not implemented and not run**.
 - **Problem-space PE rewriting & live malware:** No real Windows PE binaries are downloaded, modified, executed, or packed.
@@ -68,10 +68,10 @@ flowchart LR
 | Milestone | Status at Sprint 15 | Evidence Anchor |
 |---|---|---|
 | M0 · Foundations | Complete | [`art_quickstart_results.json`](../results/art_quickstart_results.json) |
-| M1 · Frozen Baseline (`≥93%`) | **Blocked** (`92.5778%` GPU / `90.9467%` CPU < `93%`; official 200k test unopened) | [`baseline_candidate.md`](../model_cards/baseline_candidate.md), [`sprint4_m1_attempt.json`](../results/sprint4_m1_attempt.json) |
-| M2 · Phase 1 Report & Adversarial Dataset | Candidate/exploratory artifacts complete; **human reproduction & supervisor presentation pending** | [`sprint8_phase1_report.md`](../sprint8_phase1_report.md) |
-| M3 · Adversarial Training, Ensemble & Distillation | Complete (`candidate_exploratory`) | [`sprint9_report.md`](../sprint9_report.md), [`sprint10_report.md`](../sprint10_report.md) |
-| M4 · Full Defense Stack & Comparison Report v1 | Complete (`candidate_exploratory`, checkpoint **`below_target`** vs. `91%`) | [`comparison_report_v1.md`](../comparison_report_v1.md) |
+| M1 · Frozen Baseline (`≥93%`) | **`LightGBM` passed** (`94.6711%` val → **`96.8565%` single-shot 200k test**); PyTorch neural `< 93%` (`91.2178%` GPU / `90.9467%` CPU, HTTP `503`) | [`baseline_candidate.md`](../model_cards/baseline_candidate.md), [`ember_m1_gbdt_test_once.json`](../results/phase1_ember_gpu/ember_m1_gbdt_test_once.json) |
+| M2 · Phase 1 Report & Adversarial Dataset | Complete (`n=1,000 × 3` seeds, converged `86.7733%` `TabularCNN` surrogate, `13/13` CleverHans `4.0.0`, `adversarial_ember_v1` manifest) | [`sprint8_phase1_report.md`](../sprint8_phase1_report.md) |
+| M3 · Phase 2 `CIC-IDS-2017` AT, Ensemble & Distillation | Complete across `stratified`, `chronological_per_file`, and `day_holdout` (`distillation` rejected) | [`phase2_cicids_report.md`](../phase2_cicids_report.md) |
+| M4 · Full Fail-Closed Defense Stack & Ablation | Complete (`8`-config ablation, `fail_closed_missing_detector_passed: True`, TorchScript parity `max_diff=0.0`) | [`phase2_cicids_report.md`](../phase2_cicids_report.md), [`hardened_pipeline_v1.md`](../model_cards/hardened_pipeline_v1.md) |
 | M5 · Feature Freeze, Integrity Hardening & CI Gate | Complete (`868 passed, 6 skipped`, `90.52%` coverage; Pillow CVE noted) | [`final_threat_analysis.md`](../security/final_threat_analysis.md), [`progress.md`](../progress.md) |
 | M6 · Thesis Draft, Slides & Demo Script | Drafted in Sprint 15; **backup video recording & supervisor review pending** | [`progress.md`](../progress.md) |
 | M7 · Final Defense | Pending (**2 live dress rehearsals & supervisor sign-off pending**) | [`progress.md`](../progress.md) |

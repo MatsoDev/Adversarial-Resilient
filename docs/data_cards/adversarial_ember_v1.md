@@ -1,11 +1,13 @@
 # Adversarial EMBER2018 v1 (`candidate_exploratory`)
 
+> **GPU Regeneration (`n=1,000`, `feat/colab-two-domain-reset`):** A larger `1,000`-row GPU-regenerated manifest is banked at [`adversarial_ember_v1_gpu.json`](../data/manifests/adversarial_ember_v1_gpu.json) (`clean_acc=91.10%`, `manifest_id: fa587f83644584b5...`, max constrained ASR `0.22%` at `fgsm_eps0p1`, `L0=0.76–4.59`, `problem_space_validated: false`; full `.npz` arrays stored in Google Drive). See [`sprint8_phase1_report.md`](../sprint8_phase1_report.md). The historical `n=256` CPU manifest below is retained for auditability.
+
 This data card documents the versioned offline adversarial feature-space dataset
 recorded in [the compact manifest](../data/manifests/adversarial_ember_v1.json).
 It is labeled **`candidate/exploratory`** (`evidence_stage: "candidate_exploratory"`,
-`experiment_stage: "development_candidate_not_frozen"`). The M1 baseline freeze
-gate remains blocked at **92.5778%** GPU / **90.9467%** CPU operating-validation
-accuracy (< **93%**), and the official EMBER2018 test split remains unopened.
+`experiment_stage: "development_candidate_not_frozen"`). The PyTorch M1 baseline freeze
+gate remains blocked (`91.2178%` GPU / `90.9467%` CPU < **93%**), while **`LightGBM`**
+passed M1 (`94.6711%` op-val → **`96.8565%`** single-shot official `200,000`-row test).
 
 ## Storage and integrity
 

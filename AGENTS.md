@@ -2,7 +2,7 @@
 
 Adversarial-Resilient Security Models (ARSM): defensive ML research on EMBER2018 static malware detection (with CIC-IDS-2017 preprocessing/EDA retained) covering baselines, constrained feature-space adversarial attacks (FGSM/PGD/CW-L2), surrogate transfer evaluation, and multi-stage defenses (Sprints 9–12). FastAPI serves read-only `/v1/*` research artifacts, `/detect`, and token-gated frozen-model prediction endpoints (the former `/dashboard/` UI has been removed).
 
-**Current research state:** M1 is **blocked** (`92.5778%` GPU / `92.18%` extended / `90.9467%` CPU operating-validation `< 93%`; official `200,000`-row EMBER2018 test split unopened). Phase 2 artifacts are `candidate_exploratory` (`baseline_frozen: false`). M4 is **`below_target`** (`91%`). Real black-box transfer is pending. `Alert ≠ Malware`, `unavailable != clean`, feature-space only. `POST /predict`, `POST /upload`, and `GET /v1/baseline` enforce `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
+**Current research state:** Two-domain Colab Pro GPU reset complete on `feat/colab-two-domain-reset` (prior EMBER-only Phase 2 archived at `git tag archive/ember-only-v1`). **Phase 1 (`EMBER2018`):** `LightGBM` passed M1 (`94.6711%` op-val → **`96.8565%` single-shot official `200,000`-row test**); PyTorch neural candidates stayed `< 93%` (`91.2178%` GPU / `92.18%` extended / `90.9467%` CPU), so FastAPI `POST /predict`, `POST /upload`, and `GET /v1/baseline` still enforce `FrozenBaseline(..., require_frozen=True)` (HTTP `503`). Converged `TabularCNN` surrogate (`86.7733%`), `n=1,000 × 3` seeds attacks + CleverHans `4.0.0` cross-check, and regenerated `adversarial_ember_v1` (`n=1,000`) are banked in `docs/results/phase1_ember_gpu/`. **Phase 2 (`CIC-IDS-2017`):** Full deduplicated `77`-dim suite across `stratified`, `chronological_per_file`, and `day_holdout` (unseen Fri-PM drop to `48.27%–67.59%`), Madry AT, 3-family ensemble/transfer, distillation check (rejected), sanitizer/detector/BPDA, and fail-closed 8-config `DefensePipeline` ablation are banked in `docs/results/phase2_cicids_gpu/`. `Alert ≠ Malware/Attack`, `unavailable != clean`, `problem_space_validated: false`.
 
 ## Read first
 
@@ -44,7 +44,7 @@ CI (`.github/workflows/ci.yml`) runs `make lint`, Sprint 14 regression fixtures,
 - **Paths & seeds:** `src/config.py` and `src/utils/seed.py`. **Shared sampling:** `src/models/sampling.py`.
 - **Canonical placement:** reusable library code → `src/<concern>/`; runnable CLIs → `scripts/`; flat tests → `tests/test_<area>.py` (use `tmp_path`); docs → `docs/` (linked from `docs/README.md`).
 - **No legacy UI/extras:** The former `dashboard/` UI, Streamlit (`dashboard/app.py`), `requirements-legacy.txt`, `requirements-cleverhans.txt`, `notebooks/`, and container/Compose configuration (`Dockerfile`, `docker-compose.yml`) are removed/excluded.
-- **Docs integrity:** `tests/test_docs_links.py` enforces valid relative links and 100% reachability from `docs/README.md`. `tests/test_results_docs_consistency.py` guards measured tables in `docs/sprint{9,10,11,13}_report.md` and `docs/comparison_report_v1.md`.
+- **Docs integrity:** `tests/test_docs_links.py` enforces valid relative links and 100% reachability from `docs/README.md`. `tests/test_results_docs_consistency.py` guards measured tables in `docs/sprint8_phase1_report.md`, `docs/phase2_cicids_report.md`, `docs/sprint13_report.md`, and `docs/progress.md`.
 
 ## Hard Constraints
 

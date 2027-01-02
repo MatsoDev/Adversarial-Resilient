@@ -1,148 +1,111 @@
 # Final Threat Analysis — Adversarial-Resilient Security Models
 
-**Document ID:** `final-threat-analysis` · **Milestone:** M5 (Sprint 14 Feature Freeze) · **Date:** 2027-01-01
-**Evidence stage:** `candidate_exploratory` (`baseline_frozen: false`)
-**Primary sources:** [Threat model v1.0](../threat_model_v1.0.md) · [Comparison Report v1](../comparison_report_v1.md) · [Sprint 10 M3 report](../sprint10_report.md) · [Sprint 11 report](../sprint11_report.md) · [Sprint 13 report](../sprint13_report.md) · [Security audit](SECURITY_AUDIT.md).
+**Document ID:** `final-threat-analysis` · **Evidence stage:** `candidate_exploratory` (two-domain Colab Pro GPU reset on `feat/colab-two-domain-reset`)
+**Primary sources:** [Threat model v1.0](../threat_model_v1.0.md) · [Phase 1 Report (`EMBER2018`)](../sprint8_phase1_report.md) · [Phase 2 Report (`CIC-IDS-2017`)](../phase2_cicids_report.md) · [Sprint 13 latency report](../sprint13_report.md) · [Security audit](SECURITY_AUDIT.md).
 
-> **M1 Freeze Gate Status:** M1 remains **blocked** at **92.5778%** GPU / **90.9467%** CPU full operating-validation accuracy (< **93.0000%** freeze gate). The official EMBER2018 test split remains **unopened**. `FrozenBaseline(..., require_frozen=True)` stays enforced on `POST /predict` and `POST /upload`, failing closed with HTTP `503`. All Sprint 9–14 defense evaluations reuse candidate/exploratory bundles under locked cohort `phase2-ember2018-val256-v1` (`n=256`, `92` benign / `164` malicious, `cohort_indices_sha256: 44f3192eb8c7471def304686b4639634f7b2a6479f32c06e78e148a9edb5f955`).
+> **Two-Domain Gate & Archive Posture**
+> - **Phase 1 (`EMBER2018`):** `LightGBM` passed M1 (`94.6711%` op-val → **`96.8565%` single-shot official `200,000`-row test**), while PyTorch neural candidates stayed `< 93%` (`91.2178%` GPU / `92.18%` extended / `90.9467%` CPU). FastAPI `POST /predict`, `POST /upload`, and `GET /v1/baseline` therefore keep `FrozenBaseline(..., require_frozen=True)` returning **HTTP `503`** for differentiable PyTorch `baseline_v1` bundles.
+> - **Phase 2 (`CIC-IDS-2017`):** Full deduplicated `77`-dim suite banked across `stratified`, `chronological_per_file`, and `day_holdout` splits. Prior single-domain `EMBER2018` Phase 2 artifacts (`sprint{9,10,11}_report.md`, `comparison_report_v1.md`, `defense_sprint*.json`) are retired from `main` and preserved at Git tag `archive/ember-only-v1`.
 
 ---
 
 ## 1. System Scope & Trust Boundaries
 
-- **Active research domain:** Static Windows PE malware classification over EMBER2018 v2 `2,381`-dimensional numeric feature vectors (`signed-log1p-standardize-v1`, `SEED=42`).
-- **Secondary domain (excluded):** Network intrusion detection (`CIC-IDS-2017`) is inactive (`secondary_domain: "inactive_no_trained_ids_evidence"`); no IDS model, attack run, or PCAP endpoint exists.
-- **Serving architecture:** FastAPI service (`api/main.py`, `api/artifacts.py`, `api/prediction.py`) with bilingual (EN/AR) plain HTML/CSS/JS dashboard (`dashboard/web/`), SQLite batch audit history (`data/external/prediction_history.sqlite3`), optional local MLflow tracking, and loopback-bound Uvicorn commands (`--no-proxy-headers`).
-- **Offline execution boundary:** Model training, attack generation (ART/CleverHans), surrogate transfer, and TorchScript export execute strictly offline; **no HTTP endpoint triggers training, attack crafting, arbitrary file loading, or live executable execution**.
+- **Domain 1 — Static PE malware (`EMBER2018 v2`):** `2,381` numeric features (`signed-log1p-standardize-v1`, `SEED=42`), clean-room vectorized, SHA-256 manifested.
+- **Domain 2 — Network intrusion detection (`CIC-IDS-2017`):** `77` numeric flow features across three split strategies (`stratified`, `chronological_per_file`, `day_holdout`), deduplicated at `float32` precision.
+- **Serving architecture:** Loopback-bound FastAPI JSON API (`api/main.py`, `api/artifacts.py`, `api/prediction.py`) with `--no-proxy-headers --no-server-header`, SQLite batch audit history (`data/external/prediction_history.sqlite3`), and optional local MLflow tracking (`MLFLOW_ALLOW_FILE_STORE=true`). The former `/dashboard/` UI has been removed.
+- **Offline execution boundary:** Model training, attack generation (ART/CleverHans), surrogate transfer, and TorchScript export run strictly offline; **no HTTP endpoint triggers training, attack crafting, arbitrary file loading, or live malware/PCAP execution**.
 
 ---
 
 ## 2. What the System Defends (Measured Evidence)
 
-All numbers below come directly from committed JSON reports on the locked 256-row operating-validation cohort (`docs/results/defense_sprint9_hardened_v1.json`, `defense_sprint10_m3.json`, `defense_sprint11_sanitizer_detector.json`, `defense_sprint12_comparison_v1.json`):
+### 2.1 Phase 1 (`EMBER2018`) — Baseline, Attacks & Converged Surrogate Transfer
+From [`sprint8_phase1_report.md`](../sprint8_phase1_report.md) and `docs/results/phase1_ember_gpu/`:
+- **`LightGBM` M1 test gate:** `96.8565%` accuracy, `0.9685` F1, `0.99355` ROC-AUC, `3.00%` FPR (`cm=[[96999, 3001], [3286, 96714]]`, `0.0728 ms/row` CPU).
+- **CleverHans `4.0.0` cross-check (`n=256` pilot):** `13/13` configs `completed`; unconstrained `CW-L2` dropped from `20.70%` to `0.00%` under the 18-feature scalar policy.
+- **Multi-seed constrained attacks (`n=1,000 × 3` seeds):** White-box `FGSM` mean ASR `0.04%–0.33%`, `PGD-10` `0.11%–0.22%`, `PGD-20 ε=0.20` `0.29%`, `CW-L2` `0.00%`. Even with a converged `TabularCNN` surrogate (`86.7733%` op-val, `+13.15 pp` over retired 1-epoch `73.62%`), `CNN → MLP` transfer ASR stayed `0.00%–0.07%` (conditional `0/7`, `0/4`, `0/2`).
 
-1. **Dense unconstrained white-box `L∞` evasion (diagnostic probe, all 2,381 features, `ε=0.10`):**
-   - **Undefended baseline (`cpu_candidate_v1`):** `91.41%` clean → `5.47%` PGD-10 (`94.02%` ASR), `7.03%` FGSM (`92.31%` ASR), `8.98%` raw logit-margin CW-L2.
-   - **Madry adversarial training (`hardened_v1`, Sprint 9):** `81.64%` clean → `63.28%` adaptive PGD-10 (**+57.81 pp** vs attacked baseline), `65.23%` FGSM, `73.83%` logit CW-L2 (clean benign FPR rises from `6.52%` to `17.39%`).
-   - **Recommended stacked pipeline (`full_stacked_nodae`, Sprint 12):** `80.86%` clean (`17.39%` benign FPR) → **`65.23%` adaptive BPDA-PGD-10** (**+59.77 pp** vs attacked baseline), `68.75%` FGSM, **`75.00%` logit CW-L2**, and **`100.00%` dense-attack detection** (`1.56%` clean detector FPR) at `1.038 ms/sample` CPU.
-   - **Verdict separation invariant:** On attacked dense PGD-10/BPDA inputs, `detector_only`, `full_stacked_nodae`, and `full_stacked_dae` leave **0** adversarial samples silently labeled `Benign` (benign-classified rows with alerts surface `final_label="Suspicious"` without mutating `classifier_verdict` to `Malware`).
-2. **Unseen dense attack families & cross-architecture transfer (`detector_v1`, Sprint 11–12):**
-   - Unseen `tabular_cnn` transfer FGSM/PGD-10 (`ε=0.10`): **AUC `1.0000` / TPR `100.00%`** at `1.56%` clean FPR.
-   - Unseen logit-margin CW-L2 (`steps=40`): **AUC `0.9550` / TPR `91.41%`** (full sanitizer) and **`0.9571` / `91.41%`** (no-DAE) against baseline attacks; **AUC `0.9076` / TPR `82.03%`** against hardened attacks (`1.56%` clean FPR).
-   - Cross-architecture ensemble diversity (Sprint 10): `hardened_mlp` + `tabular_cnn` + non-differentiable `hist_gbdt` yields **28.91%** clean disagreement; cross-family transfer ASR is `2.39%–19.11%` vs `92.09%` same-model white-box ASR on `tabular_cnn` (`hist_gbdt` non-differentiable source marked `n/a_non_differentiable`).
-3. **Fail-closed operational & API integrity (Sprints 4–14):**
-   - Missing, tampered, or failing pipeline stages return `status="error"` and `final_label="Unavailable"` (never `Benign`); missing detector bundles return `detector_status="unavailable"` and `detector_alert=null` (never `clean` or `false`).
-   - Strict bearer auth (`PREDICTION_API_TOKEN` ≥ 32 chars, constant-time compare), `30 req/60 s` per-socket-peer budget (`--no-proxy-headers`), `2 MiB` / `15 s` streaming limits, `weights_only=True`, `allow_pickle=False` on every `np.load`, POSIX `0o600` SQLite permissions, CSV formula neutralization, PDF literal escaping, and self-only browser CSP.
+### 2.2 Phase 2 (`CIC-IDS-2017`) — Adaptive Defense Suite
+From [`phase2_cicids_report.md`](../phase2_cicids_report.md) and `docs/results/phase2_cicids_gpu/`:
+1. **Madry adversarial training (`10` epochs, `n=1,000 × 3` seeds):**
+   - `stratified`: `mlp_clean → hardened_mlp` lifted unconstrained `L∞ PGD-10 ε=0.2` from **`60.07%` → `67.23%`** (`+7.16 pp`), `ε=0.5` from `15.03%` → `23.47%` (`+8.44 pp`), and `CW-L2` from `13.90%` → `16.90%`; policy attacks stayed `≥ 99.83%`.
+   - `chronological_per_file`: `hardened_mlp` reached `99.53%–99.67%` policy accuracy, `87.70%` unconstrained `PGD-10 ε=0.2`, `38.03%` at `ε=0.5`, and `30.97%` `CW-L2`.
+2. **Input sanitization & standalone pickle-free detector (`sanitizer_only`):**
+   - Clean `hardened_mlp` (`n=1,000`): `100.00%` raw / no-DAE → `99.80%` full (`+DAE`, `0.12%` FPR) on `stratified`; `99.80% → 99.70% → 99.30%` (`0.32%` FPR) on `chronological_per_file`.
+   - Dense `L∞`, `CNN` transfer, and adaptive `BPDA`: **`0.9916–1.0000` ROC-AUC** (`98.9–100.0%` TPR) at `0.7%` (`stratified`) / `3.6%` (`chronological_per_file`) clean detector FPR.
+   - Unseen `CW-L2` logit-margin: **`0.9106–0.9464`** (`stratified`) / **`0.8625–0.8659`** (`chronological_per_file`).
+3. **Fail-closed 8-config `DefensePipeline` & verdict separation:**
+   - `fail_closed_missing_detector_passed: True` on both splits (missing detector emits `status="error"` and `final_label="Unavailable"`, never `Benign`).
+   - On `stratified` `aLinf`, `full_stacked_nodae` routes **`933/1,000`** flows to `Suspicious` (`0/67/933/0`) and `full_stacked_dae` routes **`852/1,000`** (`0/148/852/0`) — enforcing **`Alert ≠ Malware/Attack`**.
+4. **Operational & API integrity controls:**
+   - Bearer auth (`PREDICTION_API_TOKEN ≥ 32` chars, constant-time compare), `30 req/60 s` per-socket-peer budget (`--no-proxy-headers`), `2 MiB` / `15 s` streaming limits, `weights_only=True`, `allow_pickle=False` on every `np.load`, POSIX `0o600` SQLite permissions, CSV formula neutralization, PDF literal escaping, and centralized SHA-256 verification (`src/defenses/integrity.py`).
 
 ---
 
 ## 3. What the System Does NOT Defend & Known Weaknesses
 
-1. **Below M4 91% robustness target:**
-   - Primary 18-feature scalar policy (adaptive PGD-10, `ε=0.10`): best measured accuracy is **`90.62%`** (`undefended_baseline` / `detector_only`, `-0.38 pp` below 91%); `full_stacked_nodae` achieves **`80.47%`**.
-   - Diagnostic unconstrained `L∞` PGD-10 / BPDA (`ε=0.10`): best measured accuracy is **`68.75%`** (`full_stacked_dae`, at unacceptable `52.17%` clean benign FPR), `67.19%` (`ensemble_only`), and **`65.23%`** (`full_stacked_nodae`) — **`-22.25 pp` to `-25.77 pp` below 91%**.
-2. **Global residual detector blind spot on sparse 18-feature scalar-policy attacks (Sprint 11–12):**
-   - Because `detector_v1` aggregates global reconstruction/bound residuals across all `2,381` coordinates, sparse perturbations restricted to the 18 SS-A/SS-C reviewed scalar features produce negligible global shift:
-     - `policy_fgsm_eps0p1` (Sprint 11): **AUC `0.5112` / TPR `1.95%`** (`0.5118 / 2.34%` no-DAE).
-     - `policy_pgd_eps0p1_i10` (Sprint 11): **AUC `0.5153` / TPR `1.56%`** (`0.5109 / 2.34%` no-DAE).
-     - `policy_cw_l2_i20_bs3` (Sprint 11): **AUC `0.4998` / TPR `1.56%`** (`0.4993 / 2.34%` no-DAE).
-     - `18-feat policy PGD-10` on `hardened_v1` (Sprint 12): **AUC `0.5058` / TPR `2.34%`**.
-     - Even adding classifier-side prediction squeezing (`|p_raw - p_san|`) only lifted TPR to `3.91%–4.69%`.
-   - **Impact:** Sparse policy-constrained attacks are effectively invisible to `detector_v1` (AUC ≈ chance `0.50–0.52`).
-3. **White-box detector-evading adaptive attacks (untested):**
-   - No adaptive adversary jointly optimizing against *both* classifier loss and sanitizer-residual minimization (`L_adv = L_clf - λ·score_det`) was evaluated in Sprints 9–12. High detection rates against classifier-only BPDA (`100.00%`) must **not** be extrapolated to detector-aware adversaries.
-4. **No-DAE sanitization alone provides near-zero adaptive resilience:**
-   - `sanitizer_only_nodae` (`clip+iqr_clamp+squeeze`) preserves `6.52%` clean FPR (`89.06%` clean acc) but collapses to **`7.42%`** under adaptive BPDA-PGD-10 (`+1.95 pp` vs undefended `5.47%`).
-5. **Bottleneck DAE clean-FPR cost (unacceptable for default deployment):**
-   - While the 4-epoch bottleneck `DenoisingAutoencoder` lifts BPDA-PGD-10 accuracy to `50.00%` (`cpu_candidate_v1`), `69.14%` (`hardened_v1`), and `68.75%` (`full_stacked_dae`), global reconstruction drift (`L2 mean = 35.35` on clean inputs) explodes benign clean FPR:
-     - `cpu_candidate_v1 + DAE`: **`33.70%`** FPR (`73.44%` clean acc, `-17.97 pp`).
-     - `hardened_v1 + DAE`: **`39.13%`** FPR (`72.27%` clean acc).
-     - `full_stacked_dae`: **`52.17%`** FPR (`+45.65 pp` vs baseline `6.52%`, `73.83%` clean acc).
-   - **Decision:** Keep DAE **disabled** on the default classification path until retrained with stronger regularization/epochs.
+1. **Severe cross-day generalization drop on `CIC-IDS-2017` (`day_holdout`):**
+   - Holding out `Friday-PM` (DDoS + PortScan) collapses test accuracy from `> 99.4%` (`stratified` / `chronological_per_file`) to **`67.5915%` (`tabular_mlp`)**, **`67.5846%` (`tabular_cnn`)**, **`67.4796%` (`hist_gbdt`)**, and **`48.2700%` (`lightgbm`, `F1=0.0037`)**. In-distribution accuracy dramatically overstates unseen-attack generalization (Engelen et al., 2021).
+2. **Defensive distillation collapse (rejected):**
+   - `T=20 → 1` shrank mean input gradients (`T=1`: `0.0000`, `T=20`: `0.0002`) yet broke under adaptive `CW-L2` (`15.80%` `stratified`, `28.70%` `chronological_per_file`) and `PGD-10` (`50.70%` / `53.80%`).
+3. **Standalone detector blind spot on sparse policy edits:**
+   - `policy_cw_l2` scores **`0.5043` / `0.5002` ROC-AUC** (`0.9–4.0%` TPR); `policy_pgd10_eps0p2` scores `0.7423` full / `0.5145` no-DAE (`stratified`) and `0.6372` / `0.4829` (`chronological_per_file`).
+4. **White-box detector-evading joint attacks (untested):**
+   - Attacks jointly optimizing `L_adv = L_clf − λ·score_det` were **not** evaluated; `0.9916–1.0000` AUC against classifier-only BPDA must not be extrapolated to detector-aware adversaries.
+5. **PyTorch `EMBER2018` temporal/base-rate shift overfitting:**
+   - All 3 neural MLP architectures in `ember_m1_nn_gpu_v1.json` peaked at epoch 1 (`train_loss` `0.161 → 0.031` while `sel_nll` `0.259 → 0.535`), preventing a PyTorch `baseline_v1` freeze.
 6. **Out-of-scope attack classes:**
-   - Query-only black-box attacks (`AML.T0043.001`: HopSkipJump, ZOO) are **not implemented and not run**.
-   - Training-time data poisoning / backdoors, supply-chain compromise of raw EMBER archives, live malware execution/packing, and active HTTP model-extraction defenses beyond bearer auth + rate limits remain out of scope.
+   - Query-only black-box attacks (`AML.T0043.001`: HopSkipJump, ZOO), training-time poisoning/backdoors, live executable rewriting, and PCAP packet crafting remain out of scope.
 
 ---
 
-## 4. Adaptive Evaluation, BPDA & Gradient-Masking Findings
+## 4. Feature-Space vs. Problem-Space Realism Gap
 
-Sprint 10 and Sprint 12 explicitly separated non-adaptive replay from fresh adaptive optimization to expose obfuscated gradients (Athalye et al. / Carlini & Wagner criteria):
+Consistent with [Threat model v1.0 §5](../threat_model_v1.0.md#5-capabilities--constraints):
 
-| Configuration | Non-Adapt. L∞ PGD-10 | Adaptive L∞ / BPDA | Replay − Adaptive Gap | Verdict |
-|---|---:|---:|---:|---|
-| `undefended_baseline` | 5.47% | 5.47% | +0.00 pp | Baseline reference |
-| `adv_trained_only` (`hardened_v1`) | 72.27% | 63.28% | **+8.98 pp** | Genuine partial resilience; fresh grads drop acc ~9 pp |
-| `distilled_only` (`T=20→1`) | 14.06% | **4.30%** | **+9.77 pp** | **Failed (gradient masking)** — worse than baseline |
-| `ensemble_only` (3-family vote) | 68.75% | 67.19% | +1.56 pp | Diverse non-diff tree + CNN reduce proxy gap |
-| `sanitizer_only_nodae` | 8.59% | 7.42% (BPDA) | +1.17 pp | **Failed** — BPDA bypasses light sanitization |
-| `full_stacked_nodae` | 69.53% | 65.23% (BPDA) | +4.30 pp | **Recommended reference stack** |
-| `full_stacked_dae` | 69.53% | 68.75% (BPDA) | +0.78 pp | Marginal +3.52 pp BPDA vs **+34.78 pp** FPR vs no-DAE |
+| Domain | Layer 1 (Scalar Bounds) | Layer 2 (Coupled Consistency) | Layer 3 (Artifact Realizability) | Layer 4 (Runtime Behavior) |
+|---|---|---|---|---|
+| `EMBER2018` (`18` scalar features) | `reviewed_scalar_feature_space` | **`not_established`** | **`not_established`** (no PE rewrite) | **`not_established`** |
+| `CIC-IDS-2017` (`26` scalar features) | `0` violations vs. `2,830,743` raw rows | **`not_established`** (`coupled_rate_features_enforced: false`) | **`not_established`** (no PCAP rewrite) | **`not_established`** |
 
-### Defensive Distillation Collapse (`11.4×` Median Gradient Shrinkage)
-
-From `docs/sprint10_report.md` / `docs/results/defense_sprint10_m3.json` (`T=20.0 → 1.0`):
-
-- Clean input-gradient median L2 norm `||∇x||₂` shrinks **11.4×** at `T=1`: `cpu_candidate_v1` `0.060839` → `distilled_student` **`0.005324`** (`0.0%` under `1e-6`, so sign-based PGD still recovers direction).
-- At `T=20`, student median gradient is `0.036065` (`mean = 0.058681`), and soft targets compress tightly (`mean = 0.5002`, `std = 0.0704`).
-- Under fresh unconstrained attacks, distillation **collapses below the undefended baseline**:
-  - PGD-10 (`ε=0.10`): **`4.30%`** (vs `5.47%` baseline, `63.28%` `hardened_v1`).
-  - FGSM (`ε=0.10`): **`5.08%`** (vs `7.03%` baseline).
-  - Unconstrained logit-margin CW-L2 (`steps=40`): **`40.62%`** (`51.85%` ASR) vs `63.67%` (`30.34%` ASR) on `cpu_candidate_v1` (`6.25%` in Sprint 12 CW-L2 probe).
-- **Decision:** Defensive distillation is **dropped** from the defense stack.
+`problem_space_validated: false` applies across both domains. Unconstrained `L∞` probes are strictly diagnostic stress tests.
 
 ---
 
-## 5. Four-Layer Feature-Space vs. Problem-Space Realism Gap
-
-Consistent with [Threat model v1.0 §5](../threat_model_v1.0.md#5-capabilities--constraints) and `GET /v1/threat-context` (`sprint8-reviewed-v1`):
-
-| Layer | Status | Rationale |
-|---|---|---|
-| 1. Scalar feature feasibility | `reviewed_scalar_feature_space` | Bounds, integrality, monotonicity, and `max_increase` caps reviewed by SS-A/SS-C on 18 indices (`512–514`, `611–617`, `619`, `620`, `625`, `688–692`); 2,363 indices locked immutable. |
-| 2. Coupled structural consistency | **`not_established`** | Normalized byte/entropy/printable histograms, section hashes, and data directories are **not** recomputed jointly. |
-| 3. Executable realizability | **`not_established`** | No Windows PE binary rewrite or re-extraction performed. |
-| 4. Preserved runtime behavior | **`not_established`** | No modified executable executed or functionally verified. |
-
-Diagnostic unconstrained `L∞` probes (`2,381` features) violate even Layer 1 and are strictly stress-test evidence, **not** realizable malware evasions.
-
----
-
-## 6. Framework Alignment — MITRE ATLAS v5.6.0 & OWASP ML Top 10 (2023 Draft)
-
-Aligned with reviewed ATLAS/OWASP mappings (`GET /v1/threat-context`, `sprint8-reviewed-v1`; `atlas-data` rev `f56c1468`, `OWASP ML01:2023` rev `eb418d2b`):
+## 5. Framework Alignment — MITRE ATLAS v5.6.0 & OWASP ML Top 10 (2023 Draft)
 
 | Framework ID | Classification | Status in Repository |
 |---|---|---|
-| `AML.T0043` | Craft Adversarial Data | In scope (parent context, feature-space only). |
-| `AML.T0043.000` | White-Box Optimization | Measured (FGSM, PGD, CW-L2, BPDA-PGD-10). |
-| `AML.T0043.002` | Black-Box Transfer | Measured (`cpu_surrogate_v1` → `cpu_candidate_v1`, 3×3 M3 intra-ensemble). |
-| `AML.T0015` | Evade AI Model | Applies **only** to `malware_evasion` subset (`y=1 → 0`), **not** benign false-positive induction, and **not** PE-verified. |
-| `AML.T0044` | Full AI Model Access | Assumed threat model for white-box target/source runs; no theft claimed. |
-| `AML.T0005` | Create Proxy AI Model | Contextual note only (shared EMBER dataset; no extraction attack run). |
+| `AML.T0043` | Craft Adversarial Data | In scope (feature-space only, both domains). |
+| `AML.T0043.000` | White-Box Optimization | Measured (`FGSM`, `PGD`, `CW-L2`, `BPDA-PGD-10`). |
+| `AML.T0043.002` | Black-Box Transfer | Measured (`EMBER` converged `CNN → MLP`; `CIC-IDS` 3×3 intra-ensemble). |
+| `AML.T0015` | Evade AI Model | Applies **only** to evasion subset (`y=1 → 0`), **not** PE/PCAP-verified. |
+| `AML.T0044` | Full AI Model Access | Assumed for white-box target/source runs; no theft claimed. |
+| `AML.T0005` | Create Proxy AI Model | Contextual note only (shared public datasets; no extraction attack run). |
 | `AML.T0043.001` | Black-Box Optimization (HSJ/ZOO) | **Explicitly excluded** (not implemented, not run). |
 | `ML01:2023` | Input Manipulation Attack | Primary OWASP ML umbrella covering white-box and transfer runs. |
 | `ML07:2023` | Transfer Learning Attack | **Explicitly excluded** (adversarial replay ≠ fine-tuning transfer). |
 
 ---
 
-## 7. Application, Infrastructure & Supply-Chain Residual Risks
+## 6. Application, Infrastructure & Supply-Chain Residual Risks
 
 | ID | Surface | Severity (if exposed) | Status / Mitigation & Remaining Gap |
 |---|---|---|---|
-| R-01 | Unauthenticated artifact, dashboard & MLflow endpoints | **High** (if exposed) | Mitigated by loopback-bound Uvicorn commands (`127.0.0.1`, `--no-proxy-headers`) and trusted-host validation. Shared/remote access **requires** an external TLS reverse proxy with per-user auth & distributed rate limiting. |
-| R-02 | `Pillow==13.0.0` (`CVE-2026-137940`) | **Low** (unreachable, waived) | Upstream-unfixed (`Fix Versions: none`) CWE-190 `ImageMath` `DIV_I`/`MOD_I` `SIGFPE` crash on mode-`I` TIFF. `PIL`/`Pillow`/`ImageMath` are never imported or called in API/app request paths. Explicitly waived in `Makefile` via `--ignore-vuln CVE-2026-137940` pending upstream fix; remove flag and upgrade once fixed. |
-| R-03 | Shared local SQLite DB (`prediction_history.sqlite3`) | **Low–Medium** | Capped at 100 batches; no tokens or raw 2,381-dim arrays stored; POSIX `0o600` owner-only permissions; parameterized SQL; `schema_migrations` (`v1`). Local trusted-writer assumption remains; single shared bearer token across callers. |
-| R-04 | Single-process rate limiter (`30 req/60 s`) | **Low** | In-memory 1024-peer LRU per router/process; `--no-proxy-headers` prevents `X-Forwarded-For` spoofing; restarts reset windows. Not a distributed abuse control. |
-| R-05 | Transitive dependency locking & PyTorch audit gap | **Medium** | No hash-pinned lockfile for transitive PyPI wheels; `requirements-torch.txt` isolates the `+cpu` index, but those local versions are not covered by `pip-audit -r requirements-dev.txt`, so PyTorch advisories require manual monitoring. |
-| R-06 | Legacy `torch.jit.trace` deprecation (Sprint 13) | **Low** | PyTorch `2.14.1+cpu` emits `FutureWarning` recommending migration to `torch.export`/`torch.compile` in future releases. `onnx` export is `skipped_missing_dependency`. |
-| R-07 | Missing isolated-lab PE verification & live pentest | **Research gap** | Synthetic tests, static scans, and headless browser checks do not replace an independent penetration test or isolated-lab Windows PE transformation audit. |
+| R-01 | Unauthenticated artifact & MLflow endpoints | **High** (if exposed) | Mitigated by loopback-bound Uvicorn (`127.0.0.1`, `--no-proxy-headers`) and trusted-host validation. Remote access **requires** external TLS, multi-user auth, and distributed rate limiting. |
+| R-02 | `Pillow==13.0.0` (`CVE-2026-137940`) | **Low** (unreachable, waived) | Upstream-unfixed (`Fix Versions: none`); `PIL`/`Pillow`/`ImageMath` are never imported in API paths. Scoped waiver in `Makefile` (`--ignore-vuln CVE-2026-137940`). |
+| R-03 | Shared local SQLite DB (`prediction_history.sqlite3`) | **Low–Medium** | Capped at 100 batches; POSIX `0o600`; parameterized SQL; `schema_migrations` (`v1`); single shared bearer token across callers. |
+| R-04 | Single-process rate limiter (`30 req/60 s`) | **Low** | In-memory 1024-peer LRU per router/process; restarts reset windows; not distributed. |
+| R-05 | Transitive dependency locking & PyTorch audit gap | **Medium** | No hash-pinned lockfile for transitive PyPI wheels; `requirements-torch.txt` `+cpu` wheels require manual advisory monitoring. |
+| R-06 | Legacy `torch.jit.trace` deprecation & missing ONNX | **Low** | PyTorch `2.14.1+cpu` emits `FutureWarning`; `onnx` export is `skipped_missing_dependency`. |
+| R-07 | Missing isolated-lab PE/PCAP validation & live pentest | **Research gap** | Synthetic tests and static scans do not replace an independent pentest or isolated-lab PE/PCAP transformation audit. |
 
 ---
 
-## 8. Final Sign-Off Posture (M5 Feature Freeze)
+## 7. Sign-Off Posture
 
-1. **Keep the M1 93% freeze gate strictly enforced.** Do not expose `/predict` or `/upload` on candidate bundles (`92.5778%` GPU / `90.9467%` CPU).
-2. **Use `full_stacked_nodae` as the documented reference Phase 2 architecture** (`80.86%` clean, `17.39%` FPR, `65.23%` BPDA-PGD-10, `75.00%` logit CW-L2, `100.00%` dense detection at `1.56%` FPR). Never enable defensive distillation or the 4-epoch DAE on the default classification path.
-3. **Never conflate detector alerts with malware verdicts or missing detectors with `"clean"`.** Always preserve `detector_status: "unavailable"` / `null` and the advisory *"An adversarial alert does not prove malware."*
-4. **Before any non-loopback deployment:** add TLS + external multi-user auth + distributed rate limiting, and upgrade `Pillow` (removing the scoped `--ignore-vuln CVE-2026-137940` waiver in `Makefile`) once an upstream fix lands.
+1. **Keep `FrozenBaseline(..., require_frozen=True)` enforced** (HTTP `503`) for `EMBER2018` PyTorch `baseline_v1` until a differentiable neural model clears `93%` (while clearly documenting `LightGBM`'s `96.8565%` single-shot test win).
+2. **Report `day_holdout` alongside `stratified` and `chronological_per_file`** so `CIC-IDS-2017` results never conceal unseen-attack-day collapse (`48.27%–67.59%`).
+3. **Reject defensive distillation** and **preserve `Alert ≠ Malware/Attack`** + **`unavailable != clean`** across APIs, docs, and defenses.
+4. **Before non-loopback deployment:** add TLS + external multi-user auth + distributed rate limiting, and remove the `CVE-2026-137940` waiver once upstream `Pillow` fixes it.

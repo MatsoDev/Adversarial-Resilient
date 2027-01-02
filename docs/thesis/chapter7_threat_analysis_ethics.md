@@ -58,7 +58,7 @@ Diagnostic unconstrained `L∞` probes (`2,381` coordinates) violate even Layer 
 
 ## 7.5 Residual Operational & Supply-Chain Risks
 
-Summarized verbatim from [`docs/security/final_threat_analysis.md §7`](../security/final_threat_analysis.md#7-application-infrastructure--supply-chain-residual-risks):
+Summarized verbatim from [`docs/security/final_threat_analysis.md §7`](../security/final_threat_analysis.md#6-application-infrastructure--supply-chain-residual-risks):
 
 | ID | Surface | Severity (if exposed) | Mitigation & Remaining Gap |
 |---|---|---|---|

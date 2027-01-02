@@ -2,7 +2,7 @@
 
 Run commands from the repository root. See [configuration](configuration.md) for environment variables and [testing](testing.md) for test conventions.
 
-> **Security & Gate Baseline:** Best baseline candidates remain below the **93%** M1 freeze gate (**92.5778%** GPU / **92.18%** extended / **90.9467%** CPU operating-validation; official **200,000-row** EMBER2018 test split unopened). `POST /predict`, `POST /upload`, and `GET /v1/baseline` intentionally return HTTP **503** until a verified `models/sprint4/baseline_v1` bundle and `PREDICTION_API_TOKEN` (`≥ 32` non-whitespace chars) are provisioned. Documented services bind to loopback (`127.0.0.1`) and have no built-in login; expose them only behind TLS, authentication, and distributed rate limiting.
+> **Security & Gate Baseline:** On `EMBER2018`, `LightGBM` passed M1 (**`94.6711%`** op-val → **`96.8565%`** single-shot official `200,000`-row test), while differentiable PyTorch neural candidates remain below **93%** (**`91.2178%`** GPU / **`92.18%`** extended / **`90.9467%`** CPU). `POST /predict`, `POST /upload`, and `GET /v1/baseline` therefore intentionally return HTTP **503** until a verified PyTorch `models/sprint4/baseline_v1` bundle and `PREDICTION_API_TOKEN` (`≥ 32` non-whitespace chars) are provisioned. Documented services bind to loopback (`127.0.0.1`) and have no built-in login; expose them only behind TLS, authentication, and distributed rate limiting.
 
 ## Prerequisites & Setup
 
@@ -62,7 +62,7 @@ curl -sSf http://127.0.0.1:8000/v1/threat-context | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/defenses | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/latency | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/reports/final-threat-analysis | head -c 400; echo
-curl -sSf http://127.0.0.1:8000/v1/figures/sprint12_ablation_accuracy | head -c 200; echo
+curl -sSf http://127.0.0.1:8000/v1/figures/phase2_cicids_ablation_labels | head -c 200; echo
 ```
 
 Authenticated checks (export `PREDICTION_API_TOKEN` with `≥ 32` non-whitespace chars; never commit real tokens):

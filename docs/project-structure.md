@@ -59,7 +59,7 @@ Adversarial-Resilient/
 - `docs/data/eda_report.md`, `docs/results/data_eda.json`, `docs/figures/data_cicids_*.png` (`make eda`)
 - `docs/data/manifests/*.json` (full default `scripts/preprocess.py` runs)
 - `docs/results/training_demo_trace.json` (`python -m scripts.generate_training_demo`)
-- `docs/results/baseline_reference.json`, `attack_reference.json`, `transfer_reference.json`, `defense_sprint*.json`, `sprint13_inference_latency.json`, `sprint4_*.json`, `docs/figures/sprint*.png` (rendered via `src/evaluation/figures.py`)
+- `docs/results/baseline_reference.json`, `attack_reference.json`, `transfer_reference.json`, `phase1_ember_gpu/*.json`, `phase2_cicids_gpu/**/*.json`, `sprint13_inference_latency.json`, `sprint4_*.json`, `docs/figures/phase*.png` (rendered via `src/evaluation/figures.py`)
 - Maintained policy inputs: `docs/sprint8_reviewed_scalar_policy.json`, `docs/sprint5_size_probe_policy.json`
 
 ## Conventions

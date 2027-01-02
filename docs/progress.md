@@ -1,47 +1,34 @@
-# Progress tracker
+# Project Progress
 
-**Last updated:** 2027-01-01 · **Release:** `v1.0.0 · Sprint 16` (`dashboard/web/release.js` versions software/docs independently of model qualification).
+> **Current state:** Two-domain **Colab Pro GPU reset** complete on branch `feat/colab-two-domain-reset` (prior single-domain EMBER Phase 2 archived at Git tag `archive/ember-only-v1`). All generated figures are rendered locally via `src/evaluation/figures.py` from real Colab Pro Tesla T4 JSON outputs — zero fabricated measurements, zero dashboard UI in this branch.
 
-> **Gate & Caveat Summary**
-> - **M1 Freeze Gate (`≥93%`):** **BLOCKED** (`92.5778%` unarchived owner-host GPU / `92.18%` [extended](results/sprint4_extended_10epochs.json) / `91.4311%` [committed GPU](results/sprint4_regularized_gpu10.json) / `90.9467%` [CPU](results/sprint4_m1_attempt.json) operating-validation). Official `200,000`-row EMBER2018 test split remains **unopened** (`test_evaluated: false`). `POST /predict`, `POST /upload`, and `GET /v1/baseline` enforce `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
-> - **Phase 2 Evidence Stage:** All Sprint 9–14 evaluations are **`candidate_exploratory`** (`baseline_frozen: false`).
-> - **M4 Robustness Checkpoint (`91%`):** **`below_target`** (`90.625%` best 18-feature scalar policy; `68.75%` `full_stacked_dae` / `67.19%` `ensemble_only` / `65.23%` `full_stacked_nodae` on diagnostic `BPDA-PGD-10`). Reference stack is `full_stacked_nodae`; defensive distillation is **dropped**; 4-epoch DAE is **disabled** on the default classification path.
-> - **Evaluation limits:** Feature-space attacks only (not problem-space PE-verified); real black-box transfer remains **pending**; `Alert ≠ Malware`; `unavailable != clean`.
+---
 
-## Milestones
+## Milestone Summary
 
-| Milestone | Status | Primary evidence |
-|---|---|---|
-| M0 · Foundations | Complete | [MNIST demo JSON](results/art_quickstart_results.json) |
-| M1 · Frozen baseline | **Blocked** (`< 93%`) | [Baseline reference](results/baseline_reference.json) · [M1 attempt](results/sprint4_m1_attempt.json) · [Model card](model_cards/baseline_candidate.md) |
-| M2 · Phase 1 & adversarial dataset | Complete (`candidate_exploratory`) | [Phase 1 report](sprint8_phase1_report.md) · [Adversarial EMBER card](data_cards/adversarial_ember_v1.md) · [Transfer reference](results/transfer_reference.json) |
-| M3 · Ensemble & distillation | Complete (`candidate_exploratory`) | [Sprint 10 report](sprint10_report.md) · [JSON](results/defense_sprint10_m3.json) |
-| M4 · Full pipeline & ablation | Complete (**`below_target`** vs `91%`) | [Comparison Report v1](comparison_report_v1.md) · [JSON](results/defense_sprint12_comparison_v1.json) |
-| M5 · Feature freeze & threat analysis | Complete | [Final threat analysis](security/final_threat_analysis.md) · [Sprint 13 report](sprint13_report.md) |
-| M6 · Thesis, slides & demo | Complete (drafts) | [Thesis](thesis/README.md) · [Slides outline](presentation/slides_outline.md) · [Demo script](presentation/demo_script_10min.md) |
-| M7 · Final polish & handover (`v1.0.0`) | Repo deliverables complete; human/host items pending | [How to reproduce](how_to_reproduce.md) · [Model cards](model_cards/hardened_pipeline_v1.md) · [Q&A guide](presentation/defense_qa_guide.md) |
+| Milestone | Status | Key measured result | Evidence |
+|---|---|---|---|
+| **M0 · Foundations & quickstart** | Complete | Clean-room EMBER vectorizer, CIC-IDS-2017 cleaner/manifest, ART quickstart | [`data/eda_report.md`](data/eda_report.md), [`results/art_quickstart_results.json`](results/art_quickstart_results.json) |
+| **M1 · `EMBER2018` Baseline Gate** | Split outcome: **GBDT PASS / PyTorch blocked** | **`LightGBM` `94.6711%` op-val → `96.8565%` single-shot official `200,000`-row test (`passed_test_gate`)**; `HistGBDT` `93.5200%` op-val; PyTorch `TabularMLP` `91.2178%` GPU (`90.9467%` CPU / `92.18%` extended `< 93%`, so FastAPI `/predict` remains HTTP `503`) | [`sprint8_phase1_report.md`](sprint8_phase1_report.md), [`results/phase1_ember_gpu/ember_m1_gbdt_test_once.json`](results/phase1_ember_gpu/ember_m1_gbdt_test_once.json), [`results/sprint4_m1_attempt.json`](results/sprint4_m1_attempt.json), [`results/sprint4_extended_10epochs.json`](results/sprint4_extended_10epochs.json) |
+| **M2 · `EMBER2018` Attacks, Surrogate & Transfer** | Complete (`candidate_exploratory`) | Converged `TabularCNN` surrogate **`86.7733%` op-val** (`best_ep=15`, `+13.15 pp` over 1-epoch CPU `73.62%`); pilot `256` `13/13` CleverHans `4.0.0` `completed` (`CW-L2` `20.70%` unconstrained → `0.00%` constrained); `n=1,000 × 3` seeds WB `FGSM/PGD` `0.04%–0.33%` ASR, `CNN → MLP` transfer `0.00%–0.07%`; regenerated `adversarial_ember_v1` (`n=1,000`) | [`sprint8_phase1_report.md`](sprint8_phase1_report.md), [`results/phase1_ember_gpu/`](results/phase1_ember_gpu/), [`data/manifests/adversarial_ember_v1_gpu.json`](data/manifests/adversarial_ember_v1_gpu.json) |
+| **Phase 2 · `CIC-IDS-2017` Baselines & Splits** | Complete | Full deduplicated `77`-dim dataset across 3 splits: `stratified` `99.81%–99.93%`, `chronological_per_file` `99.43%–99.79%`, **`day_holdout` (Fri-PM unseen) `48.27%–67.59%`** (exposing severe unseen-day generalization drop) | [`phase2_cicids_report.md`](phase2_cicids_report.md), [`results/phase2_cicids_gpu/`](results/phase2_cicids_gpu/) |
+| **Phase 2 · `CIC-IDS-2017` Defenses (AT, Ensemble, Distillation, Sanitizer, Detector, 8-Config Ablation)** | Complete (`problem_space_validated: false`) | Madry AT boosts `stratified` `L∞ PGD-10` `60.07% → 67.23%`; distillation (`T=20→1`) collapses to `15.80%` / `28.70%` under `CW-L2` (rejected); standalone detector hits `0.9916–1.0000` AUC on dense/BPDA/transfer vs. `0.50–0.77` blind spot on sparse policy edits; fail-closed check `PASS` (`Unavailable`, never `Benign`); `full_stacked_*` routes `852–933/1,000` dense-attacked flows to `Suspicious` (`Alert ≠ Attack`) | [`phase2_cicids_report.md`](phase2_cicids_report.md), [`results/phase2_cicids_gpu/`](results/phase2_cicids_gpu/) |
+| **Sprint 13 · Backend & Export** | Complete | TorchScript parity `0.0` (`max_abs_logit_diff`), loopback FastAPI `/v1/*`, `/detect`, token-gated `/predict`/`/upload`, pure-Python PDF export; ONNX `skipped_missing_dependency` | [`sprint13_report.md`](sprint13_report.md), [`results/sprint13_inference_latency.json`](results/sprint13_inference_latency.json) |
+| **Dashboard UI** | Out of scope (removed at `9053561`) | Rebuilding any UI is intentionally separated onto a future branch after results freeze | `git show 9053561` |
 
-## Sprint 9–16 Deliverable Summary
+---
 
-| Sprint | Key artifacts & measured highlights |
-|---|---|
-| 9 · Adversarial training | Locked [Phase 2 protocol](phase2_evaluation_protocol.md) (`src/defenses/protocol.py`), Madry AT `hardened_v1` (`25k` rows, `linf_box`): diagnostic PGD-10 (`ε=0.10`) **5.47% → 63.28%** (clean **91.41% → 81.64%**, FPR **6.52% → 17.39%**). [Report](sprint9_report.md) · [Policy](figures/sprint9_policy_protocol.png) · [L∞ stress](figures/sprint9_linf_stress.png) |
-| 10 · Ensemble & distillation | 3-family ensemble (`hardened_mlp` + `tabular_cnn` + `hist_gbdt`, **28.91%** clean disagreement; `hist_gbdt` **89.81%** full op-val) and defensive distillation (`T=1.0` teacher → `T=20.0` soft targets, **4.30%** adaptive PGD-10 → **dropped**). [Report](sprint10_report.md) · [Models](figures/sprint10_model_families.png) · [Transfer](figures/sprint10_transfer_heatmap.png) · [Distillation](figures/sprint10_distillation.png) |
-| 11 · Sanitizer & detector | `InputSanitizer` (`clip`+`iqr_clamp`+`squeeze`+optional `DAE`) and pickle-free `AdversarialDetector` (`52` stats, `POST /detect`): dense seen/transfer/BPDA **AUC 1.0000 / TPR 100.00%** at **1.56%** FPR; sparse 18-feature policy **AUC 0.50–0.52** (blind spot). [Report](sprint11_report.md) · [Clean accuracy](figures/sprint11_sanitizer_clean_accuracy.png) · [BPDA](figures/sprint11_bpda_robustness.png) |
-| 12 · Integrated pipeline & M4 | Fail-closed 5-stage `DefensePipeline`, 8-config ablation (`49.12s` CPU, zero retraining), adaptive vs replay toggle. `full_stacked_nodae`: **80.86%** clean / **17.39%** FPR / **65.23%** BPDA-PGD-10 / **75.00%** logit CW-L2. [Comparison Report v1](comparison_report_v1.md) · [Accuracy](figures/sprint12_ablation_accuracy.png) · [FPR](figures/sprint12_ablation_fpr.png) · [Replay vs. adaptive](figures/sprint12_replay_vs_adaptive.png) · [Adaptive gap](figures/sprint12_adaptive_gap.png) · [CNN transfer](figures/sprint12_cnn_transfer.png) |
-| 13 · Backend & export | Pure-Python `%PDF-1.4` + CSV `/report`, SQLite `schema_migrations` (`v1`, `0o600`), `/history` pagination/filters, TorchScript export (`max \|Δ logit\| = 0.0`, ONNX `skipped_missing_dependency`), `GET /v1/latency`. [Report](sprint13_report.md) · [JSON](results/sprint13_inference_latency.json) |
-| 14 · Security & CI freeze | Loopback-bound Uvicorn serving, 28 deterministic E2E fixtures (`tests/test_sprint14_e2e_fixtures.py`), `src/defenses/integrity.py`, [Final threat analysis](security/final_threat_analysis.md). Optional CIC-IDS-2017 / PCAP network-IDS defense pipeline deferred out of scope. |
-| 15 · Thesis & presentation | [8-chapter thesis draft](thesis/README.md), [20-slide deck outline](presentation/slides_outline.md), [10-minute demo script](presentation/demo_script_10min.md), operator commands folded into [development.md](development.md). |
-| 16 · Release `v1.0.0` | `dashboard/web/release.js` synced to `v1.0.0 · Sprint 16`, [baseline](model_cards/baseline_candidate.md) & [hardened pipeline](model_cards/hardened_pipeline_v1.md) model cards, [how_to_reproduce.md](how_to_reproduce.md), [defense Q&A guide](presentation/defense_qa_guide.md), and pure-SVG empirical dashboard workbench. |
+## Core Scientific & Security Invariants
 
-## Pending External Human & Deployment Actions
+1. **Test-split discipline:** EMBER2018 official `200,000`-row test split stayed unopened during all tuning sweeps and was evaluated **once** on validation-locked `LightGBM` (`96.8565%`).
+2. **Fail-closed serving:** `FrozenBaseline(..., require_frozen=True)` continues to return HTTP `503` on `/predict`, `/upload`, and `/v1/baseline` because no PyTorch neural bundle passed `>= 93%`.
+3. **Verdict separation:** `Alert ≠ Malware/Attack` and `unavailable != clean`.
+4. **Feature-space boundary:** `problem_space_validated: false` on both `EMBER2018` (`18` scalar features) and `CIC-IDS-2017` (`26` scalar features, arithmetic rates uncoupled).
 
-1. **2 live dress rehearsals with Q&A** — follow [defense Q&A guide](presentation/defense_qa_guide.md); log timing and slide fixes.
-2. **Backup demo video recording** — record offline MP4 of [demo script](presentation/demo_script_10min.md) labeled with commit hash (never commit to Git).
-3. **Independent Phase 1 reproduction** — second team member executes [how_to_reproduce.md](how_to_reproduce.md) on a clean checkout.
-4. **Final supervisor review & sign-off** — review [thesis](thesis/README.md) and slide deck before tagging `v1.0.0`.
-5. **Non-loopback deployment prerequisites** — TLS reverse proxy, multi-user auth, distributed rate limiting, and upgrading `Pillow` (removing the scoped `--ignore-vuln CVE-2026-137940` waiver in `Makefile`) once an upstream fix lands.
+---
 
-## Maintenance
+## Historical Reference Note
 
-Update this file when milestone status changes; link the supporting report or JSON artifact. Record enduring architectural/research choices in [DECISIONS.md](DECISIONS.md).
+- Prior CPU-only EMBER Phase 2 artifacts (`sprint{9,10,11}_report.md`, `comparison_report_v1.md`, `defense_sprint*.json`, `figures/sprint*.png`) are retired from `main` and preserved at Git tag `archive/ember-only-v1` (Decision `ADR-17` in [`DECISIONS.md`](DECISIONS.md)).
+- Existing CPU `transfer_reference.json` (`candidate_exploratory`) remains archived under `docs/results/transfer_reference.json`.
+- Real black-box transfer against external/deployed detectors and problem-space PE/PCAP realization remain future work.

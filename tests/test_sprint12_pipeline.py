@@ -352,13 +352,12 @@ def test_validator_handles_sprint12_sections_and_rejects_bad_payloads() -> None:
 
 
 def test_artifacts_registry_and_api_routes_for_sprint12(tmp_path: Path) -> None:
-    assert "comparison-v1" in REPORTS
+    assert "phase2-cicids" in REPORTS
+    assert "comparison-v1" not in REPORTS
     assert "sprint12" not in REPORTS
-    assert "sprint12_ablation_accuracy" in FIGURES
-    assert "sprint12_ablation_fpr" in FIGURES
-    assert "sprint12_replay_vs_adaptive" in FIGURES
-    assert "sprint12_adaptive_gap" in FIGURES
-    assert "sprint12_cnn_transfer" in FIGURES
+    assert "phase2_cicids_ablation_labels" in FIGURES
+    assert "phase2_cicids_ablation_fpr" in FIGURES
+    assert "phase2_cicids_replay_vs_adaptive" in FIGURES
 
     docs = tmp_path / "docs"
     (docs / "results").mkdir(parents=True)
@@ -366,7 +365,7 @@ def test_artifacts_registry_and_api_routes_for_sprint12(tmp_path: Path) -> None:
     (docs / "results" / "defense_sprint12_comparison_v1.json").write_text(
         json.dumps(report), encoding="utf-8"
     )
-    (docs / "comparison_report_v1.md").write_text("# Comparison Report v1\n", encoding="utf-8")
+    (docs / "phase2_cicids_report.md").write_text("# Phase 2 Report\n", encoding="utf-8")
 
     app = create_app(store=ArtifactStore(docs))
     client = TestClient(app)
@@ -378,6 +377,6 @@ def test_artifacts_registry_and_api_routes_for_sprint12(tmp_path: Path) -> None:
     assert body["defenses"][0]["sprint"] == 12
     assert body["defenses"][0]["ablation"][0]["id"] == "undefended_baseline"
 
-    r_cmp = client.get("/v1/reports/comparison-v1")
+    r_cmp = client.get("/v1/reports/phase2-cicids")
     assert r_cmp.status_code == 200
-    assert "Comparison Report v1" in r_cmp.json()["content"]
+    assert "Phase 2 Report" in r_cmp.json()["content"]

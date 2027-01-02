@@ -48,7 +48,9 @@ Every Sprint 4+ full-data baseline search used all **`510,000`** EMBER2018 train
 - **Note on Trial 3:** In `sprint4_m1_attempt.json`, Trial 3 (`MLP 512/256/128`, `lr=0.0008`, ep. 4) reached **`92.7067%`** selection accuracy (`0.97290` ROC-AUC), yet lost to Trial 1 under the predeclared minimum-selection-NLL rule (`0.26240` vs. `0.25878`). We did not override the selection rule post hoc.
 - **Official 200,000-row EMBER2018 test split:** **UNOPENED** (`test_evaluated: false`, `test_metrics: null`). `FrozenBaseline(..., require_frozen=True)` blocks every candidate bundle with HTTP `503` on `/predict` and `/upload`.
 
-> **M1 Gate Verdict:** M1 remains honestly recorded as **`blocked_validation_accuracy`** (**`92.5778%`** historical GPU / **`90.9467%`** local CPU < **`93.0000%`**). A second focused CPU search (`Attempt 2`) was cancelled and retries capped per owner directive (`2027-01-01T00:40:28Z`).
+> **Two-Domain GPU Reset Update (`feat/colab-two-domain-reset`):** Subsequent Colab Pro Tesla T4 runs ([`sprint8_phase1_report.md`](../sprint8_phase1_report.md), `docs/results/phase1_ember_gpu/`) evaluated `LightGBM` (**`94.6711%` op-val → `96.8565%` single-shot official `200,000`-row test**, `passed_test_gate`) and `HistGBDT` (`93.5200%` op-val) alongside PyTorch neural sweeps (`91.2178%` / `90.0533%` `< 93%`, keeping HTTP `503`), trained a converged **`TabularCNN` surrogate (`86.7733%` op-val, `+13.15 pp` over 1-epoch `73.62%`)**, verified `13/13` `CleverHans 4.0.0` cross-checks (`n=256` pilot), ran `n=1,000 × 3`-seed attacks (`0.04%–0.33%` WB ASR; `0.00%–0.07%` transfer ASR), and regenerated `adversarial_ember_v1` (`n=1,000`, [`adversarial_ember_v1_gpu.json`](../data/manifests/adversarial_ember_v1_gpu.json)). The historical CPU baseline/attack sections below remain intact for auditability.
+>
+> **Historical CPU M1 Gate Verdict:** Earlier PyTorch-only runs stayed **`blocked_validation_accuracy`** (**`92.5778%`** unarchived owner-host GPU / **`90.9467%`** local CPU < **`93.0000%`**).
 
 ## 4.4 Sprint 5 Exploratory White-Box Attacks & CleverHans Cross-Check
 

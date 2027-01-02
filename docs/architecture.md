@@ -1,6 +1,6 @@
 # Architecture overview
 
-Dataset preprocessing, baseline training/tuning, gated feature inference, offline feature-space attacks, surrogate transfer, and Phase 2 candidate defenses. Consult [progress](progress.md) and [Comparison Report v1](comparison_report_v1.md) for current gate status (M1 blocked `< 93%`, official 200k EMBER2018 test unopened, Phase 2 `candidate_exploratory`, M4 `below_target`).
+Dataset preprocessing, baseline training/tuning, gated feature inference, offline feature-space attacks, surrogate transfer, and Phase 2 `CIC-IDS-2017` candidate defenses. Consult [progress](progress.md), [Phase 1 Report](sprint8_phase1_report.md), and [Phase 2 Report](phase2_cicids_report.md) for current gate status (`LightGBM` passed M1 at `96.8565%` test; PyTorch `baseline_v1` remains `< 93%` / HTTP `503`; Phase 2 `CIC-IDS-2017` suite banked under `candidate_exploratory`).
 
 ## Components and boundaries
 
@@ -35,7 +35,7 @@ FastAPI serves JSON research artifacts and gated prediction/detection endpoints 
 | Defenses | `src/defenses/`: `protocol.py`, `integrity.py`, `adversarial_training.py`, `ensemble.py`, `distillation.py`, `sanitizer.py`, `detector.py`, `pipeline.py` |
 | Evaluation | `src/evaluation/`: `binary.py`, `attacks.py`, `attack_results.py`, `defense_results.py`, `transfer_results.py`, `threat_context.py`, `prediction_history.py` (SQLite), `pdf_report.py` (`%PDF-1.4`), `artifacts.py` |
 | HTTP | `api/main.py` (app factory, middleware), `api/artifacts.py` (read-only `/v1/*`), `api/prediction.py` (bearer-gated `/v1/baseline`, `/predict`, `/detect`, `/upload`, `/history`, `/report`) |
-| CLIs | `scripts/`: `setup_environment.py`, `art_quickstart.py`, `preprocess.py`, `eda_datasets.py`, `train_baselines.py`, `tune_baseline.py`, `run_attacks.py`, `generate_adversarial_dataset.py`, `run_defense_pipeline.py`, `run_sprint10_defenses.py`, `run_sprint11_defenses.py`, `run_sprint12_ablation.py`, `benchmark_inference.py`, `generate_training_demo.py` |
+| CLIs | `scripts/`: `setup_environment.py`, `colab_setup.py`, `art_quickstart.py`, `preprocess.py`, `eda_datasets.py`, `train_baselines.py`, `tune_baseline.py`, `train_ember_gbdt.py`, `train_ember_surrogate.py`, `run_attacks.py`, `generate_adversarial_dataset.py`, `run_cicids_phase2.py`, `run_defense_pipeline.py`, `run_sprint10_defenses.py`, `run_sprint11_defenses.py`, `run_sprint12_ablation.py`, `benchmark_inference.py`, `generate_training_demo.py` |
 
 See component READMEs: [API](../api/README.md), [Data](../src/data/README.md), [Models](../src/models/README.md), [Attacks](../src/attacks/README.md), [Evaluation](../src/evaluation/README.md), [Defenses](../src/defenses/README.md).
 

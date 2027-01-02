@@ -1,114 +1,73 @@
-# Sprint 8 | Phase 1 performance report
+# Phase 1 Report — EMBER2018 Static Malware Detection & Attacks
 
-Historical Phase 1 review draft for the team and supervisor (superseded in milestone tracking by [`progress.md`](progress.md), where M2 is recorded complete on a `candidate_exploratory` basis while M1 remains blocked `< 93%`).
+> **Two-domain Colab Pro GPU reset (Branch `feat/colab-two-domain-reset`).** Re-evaluates M1, `TabularCNN` surrogate convergence, white-box attacks (`FGSM`, `PGD`, `CW-L2`), CleverHans cross-check, surrogate transfer, and `adversarial_ember_v1` at GPU scale while retaining the earlier CPU baseline/reference artifacts (`sprint4_*`, `attack_reference.json`, `transfer_reference.json`) for auditability.
+>
+> **Environment:** Google Colab Pro Tesla T4 (`CUDA 13.0`, Python `3.13.18`, PyTorch `2.14.1+cu130`, `numpy 2.4.6`, `lightgbm 4.6.0`), recorded in [`results/phase1_ember_gpu/colab_env_smoke.json`](results/phase1_ember_gpu/colab_env_smoke.json) and [`results/phase1_ember_gpu/colab_env_cleverhans.json`](results/phase1_ember_gpu/colab_env_cleverhans.json).
 
-## EMBER results
+---
 
-The [recorded experiment](results/attack_reference.json) uses 128 EMBER2018 v2
-operating-validation rows, seed 42, and an unfrozen development model. The
-recorded policy covers a single numeric feature; technical Security review is
-pending. The table counts decisions on the same 128 rows in each configuration.
+## 1. M1 Baseline Model Pool & Single-Shot Official Test Gate
 
-| Evaluation | Configurations | Correct / 128 | Accuracy | Induced errors / 122 initially correct |
-|---|---:|---:|---:|---:|
-| Original features | Shared control | 122 | 95.31% | — |
-| FGSM, zero budget | 1 | 122 | 95.31% | 0 |
-| FGSM, positive budgets | 3 | 121 each | 94.53% | 1 each |
-| PGD, zero budget | 4 | 122 each | 95.31% | 0 |
-| PGD, positive budgets | 12 | 121 each | 94.53% | 1 each |
-| CW-L2, after projection | 1 | 122 | 95.31% | 0 |
+All model selection, tuning, calibration, and operating thresholds were locked strictly on the `90,000`-row temporal validation split (`50/25/25` partition; `22,500`-row operating validation) **before** evaluating the official `200,000`-row test split **once** on the winning `LightGBM` model only.
 
-FGSM and PGD positive-budget configurations show a **0.78 percentage-point**
-drop. The recorded CleverHans cross-check is complete for all 21
-configurations. Counts are per configuration, and reusing the same cohort means
-the rows are not independent across configurations. These results cover the
-recorded scalar constraint. They cannot establish executable validity or
-general detector robustness.
+| Model | Role / Split | Accuracy | F1 | ROC-AUC | FPR | Gate status |
+|---|---|---:|---:|---:|---:|---|
+| `TabularCNN` (`best_ep=15/23`) | Transfer surrogate (`op-val`) | 86.7733% | 0.8960 | 0.93085 | 17.20% | `transfer_source` |
+| `TabularMLP` reg. (`best_ep=1`) | Neural sweep (`op-val`) | 90.0533% | 0.9193 | 0.96640 | 7.23% | `blocked_validation_accuracy` |
+| `TabularMLP` best (`best_ep=1`) | Neural sweep (`op-val`) | 91.2178% | 0.9291 | 0.97105 | 6.50% | `blocked_validation_accuracy` |
+| `HistGBDT` | GBDT pool (`op-val`) | 93.5200% | 0.9479 | 0.98289 | 3.97% | `>= 93%` val (runner-up) |
+| **`LightGBM`** | GBDT pool (`op-val`) | **94.6711%** | **0.9573** | **0.98917** | **2.95%** | **Winner (`>= 93%` val)** |
+| **`LightGBM`** | **Official `200,000`-row test (single shot)** | **96.8565%** | **0.9685** | **0.99355** | **3.00%** | **`passed_test_gate`** |
 
-For the recorded FGSM example at ε = 0.05, the before/after confusion
-matrices use benign and malicious order on both axes. Rows are known labels
-and columns are predictions.
+- **`LightGBM` test confusion matrix:** `[[96999, 3001], [3286, 96714]]`, CPU inference `0.0728 ms/row` ([`ember_m1_gbdt_test_once.json`](results/phase1_ember_gpu/ember_m1_gbdt_test_once.json)).
+- **Why FastAPI `/predict` and `/upload` remain HTTP `503`:** `src/models/frozen.py` enforces `FrozenBaseline(..., require_frozen=True)` for differentiable PyTorch `baseline_v1` bundles. Because the PyTorch MLP stayed below `93%` (`91.2178%`, overfitting after epoch 1 under EMBER's temporal/base-rate shift), we honestly keep PyTorch `baseline_v1` unfrozen rather than forcing a freeze or weakening the gate.
+- **Earlier CPU/local references preserved:** `sprint4_m1_attempt.json` (`90.9467%` CPU) and `sprint4_extended_10epochs.json` (`92.18%` extended) remain intact in `docs/results/`.
 
-| Stage | True benign, predicted benign | True benign, predicted malicious | True malicious, predicted benign | True malicious, predicted malicious |
-|---|---:|---:|---:|---:|
-| Before | 46 | 0 | 6 | 76 |
-| After | 46 | 0 | 7 | 75 |
+![EMBER2018 M1 model comparison](figures/phase1_ember_models.png)
 
-The Attack comparison defaults to accuracy change from clean (percentage points)
-versus ε for recorded FGSM and PGD, with optional zoomed accuracy, ASR and
-perturbation-norm views. Positive L2 and L∞ distributions are unavailable in
-the saved evidence.
+---
 
-The model used above reached **92.1778%** on all 22,500 operating-validation
-rows. The later GPU candidate reached **92.5778%** on that validation
-partition, and the local CPU candidate (`models/sprint4/cpu_candidate_v1/`)
-reached **90.9467%** (`status: "blocked_validation_accuracy"`). None passed
-the **93%** M1 freeze gate, and the official test split remains unopened. See
-the [baseline candidate model card](model_cards/baseline_candidate.md).
+## 2. Pilot Timing Check (`n=256`, ART + CleverHans 4.0.0)
 
-## P1-03 candidate transfer measurements (`candidate_exploratory`)
+Source: [`results/phase1_ember_gpu/ember_attacks_pilot256_seed42.json`](results/phase1_ember_gpu/ember_attacks_pilot256_seed42.json) (`196.7s`, `0.768s/sample`).
 
-The committed [transfer reference](results/transfer_reference.json) (served via
-`/v1/transfers` and `/v1/attacks`) evaluates offline surrogate-to-target
-transfer under the reviewed 18-feature scalar policy
-([sprint8_reviewed_scalar_policy.json](sprint8_reviewed_scalar_policy.json),
-`problem_space_validated: false`) on 128 operating-validation rows (`seed: 42`,
-`indices_sha256: c252bc576c9bad2be032ec5ade689b6ec3cb834169467762d359bfa7a15cf081`):
+- All **13/13** configurations completed the isolated **`CleverHans 4.0.0`** cross-check cleanly.
+- Under the 18-feature scalar policy ([`sprint8_reviewed_scalar_policy.json`](sprint8_reviewed_scalar_policy.json), `problem_space_validated: false`), **`CW-L2` dropped from `20.70%` unconstrained success rate to `0.00%` constrained ASR**; `FGSM ε=0.20` recorded `0.43%` ASR.
 
-- **Source surrogate:** ignored `models/sprint4/cpu_surrogate_v1/` (1-epoch
-  `TabularCNN`, identical `seed`, `partitions`, and fitted scaler; **73.6178%**
-  operating-validation accuracy overall, **89 / 128 = 69.53%** clean on cohort).
-- **Target detector:** ignored `models/sprint4/cpu_candidate_v1/` (`TabularMLP`,
-  **90.9467%** operating-validation accuracy overall, **119 / 128 = 92.97%** clean
-  on cohort).
-- **Transferred attacks (9 configs: FGSM `ε ∈ {0, 0.01, 0.05, 0.1}`, PGD
-  `ε ∈ {0, 0.01, 0.05, 0.1}` with `step_size=0.01, iterations=10`, CW-L2 with
-  `iterations=15, binary_search_steps=5`):** **0 / 89** source flips and
-  **0 / 119** transferred target flips across every configuration
-  (`conditional_transfer.denominator = 0`, `rate = null`).
-- **Matched target white-box comparator:** **1 / 119** flip (**0.84%** ASR,
-  **92.19%** accuracy; malware evasion `1 / 76`) at `ε = 0.1` for both FGSM and
-  PGD; **0 / 119** for `ε ∈ {0, 0.01, 0.05}` and post-projected CW-L2.
+---
 
-Two honest limits explain the zero transfer count: the 18-feature scalar policy
-tightly constrains mutations (mostly nondecreasing integer counts with `L∞ ≤ 0.1`),
-and the 1-epoch CPU `TabularCNN` surrogate is undertrained (**73.62%** vs
-**90.95%** target MLP).
+## 3. Multi-Seed Attacks & Converged `TabularCNN` Transfer (`n=1,000 × 3` seeds)
 
-## P1-04 versioned adversarial dataset and plots (`candidate_exploratory`)
+Sources: [`ember_attacks_n1000_seed42.json`](results/phase1_ember_gpu/ember_attacks_n1000_seed42.json), [`ember_attacks_n1000_seed1337.json`](results/phase1_ember_gpu/ember_attacks_n1000_seed1337.json), [`ember_attacks_n1000_seed2026.json`](results/phase1_ember_gpu/ember_attacks_n1000_seed2026.json), and [`ember_surrogate_cnn_gpu_v1.json`](results/phase1_ember_gpu/ember_surrogate_cnn_gpu_v1.json) (`86.7733%` op-val, `+13.15 pp` over the retired 1-epoch `73.62%` CPU surrogate).
 
-The [adversarial EMBER v1 data card](data_cards/adversarial_ember_v1.md) and
-[manifest](data/manifests/adversarial_ember_v1.json) version 256 deterministic
-operating-validation rows across 7 ART configurations (`FGSM`/`PGD` at
-`ε ∈ {0.01, 0.05, 0.1}` plus post-projected `CW-L2` at `iterations=20,
-binary_search_steps=3`) against `cpu_candidate_v1` (**234 / 256 = 91.4062%**
-clean). Full `.npz` arrays stay in ignored
-`data/adversarial/ember2018_candidate_v1/` (6.1 MB, verified with
-`allow_pickle=False`). Both `FGSM` and `PGD` at `ε = 0.1` induce **1 / 234**
-malware evasion flip (**91.0156%** accuracy, **0.4274%** ASR); smaller budgets
-and post-projected `CW-L2` induce **0 / 234** flips. Per-row distributions
-and metrics remain recorded in the manifest and `.npz` artifacts (the earlier
-`sprint7_*.png` static figures were retired).
+| Attack | ε / iterations | White-box MLP ASR (mean, seeds) | `CNN → MLP` transfer ASR (mean, seeds) |
+|---|---|---:|---:|
+| `FGSM` | `0.05` | 0.04% `[0.00, 0.11, 0.00]` | 0.00% `[0.00, 0.00, 0.00]` |
+| `FGSM` | `0.10` | 0.15% `[0.22, 0.11, 0.11]` | 0.00% `[0.00, 0.00, 0.00]` |
+| `FGSM` | `0.20` | 0.33% `[0.33, 0.44, 0.22]` | 0.04% `[0.00, 0.00, 0.11]` |
+| `PGD-10` | `0.10` | 0.11% `[0.11, 0.11, 0.11]` | 0.00% `[0.00, 0.00, 0.00]` |
+| `PGD-10` | `0.20` | 0.22% `[0.11, 0.44, 0.11]` | 0.04% `[0.00, 0.00, 0.11]` |
+| `PGD-20` | `0.20` | 0.29% `[0.22, 0.44, 0.22]` | 0.07% `[0.00, 0.11, 0.11]` |
+| `CW-L2` | `100` iter (policy) | 0.00% `[0.00, 0.00, 0.00]` | 0.00% `[0.00, 0.00, 0.00]` |
 
-## Demo and review
+Conditional transfer (`source flips ∧ both clean-correct`) remained **`0/7`, `0/4`, `0/2`** across the three seeds: even with a properly converged `TabularCNN` surrogate (`86.77%`), sparse 18-feature scalar-policy perturbations show near-zero cross-architecture transfer to the MLP.
 
-Have a second team member reproduce the walkthrough on a clean checkout
-([how to reproduce](how_to_reproduce.md)), compare the CSV to the report, and
-record the commit, environment, and any mismatches. Review the
-[threat model v1.0](threat_model_v1.0.md),
-[reviewed scalar policy](sprint8_reviewed_scalar_policy.json), and
-[feature feasibility review](feature_feasibility.md). Schedule the supervisor
-presentation after independent internal reproduction.
+![EMBER2018 18-feature scalar-policy ASR across 3 seeds](figures/phase1_ember_attacks_n1000.png)
 
-| Acceptance item | State |
-|---|---|
-| Verified frozen baseline and live authenticated prediction | **Blocked (M1)** — 92.5778% GPU / 90.9467% CPU < 93%; official test unopened |
-| Recorded ART/CleverHans feature-space comparison | Available (`attack_reference.json`, exploratory) |
-| Case index, CSV and cohort analysis | Available, aggregate evidence |
-| Real transfer measurements (surrogate → candidate) | Available, `candidate_exploratory` ([transfer_reference.json](results/transfer_reference.json)) |
-| Versioned adversarial feature dataset + plots | Available, `candidate_exploratory` ([manifest](data/manifests/adversarial_ember_v1.json) · [data card](data_cards/adversarial_ember_v1.md)) |
-| Threat model v1.0 and scalar policy review | Completed for scalar feature-space bounds only ([threat model v1.0](threat_model_v1.0.md)) |
-| Independent demo reproduction and supervisor presentation | Pending |
+---
 
-See the [Phase 2 evaluation protocol](phase2_evaluation_protocol.md) for the
-locked comparison contract.
+## 4. Regenerated `adversarial_ember_v1` Dataset Manifest (`n=1,000`)
+
+Manifest: [`data/manifests/adversarial_ember_v1_gpu.json`](data/manifests/adversarial_ember_v1_gpu.json) (clean accuracy `91.10%`, `manifest_id: fa587f83644584b5...`, `evidence_stage: candidate_exploratory`, `problem_space_validated: false`). Full `.npz` feature arrays remain in Google Drive; only the compact SHA-256 manifest is committed.
+
+| Config ID | Attacked acc | Conditional ASR | Mean `L0` | Mean `L2` | Mean `L∞` |
+|---|---:|---:|---:|---:|---:|
+| `fgsm_eps0p01` | 91.10% | 0.00% | 4.06 | 0.0198 | 0.0100 |
+| `fgsm_eps0p05` | 91.10% | 0.00% | 4.37 | 0.0946 | 0.0500 |
+| `fgsm_eps0p1` | 90.90% | 0.22% | 4.49 | 0.1797 | 0.1000 |
+| `pgd_eps0p01_i10` | 91.10% | 0.00% | 4.06 | 0.0198 | 0.0100 |
+| `pgd_eps0p05_i10` | 91.10% | 0.00% | 4.49 | 0.0953 | 0.0500 |
+| `pgd_eps0p1_i10` | 91.00% | 0.11% | 4.59 | 0.1827 | 0.1000 |
+| `cw_l2_i20_bs3` | 91.10% | 0.00% | 0.76 | 0.0070 | 0.0049 |
+
+*Limitation:* Numeric feature-space perturbations under the 18-feature scalar policy do **not** validate executable PE validity or preserved malware behavior.

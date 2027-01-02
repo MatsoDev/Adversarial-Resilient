@@ -2,10 +2,9 @@
 
 This guide reproduces the software test suite, recorded bilingual dashboard, EMBER2018 preprocessing, exploratory attacks, `adversarial_ember_v1` dataset, Sprint 9–12 Phase 2 defenses, and Sprint 13 TorchScript latency benchmarks from a clean checkout.
 
-> **Honest Gate & Scope Notice**
-> - **M1 freeze gate:** Blocked at **`92.5778%`** unarchived owner-host GPU run / **`92.18%`** committed extended / **`91.4311%`** committed GPU / **`90.9467%`** local CPU (< **`93.0000%`**). The official **`200,000`-row EMBER2018 test split remains unopened**. Live `/predict` and `/upload` stay gated behind `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
-> - **Phase 2 runs** execute strictly in `candidate_exploratory` mode on CPU.
-> - **M4 checkpoint (`91%` target):** `below_target` (`90.625%` continuous 18-feature box-relaxed policy / `68.75%` `full_stacked_dae` / `67.19%` `ensemble_only` / `65.23%` `full_stacked_nodae` on diagnostic `BPDA-PGD-10`).
+> **Honest Gate & Two-Domain Reset Notice (`feat/colab-two-domain-reset`)**
+> - **Phase 1 (`EMBER2018`):** `LightGBM` passed M1 (**`94.6711%`** op-val → **`96.8565%`** single-shot official `200,000`-row test), while differentiable PyTorch neural candidates stayed `< 93%` (**`91.2178%`** GPU / **`92.18%`** extended / **`90.9467%`** CPU). Live `/predict` and `/upload` stay gated behind `FrozenBaseline(..., require_frozen=True)` (HTTP `503`).
+> - **Phase 2 (`CIC-IDS-2017`):** Full GPU suite runs via `scripts/run_cicids_phase2.py` (see [`colab_workflow.md`](colab_workflow.md) and [`phase2_cicids_report.md`](phase2_cicids_report.md)). Legacy EMBER-only Phase 2 reports (`sprint{9,10,11}_report.md`, `comparison_report_v1.md`, `defense_sprint*.json`) are archived at Git tag `archive/ember-only-v1`.
 > - **No datasets, weights, `.env`, or `mlruns/`** are included in Git; Sections 1–3 require **zero** external data or model weights.
 
 ---

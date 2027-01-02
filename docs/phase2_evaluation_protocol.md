@@ -1,6 +1,8 @@
-# Phase 2 Locked Evaluation Protocol
+# Phase 2 Locked Evaluation Protocol (Legacy `EMBER2018` Archive Reference)
 
-**Protocol ID:** `phase2-ember2018-val256-v1` · **Locked in:** Sprint 9 · **Evidence stage:** `candidate_exploratory` (M1 remains blocked at 92.5778% historical GPU / 90.9467% local CPU < 93% freeze gate; official test set unopened).
+> **Two-domain reset note:** Active Phase 2 evaluation now runs on `CIC-IDS-2017` (`77` features across `stratified`, `chronological_per_file`, and `day_holdout`; [`phase2_cicids_report.md`](phase2_cicids_report.md), `scripts/run_cicids_phase2.py`). Prior `EMBER2018` Phase 2 JSON reports (`defense_sprint*.json`) are preserved at Git tag `archive/ember-only-v1`.
+
+**Legacy Protocol ID:** `phase2-ember2018-val256-v1` · **Locked in:** Sprint 9 · **Evidence stage:** `candidate_exploratory` (PyTorch EMBER baseline remained `< 93%`; `LightGBM` later passed M1 at `96.8565%` single-shot official 200k test).
 
 This document locks the Phase 2 defense evaluation protocol so every defense from Sprint 9 through Sprint 12 (adversarial training, ensemble, defensive distillation, input sanitization, detection, and stacked pipeline) is measured on identical footing.
 

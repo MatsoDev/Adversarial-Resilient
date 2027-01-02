@@ -28,7 +28,7 @@ The API listens on <http://127.0.0.1:8000> (OpenAPI docs at <http://127.0.0.1:80
 | Transfer & realism | Partial / pending | Scalar-policy surrogate transfer recorded on `candidate_exploratory` basis; real black-box transfer and problem-space PE validity remain pending/unestablished. |
 | Verdict invariants | Enforced | `Alert ≠ Malware`; `unavailable != clean`; feature-space attacks only. |
 
-See [progress](docs/progress.md), [Comparison Report v1](docs/comparison_report_v1.md), [Phase 1 report](docs/sprint8_phase1_report.md), and [threat model v1.0](docs/threat_model_v1.0.md).
+See [progress](docs/progress.md), [Phase 1 EMBER2018 report](docs/sprint8_phase1_report.md), [Phase 2 CIC-IDS-2017 report](docs/phase2_cicids_report.md), [Colab Pro workflow](docs/colab_workflow.md), and [threat model v1.0](docs/threat_model_v1.0.md).
 
 ## Verification
 

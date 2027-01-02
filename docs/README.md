@@ -6,7 +6,7 @@
 | Architecture & conventions | [Architecture](architecture.md) · [Project structure](project-structure.md) · [Testing](testing.md) · [Contributing](../CONTRIBUTING.md) · [Agent map](../AGENTS.md) |
 | Current status & decisions | [Progress](progress.md) · [Decisions (ADRs)](DECISIONS.md) · [Security audit](security/SECURITY_AUDIT.md) |
 | Data & background | [Data guide](data/README.md) · [EMBER feature layout](data/ember_feature_layout.md) · [EDA report](data/eda_report.md) · [Literature notes](literature/README.md) |
-| Threat model & scope | [Threat model v1.0](threat_model_v1.0.md) · [Final threat analysis](security/final_threat_analysis.md) · [Feature feasibility](feature_feasibility.md) · [Reviewed scalar policy](sprint8_reviewed_scalar_policy.json) |
+| Threat model & scope | [Threat model v1.0](threat_model_v1.0.md) · [Final threat analysis](security/final_threat_analysis.md) · [Feature feasibility](feature_feasibility.md) · [EMBER scalar policy](sprint8_reviewed_scalar_policy.json) · [CIC-IDS-2017 scalar policy](cicids2017_scalar_policy.json) |
 | Thesis & defense presentation | [8-chapter thesis](thesis/README.md) · [Slides outline](presentation/slides_outline.md) · [10-min demo script](presentation/demo_script_10min.md) · [Defense Q&A guide](presentation/defense_qa_guide.md) |
 
 ## Component References
@@ -22,14 +22,14 @@
 
 ## Empirical Reports & Evidence
 
-| Phase / Sprint | Report & measured artifacts |
+| Phase / Domain | Report & measured artifacts |
 |---|---|
-| Phase 1 (M0–M2) | [Phase 1 report](sprint8_phase1_report.md) · [MNIST JSON](results/art_quickstart_results.json) · [Baseline reference](results/baseline_reference.json) · [Attack reference](results/attack_reference.json) · [Transfer reference](results/transfer_reference.json) |
-| Protocol | [Phase 2 evaluation protocol](phase2_evaluation_protocol.md) |
-| Sprint 9 · Adversarial training | [Sprint 9 report](sprint9_report.md) · [JSON](results/defense_sprint9_hardened_v1.json) · [Policy protocol](figures/sprint9_policy_protocol.png) · [L∞ stress](figures/sprint9_linf_stress.png) |
-| Sprint 10 · Ensemble & distillation | [Sprint 10 report](sprint10_report.md) · [JSON](results/defense_sprint10_m3.json) · [Model families](figures/sprint10_model_families.png) · [Transfer heatmap](figures/sprint10_transfer_heatmap.png) · [Distillation](figures/sprint10_distillation.png) |
-| Sprint 11 · Sanitizer & detector | [Sprint 11 report](sprint11_report.md) · [JSON](results/defense_sprint11_sanitizer_detector.json) · [Clean accuracy](figures/sprint11_sanitizer_clean_accuracy.png) · [BPDA robustness](figures/sprint11_bpda_robustness.png) |
-| Sprint 12 · Integrated pipeline (M4) | [Comparison Report v1](comparison_report_v1.md) · [JSON](results/defense_sprint12_comparison_v1.json) · [Ablation accuracy](figures/sprint12_ablation_accuracy.png) · [Ablation FPR](figures/sprint12_ablation_fpr.png) · [Replay vs. adaptive](figures/sprint12_replay_vs_adaptive.png) · [Adaptive gap](figures/sprint12_adaptive_gap.png) · [CNN transfer](figures/sprint12_cnn_transfer.png) |
-| Sprint 13 · Backend & export | [Sprint 13 report](sprint13_report.md) · [Latency JSON](results/sprint13_inference_latency.json) |
+| Quickstart (M0) | [MNIST JSON](results/art_quickstart_results.json) · [Curve](figures/art_accuracy_vs_eps.png) |
+| Phase 1 · `EMBER2018` (Colab Pro GPU) | [Phase 1 report](sprint8_phase1_report.md) · [GPU JSONs](results/phase1_ember_gpu/) · [Adversarial manifest](data/manifests/adversarial_ember_v1_gpu.json) · [Models PNG](figures/phase1_ember_models.png) · [Attacks PNG](figures/phase1_ember_attacks_n1000.png) · [CPU baseline ref](results/baseline_reference.json) · [CPU attack ref](results/attack_reference.json) · [CPU transfer ref](results/transfer_reference.json) |
+| Phase 2 · Protocol | [Phase 2 evaluation protocol](phase2_evaluation_protocol.md) · [CIC-IDS-2017 policy](cicids2017_scalar_policy.json) |
+| Phase 2 · `CIC-IDS-2017` (Colab Pro GPU) | [Phase 2 report](phase2_cicids_report.md) · [GPU JSONs](results/phase2_cicids_gpu/) · [3-split baselines](figures/phase2_cicids_splits_baselines.png) · [AT robustness](figures/phase2_cicids_at_robustness.png) · [Transfer heatmap](figures/phase2_cicids_transfer_heatmap.png) · [Distillation](figures/phase2_cicids_distillation.png) · [Detector AUC](figures/phase2_cicids_detector_auc.png) · [Pipeline labels](figures/phase2_cicids_ablation_labels.png) · [Clean FPR](figures/phase2_cicids_ablation_fpr.png) · [Replay vs. adaptive](figures/phase2_cicids_replay_vs_adaptive.png) |
+| Backend & export (Sprint 13) | [Sprint 13 report](sprint13_report.md) · [Latency JSON](results/sprint13_inference_latency.json) |
+
+Retired legacy EMBER-only Phase 2 reports and figures (`sprint{9,10,11}_report.md`, `comparison_report_v1.md`, `defense_sprint*.json`, `figures/sprint*.png`) remain recoverable under Git tag `archive/ember-only-v1`.
 
 See [project structure](project-structure.md#generated-vs-maintained) for rules on generated vs. maintained files.

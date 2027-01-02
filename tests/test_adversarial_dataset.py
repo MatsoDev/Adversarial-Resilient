@@ -168,16 +168,16 @@ def test_artifact_store_loads_transfer_reference_and_new_figures(tmp_path):
     assert FIGURES == PUBLISHED_FIGURES
     assert "sprint7_accuracy_vs_eps" not in FIGURES
     assert "sprint7_perturbation_norms" not in FIGURES
-    assert "sprint9_policy_protocol" in FIGURES
-    assert "sprint10_transfer_heatmap" in FIGURES
+    assert "phase1_ember_models" in FIGURES
+    assert "phase2_cicids_transfer_heatmap" in FIGURES
     results_dir = tmp_path / "results"
     results_dir.mkdir()
     fig_dir = tmp_path / "figures"
     fig_dir.mkdir()
 
     png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
-    (fig_dir / "sprint9_policy_protocol.png").write_bytes(png_bytes)
-    (fig_dir / "sprint10_transfer_heatmap.png").write_bytes(png_bytes)
+    (fig_dir / "phase1_ember_models.png").write_bytes(png_bytes)
+    (fig_dir / "phase2_cicids_transfer_heatmap.png").write_bytes(png_bytes)
 
     good = deepcopy(test_attacks.report_fixture())
     (results_dir / "attack_reference.json").write_text(json.dumps(good), encoding="utf-8")
@@ -186,6 +186,6 @@ def test_artifact_store_loads_transfer_reference_and_new_figures(tmp_path):
     with TestClient(create_app(store=store, baseline_dir=tmp_path / "no-model")) as client:
         assert client.get("/v1/attacks").json()["experiments"] == [good]
         assert client.get("/v1/transfers").json()["status"] == "pending"
-        assert client.get("/v1/figures/sprint9_policy_protocol").status_code == 200
-        assert client.get("/v1/figures/sprint10_transfer_heatmap").status_code == 200
+        assert client.get("/v1/figures/phase1_ember_models").status_code == 200
+        assert client.get("/v1/figures/phase2_cicids_transfer_heatmap").status_code == 200
         assert client.get("/v1/figures/sprint7_accuracy_vs_eps").status_code == 404

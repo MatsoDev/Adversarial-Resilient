@@ -15,4 +15,4 @@ Implements the locked Phase 2 evaluation protocol, Sprint 9 adversarial training
 
 ## Status (v1.0.0 · Sprint 16)
 
-- Integrated into `api/prediction.py` (`POST /detect`), TorchScript latency benchmarking (Sprint 13), and the Sprint 14 CI regression gate (`tests/test_sprint14_e2e_fixtures.py`). See [`docs/comparison_report_v1.md`](../../docs/comparison_report_v1.md) and [`docs/progress.md`](../../docs/progress.md).
+- Integrated into `api/prediction.py` (`POST /detect`), TorchScript latency benchmarking (Sprint 13), and the two-domain CIC-IDS-2017 Phase 2 suite (`scripts/run_cicids_phase2.py`, `src/defenses/cicids_protocol.py`). See [`docs/phase2_cicids_report.md`](../../docs/phase2_cicids_report.md) and [`docs/progress.md`](../../docs/progress.md). Legacy EMBER Phase 2 reports are archived under Git tag `archive/ember-only-v1`.

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import csv
 import io
-import json
 import os
 import stat
 from pathlib import Path
@@ -358,15 +357,60 @@ def test_history_detector_fields_are_optional_and_backward_compatible(tmp_path):
     assert history.list() == [enriched, legacy]
 
 
-def test_committed_sprint11_report_is_schema_valid():
-    report_path = Path("docs/results/defense_sprint11_sanitizer_detector.json")
-    report = json.loads(report_path.read_text(encoding="utf-8"))
+def test_sprint11_schema_validation_and_advisory_contract():
+    from src.defenses.protocol import LOCKED_COHORT_INDICES_SHA256, build_defense_report
+
+    cls = {
+        "n_samples": 10,
+        "accuracy": 0.8,
+        "precision": 0.8,
+        "recall": 0.8,
+        "f1": 0.8,
+        "false_positive_rate": 0.2,
+        "confusion_matrix": [[4, 1], [1, 4]],
+    }
+    report = build_defense_report(
+        sprint=11,
+        defense_name="sanitizer_detector",
+        title="synthetic sprint 11 schema validation",
+        evidence_stage="candidate_exploratory",
+        baseline_frozen=False,
+        candidate_reason="PyTorch neural < 93%",
+        cohort_size=10,
+        cohort_indices_sha256=LOCKED_COHORT_INDICES_SHA256,
+        policy_sha256="a" * 64,
+        policy_feature_count=18,
+        source_manifest_sha256="b" * 64,
+        models={
+            "candidate": {
+                "model_version": "candidate_v1",
+                "architecture": "mlp",
+                "clean_metrics": cls,
+            }
+        },
+        evaluations=[
+            {
+                "id": "cand_clean",
+                "model": "candidate",
+                "attack": "clean",
+                "evaluation_type": "clean",
+                "norm": "none",
+                "classification": cls,
+                "runtime_seconds": 0.01,
+            }
+        ],
+    )
+    report["detector"] = {
+        "version": "detector_v1",
+        "threshold": 0.5,
+        "advisory": DETECTOR_ADVISORY,
+        "evaluations": [],
+    }
     validated = validate_defense_report(report)
     assert validated["sprint"] == 11
     assert validated["evidence_stage"] == "candidate_exploratory"
     assert validated["baseline_frozen"] is False
     assert validated["detector"]["advisory"] == DETECTOR_ADVISORY
-    assert len(validated["adaptive_bpda"]) == 3
     # Ensure /report CSV route continues to emit exact legacy columns.
     csv_buf = io.StringIO()
     csv.writer(csv_buf).writerow(["detector_status"])
