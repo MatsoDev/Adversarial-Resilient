@@ -62,6 +62,29 @@ EXPECTED_FILE_ROWS: dict[str, int] = {
 EXPECTED_TOTAL_ROWS = 2_830_743
 EXPECTED_BINARY_COUNTS = {"BENIGN": 2_273_097, "ATTACK": 557_646}
 EXPECTED_FEATURE_DIM = 77
+SPLIT_STRATEGIES: tuple[str, ...] = ("stratified", "chronological_per_file", "day_holdout")
+DAY_HOLDOUT_FILES: dict[str, frozenset[str]] = {
+    "train": frozenset(
+        {
+            "Monday-WorkingHours.pcap_ISCX.csv",
+            "Tuesday-WorkingHours.pcap_ISCX.csv",
+            "Wednesday-workingHours.pcap_ISCX.csv",
+            "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+        }
+    ),
+    "val": frozenset(
+        {
+            "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv",
+            "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+        }
+    ),
+    "test": frozenset(
+        {
+            "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+            "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+        }
+    ),
+}
 
 SOURCE_SHA256: dict[str, str] = {
     "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv": (
@@ -324,6 +347,70 @@ def _guard_subset_output(output: Path, *, subset: bool) -> None:
         )
 
 
+def cicids_split_indices(
+    binary: np.ndarray,
+    metadata: pd.DataFrame,
+    *,
+    strategy: str = "stratified",
+    seed: int = SEED,
+    train_frac: float = 0.70,
+    val_frac: float = 0.15,
+) -> dict[str, np.ndarray]:
+    """Compute disjoint train/val/test row indices under the chosen split strategy.
+
+    - ``stratified``: legacy global binary-stratified 70/15/15 split.
+    - ``chronological_per_file``: sorts each capture file by ``source_row`` and
+      slices first 70% train / next 15% val / final 15% test to avoid random
+      burst shuffling while keeping attack families represented.
+    - ``day_holdout``: holds out Thu-PM + Fri-AM for val and Fri-PM
+      (DDoS + PortScan) for test to measure unseen-day/family generalization.
+    """
+    if strategy not in SPLIT_STRATEGIES:
+        raise ValueError(f"Unknown split strategy {strategy!r}; choose from {SPLIT_STRATEGIES}")
+    if strategy == "stratified":
+        return stratified_split_indices(binary, seed=seed)
+    if strategy == "day_holdout":
+        files = metadata["source_file"].to_numpy(dtype=object)
+        splits = {
+            name: np.flatnonzero(np.isin(files, list(file_set))).astype(np.int64)
+            for name, file_set in DAY_HOLDOUT_FILES.items()
+        }
+        empty = [name for name, idx in splits.items() if len(idx) == 0]
+        if empty:
+            raise ValueError(
+                f"day_holdout produced empty split(s): {empty}; ensure all capture days are present"
+            )
+        return splits
+    # chronological_per_file
+    train_parts: list[np.ndarray] = []
+    val_parts: list[np.ndarray] = []
+    test_parts: list[np.ndarray] = []
+    for _source_file, group in metadata.groupby("source_file", sort=True):
+        ordered = group.sort_values("source_row", kind="mergesort").index.to_numpy(dtype=np.int64)
+        n = len(ordered)
+        if n < 3:
+            train_parts.append(ordered)
+            continue
+        n_train = max(1, int(np.floor(n * train_frac)))
+        n_val = max(1, int(np.floor(n * val_frac)))
+        if n_train + n_val >= n:
+            n_val = max(1, n - n_train - 1)
+            n_train = max(1, n - n_val - 1)
+        train_parts.append(ordered[:n_train])
+        val_parts.append(ordered[n_train : n_train + n_val])
+        test_parts.append(ordered[n_train + n_val :])
+    splits = {
+        "train": np.sort(np.concatenate(train_parts))
+        if train_parts
+        else np.empty(0, dtype=np.int64),
+        "val": np.sort(np.concatenate(val_parts)) if val_parts else np.empty(0, dtype=np.int64),
+        "test": np.sort(np.concatenate(test_parts)) if test_parts else np.empty(0, dtype=np.int64),
+    }
+    if any(len(idx) == 0 for idx in splits.values()):
+        raise ValueError("chronological_per_file produced an empty split")
+    return splits
+
+
 def run_cicids_preprocessing(
     source_dir: str | Path,
     output_dir: str | Path,
@@ -336,8 +423,13 @@ def run_cicids_preprocessing(
     scaler: bool = True,
     chunk_size: int = 200_000,
     max_drop_fraction: float = 0.01,
+    split_strategy: str = "stratified",
 ) -> dict[str, Any]:
     """Run the complete CIC-IDS-2017 cleaning/splitting pipeline."""
+    if split_strategy not in SPLIT_STRATEGIES:
+        raise ValueError(
+            f"Unknown split_strategy {split_strategy!r}; choose from {SPLIT_STRATEGIES}"
+        )
     set_seed(seed)
     if jobs > 1:
         logger.info("CICIDS preprocessing is single-process (global dedup); --jobs ignored")
@@ -535,7 +627,9 @@ def run_cicids_preprocessing(
         binary_all = binary_all[selected]
         multiclass_all = multiclass_all[selected]
 
-    split_indices = stratified_split_indices(binary_all, seed=seed)
+    split_indices = cicids_split_indices(
+        binary_all, metadata_all, strategy=split_strategy, seed=seed
+    )
     split_codes = np.empty(len(binary_all), dtype=np.int8)
     for code, split_name in enumerate(("train", "val", "test")):
         split_codes[split_indices[split_name]] = code
@@ -751,8 +845,19 @@ def run_cicids_preprocessing(
             "multiclass_absent_from_split": absent,
         },
         "split_strategy": {
-            "type": "stratified_on_binary_target",
-            "fractions": {"train": 0.70, "val": 0.15, "test": 0.15},
+            "type": (
+                "stratified_on_binary_target" if split_strategy == "stratified" else split_strategy
+            ),
+            "fractions": (
+                {"train": 0.70, "val": 0.15, "test": 0.15}
+                if split_strategy != "day_holdout"
+                else None
+            ),
+            "day_holdout_files": (
+                {k: sorted(v) for k, v in DAY_HOLDOUT_FILES.items()}
+                if split_strategy == "day_holdout"
+                else None
+            ),
             "seed": seed,
             "deduplicated_before_split": True,
             "resampling": None,

@@ -31,7 +31,7 @@ from src.config import (  # noqa: E402
     resolve_cicids_source,
     resolve_ember_source,
 )
-from src.data.cicids2017 import run_cicids_preprocessing  # noqa: E402
+from src.data.cicids2017 import SPLIT_STRATEGIES, run_cicids_preprocessing  # noqa: E402
 from src.data.ember import run_ember_preprocessing  # noqa: E402
 from src.data.preprocessing import (  # noqa: E402
     load_json,
@@ -90,6 +90,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--skip-source-check",
         action="store_true",
         help="Accept non-official/synthetic source files (intended for tests only)",
+    )
+    parser.add_argument(
+        "--split-strategy",
+        choices=SPLIT_STRATEGIES,
+        default="stratified",
+        help="CIC-IDS-2017 split strategy (default: stratified 70/15/15)",
     )
     return parser.parse_args(argv)
 
@@ -170,6 +176,7 @@ def _run_cicids(args: argparse.Namespace, source: str | Path | None) -> bool:
         force=args.force,
         verify_source=not args.skip_source_check,
         scaler=not args.no_scale,
+        split_strategy=args.split_strategy,
     )
     _publish_manifest("cicids2017", output, manifest)
     return True
