@@ -44,6 +44,19 @@ def artifact_router(store: ArtifactStore) -> APIRouter:
     def defenses():
         return serve(store.defenses)
 
+    @router.get("/phase2-cicids")
+    def phase2_cicids():
+        return serve(store.phase2_cicids)
+
+    @router.get("/phase2-cicids/{split}/{stage}")
+    def phase2_cicids_stage(split: str, stage: str):
+        try:
+            return store.phase2_cicids_stage(split, stage)
+        except KeyError as error:
+            raise HTTPException(404, "Unknown artifact identifier") from error
+        except ArtifactUnavailable as error:
+            raise HTTPException(503, "Artifact is unavailable or invalid") from error
+
     @router.get("/latency")
     def latency():
         return serve(store.latency)

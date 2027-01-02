@@ -60,6 +60,8 @@ curl -sSf http://127.0.0.1:8000/v1/attacks | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/transfers | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/threat-context | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/defenses | head -c 400; echo
+curl -sSf http://127.0.0.1:8000/v1/phase2-cicids | head -c 400; echo
+curl -sSf http://127.0.0.1:8000/v1/phase2-cicids/stratified/ablation_and_latency | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/latency | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/reports/final-threat-analysis | head -c 400; echo
 curl -sSf http://127.0.0.1:8000/v1/figures/phase2_cicids_ablation_labels | head -c 200; echo

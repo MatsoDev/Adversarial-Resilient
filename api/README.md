@@ -22,7 +22,9 @@ Open <http://127.0.0.1:8000/docs> for OpenAPI documentation. Native Uvicorn does
 | `GET` | `/v1/attacks` | No | Validated attack reports (read-only; never executes attacks) |
 | `GET` | `/v1/transfers` | No | Bounded transfer-bearing subset of validated reports |
 | `GET` | `/v1/threat-context` | No | Version-pinned reviewed mappings & 4-layer realism status |
-| `GET` | `/v1/defenses` | No | Validated Phase 2 defense reports (`docs/results/defense_sprint*.json`) |
+| `GET` | `/v1/defenses` | No | Legacy schema-v1 defense reports (`docs/results/defense_sprint*.json`; `pending` after reset) |
+| `GET` | `/v1/phase2-cicids` | No | Banked Phase 2 `CIC-IDS-2017` GPU suite index (`env` + all splits/stages, `4 MiB` cap) |
+| `GET` | `/v1/phase2-cicids/{split}/{stage}` | No | Allowlisted Phase 2 `CIC-IDS-2017` JSON stage (`404` unknown, `503` missing/invalid) |
 | `GET` | `/v1/latency` | No | Sprint 13 TorchScript parity & CPU latency benchmark (`503` if missing) |
 | `GET` | `/v1/demo` | No | MNIST tooling demo JSON (historical overall error rate under ASR key) |
 | `GET` | `/v1/training-demo` | No | Offline educational `TabularMLP` trace (`503` if missing/invalid) |
@@ -43,6 +45,7 @@ Defined in [`src/evaluation/artifacts.py`](../src/evaluation/artifacts.py) (unkn
 - **Datasets (2):** `ember2018`, `cicids2017`
 - **Reports (14):** `ember2018`, `cicids2017`, `adversarial-ember`, `eda`, `threat-model`, `feasibility`, `phase1`, `phase2-protocol`, `phase2-cicids`, `colab-workflow`, `sprint13`, `final-threat-analysis`, `ember-literature`, `cicids-literature`
 - **Figures (16):** `art_accuracy_vs_eps`, `data_cicids_class_counts`, `data_cicids_per_file`, `data_cicids_hist_flow_duration`, `data_cicids_hist_flow_bytes`, `data_cicids_hist_flow_packets`, `phase1_ember_models`, `phase1_ember_attacks_n1000`, `phase2_cicids_splits_baselines`, `phase2_cicids_at_robustness`, `phase2_cicids_transfer_heatmap`, `phase2_cicids_distillation`, `phase2_cicids_detector_auc`, `phase2_cicids_ablation_labels`, `phase2_cicids_ablation_fpr`, `phase2_cicids_replay_vs_adaptive`
+- **Phase 2 `CIC-IDS-2017` splits/stages (16 pairs):** `stratified`, `chronological_per_file`, `pilot256` (`baselines`, `at`, `ensemble_distill`, `sanitizer_detector`, `ablation_and_latency`); `day_holdout` (`baselines`)
 
 Reads accept contained regular files only (`O_NOFOLLOW`/`O_NONBLOCK`/`S_ISREG`), max `2 MiB` per file, `4 MiB` aggregate response budget for list endpoints, strict finite JSON parsing, and mtime-keyed caching.
 

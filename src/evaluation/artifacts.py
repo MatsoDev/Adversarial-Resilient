@@ -56,6 +56,54 @@ FIGURES = (
     "phase2_cicids_ablation_fpr",
     "phase2_cicids_replay_vs_adaptive",
 )
+PHASE2_CICIDS_ENV = "results/phase2_cicids_gpu/phase2_colab_env_smoke.json"
+PHASE2_CICIDS_FILES: dict[tuple[str, str], str] = {
+    ("stratified", "baselines"): (
+        "results/phase2_cicids_gpu/cicids_stratified/cicids_baselines_stratified.json"
+    ),
+    ("stratified", "at"): "results/phase2_cicids_gpu/cicids_stratified/cicids_at.json",
+    ("stratified", "ensemble_distill"): (
+        "results/phase2_cicids_gpu/cicids_stratified/cicids_ensemble_distill.json"
+    ),
+    ("stratified", "sanitizer_detector"): (
+        "results/phase2_cicids_gpu/cicids_stratified/cicids_sanitizer_detector.json"
+    ),
+    ("stratified", "ablation_and_latency"): (
+        "results/phase2_cicids_gpu/cicids_stratified/cicids_ablation_and_latency.json"
+    ),
+    ("chronological_per_file", "baselines"): (
+        "results/phase2_cicids_gpu/cicids_chronological_per_file/"
+        "cicids_baselines_chronological_per_file.json"
+    ),
+    ("chronological_per_file", "at"): (
+        "results/phase2_cicids_gpu/cicids_chronological_per_file/cicids_at.json"
+    ),
+    ("chronological_per_file", "ensemble_distill"): (
+        "results/phase2_cicids_gpu/cicids_chronological_per_file/cicids_ensemble_distill.json"
+    ),
+    ("chronological_per_file", "sanitizer_detector"): (
+        "results/phase2_cicids_gpu/cicids_chronological_per_file/cicids_sanitizer_detector.json"
+    ),
+    ("chronological_per_file", "ablation_and_latency"): (
+        "results/phase2_cicids_gpu/cicids_chronological_per_file/cicids_ablation_and_latency.json"
+    ),
+    ("day_holdout", "baselines"): (
+        "results/phase2_cicids_gpu/cicids_day_holdout/cicids_baselines_day_holdout.json"
+    ),
+    ("pilot256", "baselines"): (
+        "results/phase2_cicids_gpu/cicids_pilot256/cicids_baselines_pilot256.json"
+    ),
+    ("pilot256", "at"): "results/phase2_cicids_gpu/cicids_pilot256/cicids_at.json",
+    ("pilot256", "ensemble_distill"): (
+        "results/phase2_cicids_gpu/cicids_pilot256/cicids_ensemble_distill.json"
+    ),
+    ("pilot256", "sanitizer_detector"): (
+        "results/phase2_cicids_gpu/cicids_pilot256/cicids_sanitizer_detector.json"
+    ),
+    ("pilot256", "ablation_and_latency"): (
+        "results/phase2_cicids_gpu/cicids_pilot256/cicids_ablation_and_latency.json"
+    ),
+}
 LIMIT = 2 * 1024 * 1024
 RUN_RESPONSE_LIMIT = 4 * 1024 * 1024
 MAX_BATCHES = 100
@@ -285,6 +333,99 @@ class ArtifactStore:
             self._cache["defenses"] = (time.monotonic() + CACHE_TTL_SECONDS, signature, payload)
         return {**payload, "defenses": list(payload["defenses"])}
 
+    def phase2_cicids(self) -> dict:
+        """Bounded, allowlisted reader for banked Phase 2 CIC-IDS-2017 GPU results."""
+        tracked_relatives = (PHASE2_CICIDS_ENV, *PHASE2_CICIDS_FILES.values())
+
+        def _sig() -> tuple:
+            sig: list[tuple[str, int, int] | None] = []
+            for rel in tracked_relatives:
+                path = self.root / rel
+                if path.is_file():
+                    try:
+                        info = path.stat()
+                        sig.append((rel, info.st_mtime_ns, info.st_size))
+                    except OSError:
+                        sig.append((rel, -1, -1))
+                else:
+                    sig.append(None)
+            return tuple(sig)
+
+        def _load() -> dict:
+            environment = None
+            total = 0
+            unavailable = 0
+            truncated = False
+            splits: dict[str, dict[str, dict]] = {}
+            env_path = self.root / PHASE2_CICIDS_ENV
+            if env_path.is_file():
+                try:
+                    env_data = self.json(PHASE2_CICIDS_ENV)
+                    total += len(json.dumps(env_data, allow_nan=False).encode("utf-8"))
+                    environment = env_data
+                except (ArtifactUnavailable, ValueError, TypeError, OverflowError, RecursionError):
+                    unavailable += 1
+            for (split, stage), relative in PHASE2_CICIDS_FILES.items():
+                if not (self.root / relative).is_file():
+                    continue
+                try:
+                    data = self.json(relative)
+                    if data.get("schema_version") != 1:
+                        raise ArtifactUnavailable("Unexpected Phase 2 CIC-IDS schema_version")
+                    size = len(json.dumps(data, allow_nan=False).encode("utf-8"))
+                    if total + size > RUN_RESPONSE_LIMIT - 512:
+                        truncated = True
+                        break
+                    splits.setdefault(split, {})[stage] = data
+                    total += size
+                except (ArtifactUnavailable, ValueError, TypeError, OverflowError, RecursionError):
+                    unavailable += 1
+            stage_count = sum(len(stages) for stages in splits.values())
+            return {
+                "schema_version": 1,
+                "domain": "cicids2017",
+                "evidence_stage": "candidate_exploratory",
+                "problem_space_validated": False,
+                "coupled_rate_features_enforced": False,
+                "status": "completed" if stage_count else "pending",
+                "stage_count": stage_count,
+                "environment": environment,
+                "splits": splits,
+                "unavailable_reports": unavailable,
+                "truncated": truncated,
+            }
+
+        signature = _sig()
+        now = time.monotonic()
+        with self._cache_lock:
+            cached = self._cache.get("phase2_cicids")
+            if cached is not None:
+                expires_at, cached_sig, payload = cached
+                if now < expires_at and cached_sig == signature:
+                    return {**payload, "splits": {k: dict(v) for k, v in payload["splits"].items()}}
+        payload = _load()
+        with self._cache_lock:
+            self._cache["phase2_cicids"] = (
+                time.monotonic() + CACHE_TTL_SECONDS,
+                signature,
+                payload,
+            )
+        return {**payload, "splits": {k: dict(v) for k, v in payload["splits"].items()}}
+
+    def phase2_cicids_stage(self, split: str, stage: str) -> dict:
+        """Serve one allowlisted Phase 2 CIC-IDS-2017 JSON report."""
+        relative = PHASE2_CICIDS_FILES[(split, stage)]
+        data = self.json(relative)
+        if data.get("schema_version") != 1:
+            raise ArtifactUnavailable("Phase 2 CIC-IDS artifact schema is invalid")
+        return {
+            "schema_version": 1,
+            "domain": "cicids2017",
+            "split": split,
+            "stage": stage,
+            "result": data,
+        }
+
     def read(self, relative: str, limit: int = LIMIT) -> bytes:
         try:
             path = (self.root / relative).resolve()
@@ -434,9 +575,13 @@ class ArtifactStore:
         attack_data = self.attacks()
         experiments = attack_data["experiments"]
         defense_data = self.defenses()
+        phase2_cicids_data = self.phase2_cicids()
         transfer_count = sum(1 for report in experiments if "transfer_source" in report["identity"])
-        defense_count = len(defense_data["defenses"]) + sum(
-            1 for report in experiments if report.get("defense")
+        phase2_stage_count = phase2_cicids_data["stage_count"]
+        defense_count = (
+            len(defense_data["defenses"])
+            + phase2_stage_count
+            + sum(1 for report in experiments if report.get("defense"))
         )
         frozen_count = sum(
             1 for report in experiments if report.get("experiment_stage") == "frozen_baseline"
@@ -455,6 +600,7 @@ class ArtifactStore:
             "transfer_experiments": transfer_count,
             "frozen_experiments": frozen_count,
             "defense_experiments": defense_count,
+            "phase2_cicids_stages": phase2_stage_count,
             "baseline_frozen": frozen_count > 0,
             "defense_status": "recorded" if defense_count else "planned",
             "summary": " · ".join((attack_label, transfer_label, benchmark_label, defense_label)),

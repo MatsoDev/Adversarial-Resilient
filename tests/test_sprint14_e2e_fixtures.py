@@ -736,9 +736,15 @@ def test_detect_unavailable_and_api_artifact_routes_and_limits(
         assert body["detections"] == []
         assert body["advisory"] == DETECTOR_ADVISORY
 
-        # Missing artifacts return 503 cleanly.
+        # Missing artifacts return 503 / pending cleanly.
         assert client.get("/v1/latency").status_code == 503
         assert client.get("/v1/reports/final-threat-analysis").status_code == 503
+        missing_p2 = client.get("/v1/phase2-cicids")
+        assert missing_p2.status_code == 200
+        assert missing_p2.json()["status"] == "pending"
+        assert missing_p2.json()["stage_count"] == 0
+        assert client.get("/v1/phase2-cicids/stratified/baselines").status_code == 503
+        assert client.get("/v1/phase2-cicids/day_holdout/at").status_code == 404
 
         # Wrong Content-Type -> 415; oversized body -> 413; missing auth -> 401.
         assert client.post("/predict", content=b"{}", headers=auth).status_code == 415
@@ -746,12 +752,48 @@ def test_detect_unavailable_and_api_artifact_routes_and_limits(
         assert client.post("/predict", content=oversized, headers=json_headers).status_code == 413
         assert client.post("/detect", content=det_body).status_code == 401
 
-    # Live repo artifact store exposes Phase 2 report, latency, and final threat analysis.
+    # Invalid Phase 2 schema_version is counted as unavailable and rejected with 503.
+    bad_dir = tmp_path / "bad_p2" / "results" / "phase2_cicids_gpu" / "cicids_day_holdout"
+    bad_dir.mkdir(parents=True)
+    (bad_dir / "cicids_baselines_day_holdout.json").write_text(
+        json.dumps({"schema_version": 99}), encoding="utf-8"
+    )
+    (
+        tmp_path / "bad_p2" / "results" / "phase2_cicids_gpu" / "phase2_colab_env_smoke.json"
+    ).write_text("{not json", encoding="utf-8")
+    with TestClient(create_app(store=ArtifactStore(tmp_path / "bad_p2"))) as bad_client:
+        idx = bad_client.get("/v1/phase2-cicids").json()
+        assert idx["status"] == "pending"
+        assert idx["unavailable_reports"] == 2
+        assert bad_client.get("/v1/phase2-cicids/day_holdout/baselines").status_code == 503
+
+    # Live repo artifact store exposes Phase 2 CIC-IDS-2017 JSON, report, latency, and threat doc.
     # Legacy schema-v1 defense_sprint*.json reports are retired to archive/ember-only-v1.
     with TestClient(create_app(history_path=tmp_path / "live.sqlite3")) as client:
         defenses = client.get("/v1/defenses")
         assert defenses.status_code == 200
         assert defenses.json()["status"] == "pending"
+
+        p2_index = client.get("/v1/phase2-cicids")
+        assert p2_index.status_code == 200
+        p2_body = p2_index.json()
+        assert p2_body["status"] == "completed"
+        assert p2_body["domain"] == "cicids2017"
+        assert p2_body["problem_space_validated"] is False
+        assert p2_body["coupled_rate_features_enforced"] is False
+        assert p2_body["stage_count"] == 16
+        assert p2_body["unavailable_reports"] == 0
+        assert p2_body["truncated"] is False
+        assert client.get("/v1/phase2-cicids").json()["stage_count"] == 16
+
+        stage = client.get("/v1/phase2-cicids/stratified/ablation_and_latency")
+        assert stage.status_code == 200
+        assert stage.json()["result"]["fail_closed_missing_detector_passed"] is True
+        assert client.get("/v1/phase2-cicids/unknown/baselines").status_code == 404
+
+        live_status = client.get("/v1/status").json()
+        assert live_status["phase2_cicids_stages"] == 16
+        assert live_status["defense_status"] == "recorded"
 
         phase2 = client.get("/v1/reports/phase2-cicids")
         assert phase2.status_code == 200
