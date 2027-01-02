@@ -224,3 +224,31 @@ def test_run_cicids_phase2_all_five_stages_end_to_end(tmp_path):
     )
     assert ablation["fail_closed_missing_detector_passed"] is True
     assert len(ablation["ablation"]) == 8
+
+
+def test_predict_logits_moves_and_restores_model_device(monkeypatch):
+    import torch
+
+    linear = torch.nn.Linear(4, 1)
+    calls = []
+    orig_to = linear.to
+
+    def spy_to(dev):
+        calls.append(str(dev))
+        return orig_to(torch.device("cpu"))
+
+    monkeypatch.setattr(linear, "to", spy_to)
+    # Simulate a CUDA-tagged input transfer failure avoided by moving model -> target -> original
+    orig_from_numpy = torch.from_numpy
+
+    def fake_to_tensor(arr):
+        t = orig_from_numpy(arr)
+        monkeypatch.setattr(t, "to", lambda _dev: t)
+        return t
+
+    monkeypatch.setattr(torch, "from_numpy", fake_to_tensor)
+    out = run_cicids_phase2._predict_logits(
+        linear, np.zeros((3, 4), dtype=np.float32), device="cuda"
+    )
+    assert out.shape == (3,)
+    assert calls == ["cuda", "cpu"]

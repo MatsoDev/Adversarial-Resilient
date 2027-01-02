@@ -66,14 +66,24 @@ def _prob_to_logit(probs: np.ndarray) -> np.ndarray:
 
 
 def _predict_logits(model: nn.Module, X: np.ndarray, *, device: str, batch_size: int = 2048):
+    first_param = next(model.parameters(), None)
+    original_device = first_param.device if first_param is not None else torch.device("cpu")
+    target_device = torch.device(device)
+    moved = original_device != target_device
+    if moved:
+        model.to(target_device)
     model.eval()
     chunks = []
-    with torch.inference_mode():
-        for start in range(0, len(X), batch_size):
-            xb = torch.from_numpy(np.asarray(X[start : start + batch_size], dtype=np.float32)).to(
-                device
-            )
-            chunks.append(model(xb).reshape(-1).cpu().numpy())
+    try:
+        with torch.inference_mode():
+            for start in range(0, len(X), batch_size):
+                xb = torch.from_numpy(
+                    np.asarray(X[start : start + batch_size], dtype=np.float32)
+                ).to(target_device)
+                chunks.append(model(xb).reshape(-1).cpu().numpy())
+    finally:
+        if moved:
+            model.to(original_device)
     return np.concatenate(chunks)
 
 
